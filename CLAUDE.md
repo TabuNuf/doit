@@ -13,6 +13,7 @@ A turn costs more than a file: every tool call re-sends the whole conversation. 
 - `Docs/Epics/Parked/`: not scheduled. Never plan or build from it until Tabu asks.
 - `Docs/Standard/Core/03-Design.md`: how code is shaped: objects, modules, low coupling, which patterns to use and when. Read before adding a class.
 - `Docs/Standard/Core/02-Working.md`: commits, versions, test categories, Claude setup.
+- `Docs/ProjectStandards.md`: Doit's own rules, where they add to the standard or replace a rule of it. It wins over `Docs/Standard/`. Read Board pages before writing an epic or a task.
 - `Docs/Design/Brief.md`: the interview that started the project. Context only; Design.md wins.
 
 ## Workflow
@@ -23,11 +24,14 @@ A turn costs more than a file: every tool call re-sends the whole conversation. 
 4. One task at a time: builds with zero errors, committed as `T-<epic>.<n>: <summary>` on main (on the epic's branch when it runs in a worktree). Never `git push` unless Tabu asks for that push; fetch and `git pull --ff-only` are fine. End a turn that left unpushed commits with the branches and the push commands.
 5. Tests by category (`Docs/Standard/Core/02-Working.md`, Tests): Development at each batch's end, under 2 minutes, without starting the app; Audit at an epic's close; every category in the release. No test or play run over 15 minutes. More only in an away run the designer starts.
 6. Close a task: `doit set doit/T-<nnn>.<n> state=done`, note deviations. Close the epic (`Docs/Standard/Core/01-Tasks.md`, Closing an epic): the Audit tests, the architecture audit, fix-now findings fixed, `doit epic close`, committed. An epic in a worktree merges main in first and ends with a `--no-ff` merge to main from the main checkout. Tabu pushes main.
-7. Update the standard: before an epic is `Done`, move anything the next project would need into `Docs/Standard/`, add a line to its `CHANGELOG.md`, and fill the epic's "For the standard" section.
+7. Project rules: before an epic is `Done`, write any rule it taught into `Docs/ProjectStandards.md` with a line in its Changelog, and fill the epic's "For the standard" section with it, or "nothing". Never edit `Docs/Standard/`, and never run `sync_standard.py push`.
 
-## The standard is living
+## The standard is read-only here
 
-`Docs/Standard/` is carried from project to project and must leave this one better than it arrived. Besides epic close, update it when a mistake costs time a second time, when a review ends, when a rule proves wrong, and after a framework or package upgrade. Test for what goes in: would the next project need it with a different design? If it would hold outside this stack too, it goes in `Core/`; otherwise in the stack's folder. Write it without this project's names, with its reason on the next line. Rules in `Docs/Standard/README.md`, Keeping it current.
+`Docs/Standard/` is a copy of ClaudeStandards. Doit pulls it at an epic's start and never edits it or pushes it. The standard changes only in ClaudeStandards.
+Why: a standard changed from inside each project slides, because every project sees it from its own context (Tabu, 2026-11-29).
+
+What Doit learns goes in `Docs/ProjectStandards.md`: at an epic's close, when a mistake costs time a second time, when a review ends, and when a rule proves wrong. Each rule has its reason on the next line. A rule of the standard that Doit does not follow gets a row in `Docs/Standard/Deviations.md`. A rule another project would need too is named to Tabu, who decides whether it goes into ClaudeStandards.
 
 ## Design rules
 
@@ -44,7 +48,7 @@ A turn costs more than a file: every tool call re-sends the whole conversation. 
 - Run locally: `npm start`, at `http://localhost:4317`. Tabu starts it with `launcher/Doit.app` (build it with `launcher/build.sh`).
 - Modules live in `src/<module>/`; the composition root is `src/root.js`. Module order and boundaries in `Docs/Architecture.md`.
 - Epics are built on main. A worktree only for a second epic beside it, after Tabu's yes, and never two: `git worktree add ../doit-wt/<nnn>-<short-name> -b epic/<nnn>-<short-name>` until the project has its own tool (`Docs/Standard/Core/01-Tasks.md`, Branches and Parallel work).
-- `Docs/Standard/App/README.md` lists what this stack has not decided yet; a decision made here goes back into the standard.
+- `Docs/Standard/App/README.md` lists what this stack has not decided yet; a decision made here goes in `Docs/ProjectStandards.md`.
 
 ## Using Doit as Claude (any project)
 
