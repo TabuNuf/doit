@@ -9,6 +9,7 @@ A turn costs more than a file: every tool call re-sends the whole conversation. 
 - `Docs/Design/Design.md`: what we build now. Source of truth.
 - `Docs/Architecture.md`: module rules, folder structure, class diagram, the boundaries.
 - `Docs/Epics/`: the work queue, shown on the Doit board. Process in `Docs/Standard/Core/01-Tasks.md`.
+- `Docs/Standard/Core/04-Epics.md`: how an epic and its tasks are written. Read before planning an epic or adding a task.
 - Tasks only through the board's CLI: `node bin/doit.js help` (project id `doit`). Never read task files, the epic checklist or the archive directly (`Core/01-Tasks.md`, The board).
 - `Docs/Epics/Parked/`: not scheduled. Never plan or build from it until Tabu asks.
 - `Docs/Standard/Core/03-Design.md`: how code is shaped: objects, modules, low coupling, which patterns to use and when. Read before adding a class.
@@ -18,12 +19,14 @@ A turn costs more than a file: every tool call re-sends the whole conversation. 
 
 ## Workflow
 
+A hook lists the open work at session start (the active epic, worktrees, unmerged epic branches, uncommitted files on main). Starting anything beside work that is not this session's own needs Tabu's yes first, once per session (`Docs/Standard/Core/01-Tasks.md`, Parallel work). A session on an epic first names its chat `EPIC-<nnn>: <fewer than 7 plain words>`, never the number alone (Running an epic).
+
 1. Design input: update the design doc and its Changelog.
-2. Plan: an epic with small tasks, each with "done when", and a Test plan in batches of 3 to 5. When it goes `Active`, first `python3 ../../Unity/ClaudeStandards/Tools/sync_standard.py update Docs/Standard` on main and commit any pull as `Standard: pull <short commit>`; then build it on main in the main checkout, with no branch or worktree. One epic is active at a time. A second runs beside it only on Tabu's yes, in a worktree (below), with a Touches list that overlaps the first's in nothing (`Docs/Standard/Core/01-Tasks.md`, Branches and Epic rules).
+2. Plan: an epic that opens with `In short:` and `Why it exists:`, its numbered items under `## Findings`, and small tasks, written by Opus 5.5 at high effort. Each task has a short title, a "done when", and its spec in the description: for a Claude task the six labelled sections (Goal, Decided, Files, Design, Leave alone, Check) and its agent, model and effort in the task's fields (`doit add ... --description --done-when --agent --model --effort`); for a task of Tabu's the three-line story and numbered steps. What must be seen running is one last task for Tabu, "Check in play", which the last build task blocks. A Test plan in batches of 3 to 5 (`Docs/Standard/Core/04-Epics.md`). When it goes `Active`, first `python3 ../../Unity/ClaudeStandards/Tools/sync_standard.py update Docs/Standard` on main and commit any pull as `Standard: pull <short commit>`; then build it on main in the main checkout, with no branch or worktree. One epic is active at a time. A second runs beside it only on Tabu's yes, in a worktree (below), with a Touches list that overlaps the first's in nothing (`Docs/Standard/Core/01-Tasks.md`, Branches; `Core/04-Epics.md`, Epics).
 3. Before coding a task: update the class diagram, check it against `Core/03-Design.md` and the boundaries in `Architecture.md`.
 4. One task at a time: builds with zero errors, committed as `T-<epic>.<n>: <summary>` on main (on the epic's branch when it runs in a worktree). Never `git push` unless Tabu asks for that push; fetch and `git pull --ff-only` are fine. End a turn that left unpushed commits with the branches and the push commands.
 5. Tests by category (`Docs/Standard/Core/02-Working.md`, Tests): Development at each batch's end, under 2 minutes, without starting the app; Audit at an epic's close; every category in the release. No test or play run over 15 minutes. More only in an away run the designer starts.
-6. Close a task: `doit set doit/T-<nnn>.<n> state=done`, note deviations. Close the epic (`Docs/Standard/Core/01-Tasks.md`, Closing an epic): the Audit tests, the architecture audit, fix-now findings fixed, `doit epic close`, committed. An epic in a worktree merges main in first and ends with a `--no-ff` merge to main from the main checkout. Tabu pushes main.
+6. Close a task: `doit set doit/T-<nnn>.<n> state=done`, note deviations. Close the epic (`Docs/Standard/Core/01-Tasks.md`, Closing an epic): the Audit tests, the architecture audit, fix-now findings fixed, then `doit epic close` once Tabu has done the Check in play task, committed. An epic in a worktree merges main in first and ends with a `--no-ff` merge to main from the main checkout. Tabu pushes main.
 7. Project rules: before an epic is `Done`, write any rule it taught into `Docs/ProjectStandards.md` with a line in its Changelog, and fill the epic's "For the standard" section with it, or "nothing". Never edit `Docs/Standard/`, and never run `sync_standard.py push`.
 
 ## The standard is read-only here
@@ -46,6 +49,7 @@ What Doit learns goes in `Docs/ProjectStandards.md`: at an epic's close, when a 
 
 - Build: none (plain Node ES modules). Test by category: Development `npm test`, Audit `npm run test:audit`, Performance: none yet.
 - Run locally: `npm start`, at `http://localhost:4317`. Tabu starts it with `launcher/Doit.app` (build it with `launcher/build.sh`).
+- After any Bash call that runs git, a PostToolUse hook (`Tools/Claude/restart_after_commit.py`) restarts a running server on the new commit via `launcher/restart-server.sh`. No manual restart.
 - Modules live in `src/<module>/`; the composition root is `src/root.js`. Module order and boundaries in `Docs/Architecture.md`.
 - Epics are built on main. A worktree only for a second epic beside it, after Tabu's yes, and never two: `git worktree add ../doit-wt/<nnn>-<short-name> -b epic/<nnn>-<short-name>` until the project has its own tool (`Docs/Standard/Core/01-Tasks.md`, Branches and Parallel work).
 - `Docs/Standard/App/README.md` lists what this stack has not decided yet; a decision made here goes in `Docs/ProjectStandards.md`.
