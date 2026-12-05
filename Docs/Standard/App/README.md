@@ -76,7 +76,7 @@ Why: three Core rules read literally would fight most app frameworks. Decided by
 
 ## What the first app project decides
 
-Each item becomes a rule here, with its why, or a line in that project's `Deviations.md`:
+Each item is decided in that project's `ProjectStandards.md`, with its why, or set aside in its `Deviations.md`, and becomes a rule here when it is promoted (`README.md`, How a rule enters the standard):
 
 1. **How the design rules are enforced.** `Core/03-Design.md` is enforced in Unity by asmdefs and a guard test. An app needs its own for the rules above: import boundaries in the linter or a test that reads the imports, a check for exported mutable state, and where the composition root lives.
 2. **The test categories as suites.** Which runner, and what Development, Audit and Performance are called and run (`Core/02-Working.md`, Tests).

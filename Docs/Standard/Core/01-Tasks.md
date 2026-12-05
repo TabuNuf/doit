@@ -1,12 +1,12 @@
 # How tasks are done
 
-Work exists only in the epic queue. A design idea, a playtest finding or a review result that is not in an epic file gets lost between sessions.
+Work exists only in the epic queue. A design idea, a playtest finding or a review result that is not in an epic file gets lost between sessions. This file says how the work moves; how an epic and its tasks are written is in `04-Epics.md`.
 
 ## The documents
 
 | File | Job | Who changes it |
 |---|---|---|
-| `<Docs>/Design/GameDesign.md` | What the game is now. Source of truth for what gets built. Ends with a Changelog. | Updated first whenever design input arrives |
+| `<Docs>/Design/GameDesign.md` | What the game is now. Source of truth for what gets built. Opens with its In short line (below), ends with a Changelog. | Updated first whenever design input arrives |
 | `<Docs>/Design/<Later>.md` | Ideas for a later iteration. Context only, never built from. | `<Designer>` |
 | `<Docs>/Architecture.md` | Module rules, folder structure, class diagram, "Keeping the boundaries" | Before coding any task that adds or changes a class |
 | `<Docs>/Epics/` | Planned and active epics, one file each | Planning and closing tasks |
@@ -17,6 +17,9 @@ Work exists only in the epic queue. A design idea, a playtest finding or a revie
 
 Code and design doc never disagree silently. When they differ, one of them is changed in the same commit, and the Changelog says which.
 
+The design doc opens, directly under its title, with `In short: <one or two sentences>`: what the project is. The board shows it on the project's page. An optional `Now testing: <the question this iteration answers>` line may stand under it.
+Why: the design doc is the source of truth for what the project is, it is in git, and its Changelog already records such a change. A field on the board would live in the board's settings file, outside the repo.
+
 ## The board
 
 Every project on the standard is registered on Doit, the local board that shows every project's epics and tasks to `<Designer>` and Claude. It reads and writes the files above in place and keeps no copy, so the files stay the record and git keeps their history.
@@ -25,7 +28,7 @@ Why: one board shows what Claude is doing in each project and what is left for t
 - **Register** on adoption: `node <doit>/bin/doit.js project add <Name> <project folder> --docs <Docs>`. A project already on the standard that `doit projects` does not list is registered at its next standard pull.
 - **Claude reaches tasks through the CLI only**: list, add, change state, comment, close an epic (`node <doit>/bin/doit.js help`). It never reads task files or the epic checklist directly.
   Why: the CLI returns the slice asked for (one project, one epic, open tasks) and keeps the checklist, the task files and their timestamps in step; a hand edit to one leaves the others wrong.
-- **Epic text is written as a file**: the goal, Test plan, Notes, Close audit and For the standard sections are edited in the epic file like any doc. The tasks in its checklist are added with `doit add`, never written into the checklist by hand.
+- **Epic text is written as a file**: the header and the Findings, Test plan, Notes, Close audit and For the standard sections are edited in the epic file like any doc. The tasks in its checklist are added with `doit add`, never written into the checklist by hand.
   Why: the board makes a task of every checklist line it finds, so an epic file written with its task lines and then `doit add` held every task twice, and the board has no delete; the five duplicates had to be closed with a comment.
 - **The archive is never read** (`<Docs>/Archive/`, archived tasks, closed epics) unless `<Designer>` asks.
   Why: it is history, and reading it costs a session's context for nothing it will act on.
@@ -34,115 +37,20 @@ Why: one board shows what Claude is doing in each project and what is left for t
 ## The flow
 
 1. **Design input arrives.** Update `GameDesign.md` and add a Changelog line (date, what changed, which epic).
-2. **Plan.** Break the work into an epic: small tasks, each with a checkable "done when", and a Test plan (below). When it is set `Active`, first update the standard: from the main checkout on main, `python3 <central>/Tools/sync_standard.py update <Docs>/Standard` (`<central>` from `<Docs>/Standard/Subscription.txt`). When it pulled, resolve any conflict markers, commit it on main as `Standard: pull <short commit>`, and read the pulled changelog lines for rules that change how this epic is planned or built. Then build it on main in the main checkout (Branches, below). Only an epic that runs beside another one, after `<Designer>`'s yes, gets a worktree from the stack's tool (Parallel work, below).
+2. **Plan.** Break the work into an epic, written as `04-Epics.md` says: small tasks, each with a checkable "done when", and a Test plan. When it is set `Active`, first update the standard: from the main checkout on main, `python3 <central>/Tools/sync_standard.py update <Docs>/Standard` (`<central>` from `<Docs>/Standard/Subscription.txt`). When it pulled, commit it on main as `Standard: pull <short commit>`, read the pulled changelog lines for rules that change how this epic is planned or built, and delete from `<Docs>/ProjectStandards.md` any rule the pull brought. When it refuses because files of the copy were edited, run `pull --carry`, which moves the project's lines into `ProjectStandards.md` before it replaces the copy, and sort what it lists as changed in place (`<Docs>/Standard/README.md`, Syncing). Then build it on main in the main checkout (Branches, below). Only an epic that runs beside another one, after `<Designer>`'s yes, gets a worktree from the stack's tool (Parallel work, below).
    Why: an epic built on an old copy of the standard breaks rules every other game already follows.
 3. **Before coding a task.** Update the class diagram for every class added or changed. Check the task against "Keeping the boundaries" in `Architecture.md`. A task that would need a view to call a domain service, an event to carry a live object, or a hub class to grow is re-planned first.
 4. **Implement one task at a time.** A task is finished when it builds with zero errors (in Unity: compiles with zero console errors) and is committed as `T-<epic>.<n>: <summary>` on main, or on the epic's branch when it runs in a worktree. Claude does not push it (Branches).
 5. **Test per batch.** The batch's last task runs the Development tests only (Audit in an away run). Audit runs when the epic closes, and every category in the release (`02-Working.md`, Tests). A failing batch is fixed before the next batch starts; the suspects are that batch's commits.
 6. **Close the task.** `doit set <doit-id>/T-<nnn>.<n> state=done`, which ticks it in the epic file. Any deviation from the plan goes under Notes, newest first.
-7. **Update the standard.** Before the epic is set to `Done`, read its Notes for anything the next game would need, move it into `<Docs>/Standard/` with a `CHANGELOG.md` line, and fill the epic's "For the standard" section. Writing "nothing" is a valid answer; leaving the section empty is not. Rules in `<Docs>/Standard/README.md`, Keeping it current.
-8. **Close the epic.** After its last task, follow Closing an epic (below): run the Audit tests, audit the epic against the architecture, fix what must be fixed, then close it on the board. An epic in a worktree also merges main in first and is merged to main by `worktree.py close`.
+7. **Write the project's rules.** Before the epic is set to `Done`, read its Notes for anything the project should keep doing, write it into `<Docs>/ProjectStandards.md` as a rule with its why and a line in that file's Changelog, and fill the epic's "For the standard" section. `<Docs>/Standard/` is a read-only copy and is never edited. Writing "nothing" is a valid answer; leaving the section empty is not. Rules in `<Docs>/Standard/README.md`, Keeping it current.
+8. **Close the epic.** After its last build task, follow Closing an epic (below): run the Audit tests, audit the epic against the architecture, fix what must be fixed, then close it on the board, which waits for the epic's Check in play task (`04-Epics.md`, Check in play). An epic in a worktree also merges main in first and is merged to main by `worktree.py close`.
 9. **Rebuild generated docs** (structure map, class lists) when a task added, moved or removed a class or changed a module's boundary (in Unity, an asmdef), and commit them with the task.
 
 ## Epic rules
 
-- One file per epic: `EPIC-<nnn>-<short-name>.md`. Numbers only go up.
-- One epic is `Active` at a time, built on main. A second runs beside it only on `<Designer>`'s yes, in a worktree (Branches and Parallel work, below), and never a third; the conformance epic counts as one. An epic's tasks are worked top to bottom.
-  Why: the docs merge as text, but a scene or asset that both epics change merges badly, and a designer can follow two queues of questions at most.
-- A second epic's plan has a **Touches** list: the files it will change that merge badly as text, which the stack layer names (in Unity: scenes, prefabs, UXML and USS, config assets and asmdefs). An item that is also on the first epic's Touches list, or already changed by its task commits (`git log --format= --name-only --grep='^T-<first>\.'`), blocks the second epic until the first closes. Design docs, the class diagram and source code files are not on the list.
-  Why: text merges mechanically and a scene conflict costs more than a few days' wait; the check is one git command at planning time.
-- Generated docs (the structure map, class lists) are never merged by hand: after a merge that touched them, rebuild and commit them (The flow, step 9).
-  Why: two rebuilt copies of a generated file always conflict, and a hand merge of one is always wrong.
-- A task fits in one sitting and ends in one commit.
-- Every task has a "done when" that can be checked: a test that passes, or something visible in the running game or app, which goes on the epic's "Check in play" list for `<Designer>` (`02-Working.md`, Tests). "Works" is not a check.
-- A task's title is one short line, under about 90 characters, saying what changes. The spec (what was seen, the cause, the files, the source and its time in a recording) goes in its description: `doit add <project> <EPIC-nnn> "<title>" --description "<spec>" --done-when "<check>"`, or `doit set <project>/<T-id> description=...` later. The "done when" stays in its own field.
-  Why: across twelve projects, the ones whose rules named no description packed the whole spec into the title (39 of 47 titles over 90 characters in one game, no descriptions at all), which makes the checklist line, the board's rows and the commit subjects unreadable.
-- A task for `<Designer>` (owner human) opens its description with a user story in one sentence ("As <who>, I want <what>, so that <why>"), then "What to do:" in two to four sentences: where to go, what to decide, what happens after. Then source links and the facts the task rests on (deadlines, ids, requirements). Short enough to read in half a minute, and doable without opening another file. A task for Claude gets no story: it follows the rules below.
-  Why: a title and a check say when a task is done but not why it matters or where to start; a project whose board held only titles and checks left the designer unable to tell what a task asked of them. An agent needs the spec, and a story line only adds reading.
-- Documents, epics and tasks are written by Fable 5.2 at high effort, and it alone sets each task's agent, model and effort. Fable plans and describes; it never builds: no code, no assets, no commits of a task. That covers the design doc, `Architecture.md`, `Playtest.md`, a rule for the standard, an epic's text and every task description. A session on another model that needs a new task or a changed plan hands it to a Fable sub-agent or asks `<Designer>` for a Fable session. A diagram or a generated doc updated inside a build task stays with that task's agent.
-  Why: the plan is the one place where a wrong call costs every task after it, and the builders are only as good as the description they get. Anthropic's guide names Fable as the planner for other models, so the dearest model is spent on the text every builder reads.
-- A task for Claude (owner ai) names its agent, model and effort in the board's three fields, never in its description: `doit add <project> <EPIC-nnn> "<title>" --agent batch-builder --model "Sonnet 5.5" --effort medium`, or `doit set <project>/<T-id> agent=batch-builder model="Sonnet 5.5" effort=medium` later (an empty value clears one). `doit show` and `doit list --json` return them. The board refuses an effort that is not in the table below; agent and model are free text, written as in the model table. For a task owned by `<Designer>` the board leaves the three out and keeps what is stored.
-  Why: as a `For:` line in the description the three could not be listed, filtered or checked, and every coordinator had to pick them out of prose.
-- The model is the lowest row that will finish the task:
-
-  | Model | Its tasks |
-  |---|---|
-  | Haiku 5.5 | Mechanical, and the exact change is known: a value, a text, a rename, listing the files that use something. |
-  | Sonnet 5.5 (the `batch-builder` agent) | Fully specified: the files, the cause or the design, and the check are known. The usual epic task. |
-  | Opus 5.5 | Needs judgement while building: a bug whose cause is unknown, a change across a module boundary, a refactor, a close audit, coordinating an epic's build. |
-  | Fable 5.2 | Writing: documents, epics and tasks (the rule above). A task a lower model failed comes back here to be rewritten or split, never to be built. |
-
-  Why: Anthropic's guides say a cheaper model does well on a well-specified task and badly on an open one, and per token Fable costs twice Opus, which costs twice Sonnet (2026-11 list prices). A named model lets a coordinator hand the task on unchanged and shows the designer what each task costs before it starts.
-- The effort is the lowest level whose description fits the task. It is set per task, never left to the model's default:
-
-  | Effort | The task | Typical |
-  |---|---|---|
-  | low | One known edit in one or two files, and the check is a command that says pass or fail. Nothing to decide. | Haiku tasks; a Sonnet task that changes text, a number or a name. |
-  | medium | The scope is clear and takes several steps: a few files in one module, tests to write, a check to run. The usual level. | Sonnet build tasks; an Opus task inside one module. |
-  | high | Something must be found out or weighed: an unknown cause, edge cases, a module boundary, a save format, an audit, an unattended run over several tasks. All writing by Fable. | Opus tasks; Fable. Sonnet only for a long, fully specified task. |
-  | xhigh | The same task already failed at high, or it is the hardest kind of long unattended work. Named in the task with the reason. | Rare. |
-  | max | Never set by the planner. Only when `<Designer>` asks for it. | |
-
-  Why: effort decides how much the model thinks and how many tool calls it makes, so it is most of a task's cost after the model. Anthropic's guides put most of the gain at or below high (Opus 5.5 at medium beats the model before it at high; Sonnet 5.5 is meant to run at medium for agentic coding) and call the gains above high uneven. The default differs per model (Opus and Haiku medium, Sonnet and Fable high), so an unset effort means a different thing on each. At low and medium the cheaper models skip checks more often, which is why their descriptions end with the check (below).
-- Every Claude task description holds, in this order: the goal in one sentence with its why; the files, classes or methods it touches; the facts the agent cannot find in the repo (the design section, a decision, the source and its time in a recording); what not to change; and the command whose output proves the "done when". Nothing the agent can find by reading the code goes in. Keep it under about 150 words.
-  Why: in a study of 3,180 agent pull requests, a stated expected behaviour, a suggested fix and a scope of one change each raised the merge rate, and long bodies and step-by-step reproduction notes written for people lowered it. High-quality issues merged 77% of the time, low-quality ones 46% (arXiv 2512.21426).
-- The description's shape follows the tier:
-  - **Haiku and Sonnet** get the fix direction and the steps, and end with "Run <check> and report its output. The task is done only when it passes."
-    Why: at low and medium effort both models sometimes report a change as done without running a check, or stop to check in before the work is finished (Anthropic's Sonnet 5.5 and Haiku 5.5 prompting guides).
-  - **Opus and Fable** get the goal, the limits and what is approved, but no steps. An approval names the action ("may move `ScoreRules` into the domain module"). A "never" carries its exception inside the same sentence. "You own this code and its design" goes in only when a restructure is wanted.
-    Why: these models follow written rules literally. A bare "never" stops them taking a step the designer approved elsewhere. The ownership line makes Fable merge repeated code in about three of four tries instead of under one in ten, but it also makes changes nobody asked for and uses about 1.7 times the output (Anthropic's Fable 5.2 prompting guide).
-- A task that turns out bigger than planned is split in the file before work continues.
-- An epic merged into another or dissolved goes to `Completed/` with a status saying where its scope went.
-- An epic is written as a specification: each item says what the game does when done, tagged `Decided` or `Proposed`. No quotes from sessions, no "X said".
-
-### Test plan
-
-Tasks are grouped into batches of 3 to 5 consecutive tasks that touch the same modules. A docs-only task joins the batch next to it. Each task is still one clean commit; only the test run waits for the batch's end.
-
-Why batches: running the full suite per task cost a 25-task epic 20 minutes of test time; per batch it costs about 6, and a failure still points at 3 to 5 commits.
-
-**Build all, then test once** is an option for a findings round, when `<Designer>` asks for it: every task is built with zero errors and committed with its tests written but not run, then one test pass runs Development at the end, and the play checks go on the "Check in play" list. Each task's note says what it left for the pass ("tests written, not run", "the screenshot in play is left for the test pass"), and the pass is logged in Notes with each check, its result and its capture, and every bug found with the commit that fixed it.
-
-**A removal finds its tests in the same task.** In a build-all round, a task that removes, retires or renumbers something (a palette entry, a skill, a button, a lesson step) searches the test folders for its name and updates those tests in its own commit.
-Why: with tests unrun until the end, an old test that asserts the removed thing fails only at the pass; in one findings round, seven of ten failures at the close were of this kind.
-Why: a round of fifteen small, mostly independent findings was built in one sitting and tested in one pass, which found three bugs and two tests made stale by a changed number. The cost is that suspects are the whole round: a per-character animation copy made in one task left every character on the wrong clips for four tasks, found only at the pass. Use it when tasks touch different systems; keep batches when a task builds on the one before.
-
-### Template
-
-```markdown
-# EPIC-<nnn>: <Name>
-
-Status: Parked | Planned | Active | Done
-Goal: <one sentence, player-facing outcome>
-Design: GameDesign.md, section <name>
-
-## Tasks
-
-- [ ] T-<nnn>.1 <what, short> (done when: <check>)   (the spec goes in the task description, a Claude task's agent, model and effort in its fields, Epic rules)
-- [ ] T-<nnn>.2 ...
-
-## Test plan
-
-- Batch A: T-<nnn>.1 to .3 (<modules touched>): development
-- Batch B: T-<nnn>.4 to .7 (<modules touched>): development
-- Performance: <the measurements a task changes, or "none">
-
-## Check in play
-
-What `<Designer>` checks by hand in the editor (the epic's worktree editor when it runs in one): each item with its task. "Nothing" is a valid answer.
-
-## Notes
-
-Decisions and deviations, newest first.
-
-## Close audit
-
-Filled when the epic closes: each finding with its file, the rule it breaks, and its kind (fix now, fix before release, deliberate) with where it went. Or "nothing found".
-
-## For the standard
-
-Filled when the epic closes: what moved into <Docs>/Standard (file and rule), or "nothing".
-```
+Moved to `04-Epics.md` on 2026-11-29: how an epic and its tasks are written (the epic header, Findings, a task for the designer and for Claude, Check in play, the Test plan and the Template). A pointer that still names this section means that file.
+Why: with those rules this file had passed the 40 KB read guard, and a planner needs them without the rest.
 
 ## Branches
 
@@ -176,6 +84,8 @@ Why: worktrees hide work from each other. Each session sees only its own checkou
 - One yes covers the session. Work that appears on the list later in the session asks again.
   Why: a question on every Quick fix gets answered without being read.
 - Continuing the work this session was started for needs no yes: the next task of the epic it was asked to build.
+- An `Active` epic whose only open task is its Check in play task is listed apart, as waiting on `<Designer>`'s check. It is not open work for this rule: the next epic starts without a yes.
+  Why: the next epic must not wait for the designer to play the last one, and the list still shows the designer what waits on them. Decided by `<Designer>`, 2026-11-29.
 - Work with no commit for over a week, or uncommitted files in the main checkout that no session claims, is named the same way as leftover. `<Designer>` decides whether to finish it, park it or drop it.
   Why: an abandoned epic still counts towards the limit, and an abandoned worktree still conflicts at the next merge.
 - The stack's worktree tool enforces the limit: it makes a worktree only when told which epic on main the designer said yes to running beside (Unity: `worktree.py new <nnn>-<short-name> --beside <first nnn>`), and refuses a second worktree always. Claude passes that flag only after the yes.
@@ -190,8 +100,8 @@ Why: worktrees hide work from each other. Each session sees only its own checkou
    - **Fix before release:** drift that breaks no rule outright: a hub growing towards its limit, a helper written twice, a name that slid from the design's words. It becomes a task in the conformance epic (below).
    - **Deliberate:** the code leaves the architecture on purpose. It goes to `<Designer>` as a question with a recommendation: change `Architecture.md` to match the code, or keep the departure as a row in its Departures table with its reason and an end. It is never left silent.
    Why: the check before each task sees one task; drift away from the architecture only shows across a whole epic, and a game that slides a little each epic ends far from its design.
-4. **Update the standard** (The flow, step 7).
-5. **Close.** `doit epic close <doit-id> EPIC-<nnn>` sets status `Done`, archives its task files and moves the epic into `Completed/`; commit those moves in one commit, staged by path. On main that ends the close.
+4. **Write the project's rules** (The flow, step 7).
+5. **Close.** Steps 1 to 4 run when the last build task is done; this step waits until the Check in play task is done, and a failed check is first fixed as a task in this epic (`04-Epics.md`, Check in play). `doit epic close <doit-id> EPIC-<nnn>` sets status `Done`, archives its task files and moves the epic into `Completed/`; commit those moves in one commit, staged by path. On main that ends the close.
    An epic in a worktree commits them on its branch, quits the worktree's editor if the stack has one, then from the main checkout runs `python3 Tools/Worktree/worktree.py close <nnn>-<short-name>` (or its steps by hand where the stack has no tool): it merges `--no-ff` into main, removes the worktree, deletes the branch locally and prints the push commands for `<Designer>`. It refuses when main has moved since step 1: merge main in again and start over from step 2.
    Why: the Audit run proved the branch with main in it; a main that moved since makes a different merge.
 
@@ -212,9 +122,9 @@ Why: drift left for "later" piles up across releases; a list that must be empty 
   Why: chats named only with an epic number could not be told apart in the session list without opening each one.
 - A session on an epic that runs in a worktree is started in that worktree, never in the main checkout.
   Why: a session works on the files of the folder it starts in, and in Unity its MCP binding, and so the editor it drives, comes from that folder too (`Unity/02-Project.md`, Worktrees).
-- `<Designer>` tries an epic's work in the main editor or a build from it. An epic in a worktree is tried in its worktree's editor until it merges: playtest rounds on it, its "Check in play" list, tuning a config asset.
+- `<Designer>` tries an epic's work in the main editor or a build from it. An epic in a worktree is tried in its worktree's editor until it merges: playtest rounds on it, its Check in play task, tuning a config asset.
   Why: a worktree's work exists nowhere else until the merge.
-- **Speed mode**, when `<Designer>` asks for it: one `batch-builder` sub-agent per test batch (`02-Working.md`, Session cost), strictly one after another, each from one shared brief in the scratchpad (rules to read, the epic, the boundaries, how to compile (in Unity, through the bridge), the commit format, a code map of the epic's areas). Each task is still one commit. Agents do not ask; an unclear point gets the simplest choice that fits the epic and a Notes line. No play screenshots: a "done when" that asks for one is covered by tests that run without the game or app (in Unity: EditMode tests and a UXML load check) and noted "unchecked in play". Agents run only their own classes' tests; the coordinator runs Development after each batch, under the test lock while a worktree exists, and Closing an epic before Done. The close copies every "unchecked in play" item to the epic's "Check in play" list for the designer's playtest.
+- **Speed mode**, when `<Designer>` asks for it: one `batch-builder` sub-agent per test batch (`02-Working.md`, Session cost), strictly one after another, each from one shared brief in the scratchpad (rules to read, the epic, the boundaries, how to compile (in Unity, through the bridge), the commit format, a code map of the epic's areas). Each task is still one commit. Agents do not ask; an unclear point gets the simplest choice that fits the epic and a Notes line. No play screenshots: a "done when" that asks for one is covered by tests that run without the game or app (in Unity: EditMode tests and a UXML load check) and noted "unchecked in play". Agents run only their own classes' tests; the coordinator runs Development after each batch, under the test lock while a worktree exists, and Closing an epic before Done. The close adds every "unchecked in play" item to the epic's Check in play task as a comment (`doit comment`), for the designer's playtest.
   Why: a per-task agent rereads the docs every time and play captures cost 10 to 20 minutes per UI task; the designer playtests the result anyway, and the code map saves each agent the search.
 - **Quick implement**, when `<Designer>` asks for it by name: write the change, build once and read the errors (in Unity: refresh and read the console), commit it as `Quick: <summary>`. No epic, no docs, no tests, no play check; the designer checks it by hand. The next batch's Development run and the next epic catch up on docs and tests, found through the `Quick:` commits.
   Why: for small changes the designer will try at once, the workflow's waits cost more than the checks find; a compile check stays because a broken editor stops the hand check too.
@@ -224,7 +134,7 @@ Why: drift left for "later" piles up across releases; a list that must be empty 
 A playtest produces a findings epic, not fixes.
 
 1. `<Designer>` plays (the main editor, a build, an epic's worktree editor when it runs in one, or a release) and reports, loosely and often by voice.
-2. Each report becomes a numbered finding in that round's epic: tag `[bug]` or `[design]`, a proposed fix, and open questions asked in chat.
+2. Each report becomes a numbered finding in that round's epic, in the shape `04-Epics.md`, Findings, gives: its tag `[bug]` or `[design]`, a short title, Seen, and a `Proposed:` line for the fix. Open questions are asked in chat.
 3. The epic file is committed after each batch of findings, so nothing is lost.
 4. Nothing is fixed until `<Designer>` closes the list. Then `GameDesign.md` is updated, tasks are planned and the whole round is built.
 5. Everything from one round stays in that round's epic, even a feature-sized item.
@@ -241,7 +151,7 @@ Why: in Box Trainer two of one round's five bugs were not bugs: a clear strip wa
 
 ## Rolling bug epics
 
-Bugs `<Designer>` meets while playing outside a playtest round go into one open-ended bug epic, not an epic each. Each report becomes a task with the next number: a short title, what was seen and the cause once found in its description, a "done when" (Epic rules). It is its own test batch and gets a domain test that fails without the fix. A bug that turns out to be the design working as written gets the designer's answer in the task before code changes. The epic closes only when `<Designer>` ends it.
+Bugs `<Designer>` meets while playing outside a playtest round go into one open-ended bug epic, not an epic each. Each report becomes a task with the next number: a short title, what was seen and the cause once found in its description, a "done when" (`04-Epics.md`, Tasks). It is its own test batch and gets a domain test that fails without the fix. A bug that turns out to be the design working as written gets the designer's answer in the task before code changes. The epic closes only when `<Designer>` ends it.
 Why: in Box Trainer three single bugs would have been three epics with three test plans; one of them, water doing no damage, was the rule as written, and the designer's answer changed the rule instead.
 
 ## Reviews

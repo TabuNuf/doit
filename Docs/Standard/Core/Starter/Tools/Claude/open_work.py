@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Lists the work in flight in this repo: epics Active on main, epic worktrees,
-unmerged epic branches, uncommitted files in the main checkout.
+unmerged epic branches, uncommitted files in the main checkout. An Active epic whose
+only open task is its Check in play task is listed apart, as waiting on the designer.
 
 Wired as a Claude Code SessionStart hook in .claude/settings.json, so every session
 starts knowing what else is open; its output goes into the session's context.
@@ -18,6 +19,8 @@ SHOWN_PATHS = 5
 STALE_DAYS = 7
 DOCS = "Docs"
 STATUS = re.compile(r"^Status:\s*Active\b", re.MULTILINE)
+CHECK = re.compile(r"^- Check in play:\s*(T-\d+\.\d+)", re.MULTILINE)   # the Test plan line naming the designer's check task
+OPEN_TASK = re.compile(r"^- \[ \] (T-\d+\.\d+)", re.MULTILINE)
 
 
 def git(*args, cwd, strip=True):
@@ -56,14 +59,22 @@ def branch_state(branch, base, cwd):
     return text
 
 
+def waits_on_check(text):
+    """The Check in play task's id when it is the epic's only open task, else None."""
+    check = CHECK.search(text)
+    return check.group(1) if check and OPEN_TASK.findall(text) == [check.group(1)] else None
+
+
 def active_epics(main_root, base):
-    """[(number, title, text)] for epic files on main whose Status line is Active."""
+    """[(number, title, text, check)] for epic files on main whose Status line is Active;
+    check is the Check in play task's id when nothing else in the epic is open."""
     found = []
     for path in sorted((main_root / DOCS / "Epics").glob("EPIC-*.md")):
         try:
-            head = path.read_text(errors="replace")[:2000]
+            text = path.read_text(errors="replace")
         except OSError:
             continue
+        head = text[:2000]
         if not STATUS.search(head):
             continue
         number = path.stem.split("-")[1]
@@ -74,7 +85,7 @@ def active_epics(main_root, base):
             when = f"last task commit {age} days ago" + (" (stale?)" if age > STALE_DAYS else "")
         else:
             when = "no task committed yet"
-        found.append((number, title, when))
+        found.append((number, title, when, waits_on_check(text)))
     return found
 
 
@@ -122,8 +133,13 @@ def main():
             path = branch = None
 
     in_worktrees = {b.split("/", 1)[1].split("-")[0] for b in worktree_branches if b and b.startswith("epic/")}
-    for number, title, when in active_epics(main_root, base):
-        if number not in in_worktrees:
+    waiting = []
+    for number, title, when, check in active_epics(main_root, base):
+        if number in in_worktrees:
+            continue
+        if check:
+            waiting.append(f"- {title}: built, only {check} (Check in play) is open")
+        else:
             lines.insert(0, f"- {title}: Active on {base}, {when}")
 
     unmerged = git("branch", "--list", "epic/*", "--no-merged", base, "--format=%(refname:short)", cwd=main_root) or ""
@@ -134,11 +150,14 @@ def main():
     repo = main_root.name
     if not lines:
         print(f"Open work in {repo}: none beyond {base}.")
-        return
-    print(f"Open work in {repo} (Core/01-Tasks.md, Parallel work):")
-    print("\n".join(lines))
-    print("Name this to the designer before starting anything beside it, and start only on their yes. "
-          "Continuing the work this session was started for needs no yes.")
+    else:
+        print(f"Open work in {repo} (Core/01-Tasks.md, Parallel work):")
+        print("\n".join(lines))
+        print("Name this to the designer before starting anything beside it, and start only on their yes. "
+              "Continuing the work this session was started for needs no yes.")
+    if waiting:
+        print("Waiting on the designer's check, not open work (the next epic needs no yes):")
+        print("\n".join(waiting))
 
 
 if __name__ == "__main__":

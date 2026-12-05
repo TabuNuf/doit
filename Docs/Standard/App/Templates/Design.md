@@ -1,5 +1,8 @@
 # <Product>: Design
 
+In short: <one or two sentences: what the app is. The board shows this line on the project's page>
+Now testing: <the question this iteration answers; leave the line out when there is none>
+
 <date> · <Designer>
 
 What the app is now. The source of truth for what gets built. When code and this document disagree, one of them changes in the same commit and the Changelog says which.
