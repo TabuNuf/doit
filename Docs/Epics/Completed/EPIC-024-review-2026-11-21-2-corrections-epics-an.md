@@ -1,6 +1,7 @@
 # EPIC-024: Review 2026-11-21 (2) corrections: Epics and Docs buttons, kind in settings only
 
-Status: Active
+Status: Done
+Closed: 2026-11-21
 Goal: the left pane and the Projects menu do what the 2026-11-21 15:15 review asked, where EPIC-023 misread it, and the three comments EPIC-023 left out get an answer.
 Design: Design.md, sections Projects, Epics, Docs (T-024.1 updates them first)
 Source: second pass over review video Bandicam_20261121_151540.mp4; times in each task's description
@@ -11,9 +12,9 @@ Source: second pass over review video Bandicam_20261121_151540.mp4; times in eac
 - [x] T-024.2 Left pane: the Epics and Docs buttons sit in the Projects header, beside the title, and apply to every project shown; with both on each project shows an Epics headline, a separator with white space, then a Docs headline (done when: a web test sees the two buttons in the pane header and none in a project's group; turning Docs off hides every project's tree in All projects; with both on the Epics and Docs headlines and the rule show; the choice is kept per browser)
 - [x] T-024.3 Projects menu: the kind select leaves each project's row; kind is set only in the project's settings (the gear) and with doit project set (done when: a web test opens Projects and finds no kind select in any row; the kind still changes from the gear's settings; CLI unchanged)
 - [x] T-024.4 Doc tree: the Epics folder comes back, with Epics/Completed folded until clicked, as before EPIC-023 (done when: a web test sees Epics/ in Bunny Bunker's tree and Epics/Completed folded; Epics/Tasks stays left out)
-- [ ] T-024.5 Tabu decides: what confuses in the Claude view (1:44), e.g. the activity log's run of near-identical 'archived: Epic EPIC-024 closed' lines (done when: Tabu has named what confuses and a task for it is added to this epic)
-- [ ] T-024.6 Tabu decides: how reach should differ (3:17) (done when: Tabu has said what reach should show and a task for it is added to this epic)
-- [ ] T-024.7 Tabu decides: profiles from docs as a feature (4:25) or the one-off run done in T-023.9 (done when: Tabu has picked one; for the feature a task is added (a 'Draft from docs' button in project settings that has Claude fill the profile))
+- [x] T-024.5 Tabu decides: what confuses in the Claude view (1:44), e.g. the activity log's run of near-identical 'archived: Epic EPIC-024 closed' lines (done when: Tabu has named what confuses and a task for it is added to this epic)
+- [x] T-024.6 Tabu decides: how reach should differ (3:17) (done when: Tabu has said what reach should show and a task for it is added to this epic)
+- [x] T-024.7 Tabu decides: profiles from docs as a feature (4:25) or the one-off run done in T-023.9 (done when: Tabu has picked one; for the feature a task is added (a 'Draft from docs' button in project settings that has Claude fill the profile))
 
 ## Test plan
 
