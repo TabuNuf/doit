@@ -20,7 +20,9 @@ echo "Doit launcher, $(date)" > "$LOG"
 # Update. Only on a tree with no uncommitted changes to tracked files, only
 # as a fast-forward, never prompting for a password, and given up after 20
 # seconds so an offline machine still starts promptly.
-if [ -z "$(git status --porcelain --untracked-files=no 2>/dev/null)" ]; then
+if [ -n "${DOIT_SKIP_PULL:-}" ]; then
+  echo "Restart after a commit; git pull skipped." >>"$LOG"
+elif [ -z "$(git status --porcelain --untracked-files=no 2>/dev/null)" ]; then
   if GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=5" \
        perl -e 'alarm 20; exec @ARGV' git pull --ff-only >>"$LOG" 2>&1; then
     echo "git pull done." >>"$LOG"

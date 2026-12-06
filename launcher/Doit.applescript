@@ -63,15 +63,30 @@ on reopen
 end reopen
 
 -- Notice a server that stopped on its own, instead of sitting in the Dock
--- looking as if it were still running.
+-- looking as if it were still running. A server restarted after a commit
+-- (launcher/restart-server.sh) is adopted, so quitting still stops it.
 on idle
 	if serverPID is not "" and not serverAlive() then
 		set serverPID to ""
+		repeat 40 times
+			set serverPID to listenerPID()
+			if serverPID is not "" then return 5
+			delay 0.25
+		end repeat
 		showFailure("The server stopped.")
 		quit
 	end if
 	return 5
 end idle
+
+-- The process listening on the board's port, or "" when none does.
+on listenerPID()
+	try
+		return do shell script "lsof -ti tcp:4317 -sTCP:LISTEN | head -n 1"
+	on error
+		return ""
+	end try
+end listenerPID
 
 on quit
 	stopServer()
