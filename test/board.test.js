@@ -23,6 +23,20 @@ test("completing ticks the epic line; reopening unticks it", t => {
   assert.match(s.read("Epics/EPIC-014-online-lobby.md"), /- \[ \] T-014.2 Host migration/);
 });
 
+test("a tick edited outside Doit loses to the task file's open state, and the next save clears it", t => {
+  const s = setup(); t.after(s.cleanup);
+  s.board.update("game/T-014.2", { state: "done" });
+  s.board.update("game/T-014.2", { state: "todo" });
+  const file = "Epics/EPIC-014-online-lobby.md";
+  const count = () => s.board.view({ project: "game" }).epics.find(e => e.id === "EPIC-014").done;
+  const honest = count();
+  fs.writeFileSync(path.join(s.game, "GameDocs", file), s.read(file).replace("- [ ] T-014.2", "- [x] T-014.2"));
+  assert.equal(count(), honest, "the bar follows the task's state, not the stray tick");
+  assert.equal(s.board.get("game/T-014.2").ticked, false);
+  s.board.update("game/T-014.2", { state: "todo" });
+  assert.match(s.read(file), /- \[ \] T-014.2 Host migration/);
+});
+
 test("archiving moves the task file out of Tasks/ and restore brings it back", t => {
   const s = setup(); t.after(s.cleanup);
   s.board.update("game/T-014.3", { state: "archived" });

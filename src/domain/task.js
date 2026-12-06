@@ -89,8 +89,17 @@ export function makeTask(projectId, epic, line, file) {
     epicOpen: epicIsOpen(epic),
     hidden: false,
   };
+  // A task file's state outranks a checklist tick edited outside Doit; the next write fixes the line.
+  if (file && tabOf(task.state) === "open") task.ticked = false;
+  if (file && task.state === "done") task.ticked = true;
   task.hidden = isHidden(task);
   return task;
+}
+
+/** How many of an epic's lines are done: a loaded task's tick wins, a line with no loaded task (archived) counts its own. */
+export function ticksOf(epic, tasks) {
+  const ticked = new Map(tasks.filter(t => t.epic === epic.id).map(t => [t.id, t.ticked]));
+  return epic.lines.filter(l => ticked.get(l.id) ?? l.ticked).length;
 }
 
 /** An epic is open while its file is in Epics/ with status Planned or Active. */
