@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doit prototype: documentation rules</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Prototype only. Tokens and component styles copied from web/style.css and web/detail.css, trimmed. */
+:root {
+  --bg: #e6eef8; --panel: #f6f9fd; --fill: #dce7f3; --line: #9fb6d2; --ink: #0f2a4a; --muted: #56708f;
+  --accent: #0b61d6; --accent-soft: #d5e5fa; --warn: #c2410c; --ok: #15803d; --grid: rgba(11, 97, 214, .08);
+  --on-warn: #ffffff; --bug: #d1453b; --task: #3a73d6; --shadow: rgba(15, 42, 74, .16);
+  --select: #3D5677; --on-select: #ffffff; --you: #FCEFE3; --on-you: #8F3F05; --claude: #E8EEFA; --on-claude: #1A449E;
+  --p1: #c0577a; --p2: #3f8f8a; --p3: #b8862e;
+  --body: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace; --fs: 15px;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #0b2545; --panel: #0f2d52; --fill: #163a66; --line: #3d6a9e; --ink: #e6f0ff; --muted: #8fb0d6;
+  --accent: #7cc4ff; --accent-soft: #1b4a7a; --warn: #ff9f6b; --ok: #7ee2a8; --grid: rgba(124, 196, 255, .07);
+  --on-warn: #0b2545; --bug: #ff7a70; --task: #7cb0ff; --shadow: rgba(0, 0, 0, .4);
+  --select: #8FA9CC; --on-select: #0b2545; --you: #4A2E14; --on-you: #FFC89A; --claude: #1D3F73; --on-claude: #BBD4FF; color-scheme: dark } }
+
+* , *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 14px; padding: 12px 16px;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 20px 20px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: var(--panel); border: 1px solid var(--line); border-radius: 2px; padding: 4px 10px; }
+button:hover { border-color: var(--ink); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.mono { font-family: var(--mono); font-size: 12px; }
+.muted { color: var(--muted); }
+.note { border: 1px dashed var(--line); color: var(--muted); padding: 6px 10px; font-size: 12px; border-radius: 2px; margin-bottom: 10px; background: var(--panel); }
+.app { display: flex; flex-direction: column; gap: 10px; height: calc(100vh - 24px); min-height: 640px; }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--accent); border-radius: 2px; padding: 8px 10px; }
+.logo { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-weight: 600; text-transform: uppercase; letter-spacing: .2em; color: var(--accent); padding-right: 8px; border-right: 1px solid var(--accent); }
+.projects { display: flex; gap: 4px; }
+.pchip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--panel); border-radius: 2px; padding: 3px 10px; font-size: 13px; }
+.pchip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.views { display: flex; margin-left: auto; border: 1px solid var(--line); border-radius: 2px; overflow: hidden; }
+.views button { border: 0; border-radius: 0; border-right: 1px solid var(--line); }
+.views button:last-child { border-right: 0; }
+.views button[aria-pressed="true"] { background: var(--select); color: var(--on-select); }
+
+.panes { display: grid; grid-template-columns: 260px minmax(0, 1fr) 440px; gap: 10px; flex: 1; min-height: 0; }
+.pane { background: var(--panel); border: 1px solid var(--accent); border-radius: 2px; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.pane-h { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px dashed var(--line); font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); flex-wrap: wrap; }
+.pane-h::before { content: "\25A0"; font-size: 8px; }
+.pane-b { overflow: auto; padding: 8px; flex: 1; min-height: 0; }
+
+.group-h { font-size: 12px; color: var(--muted); margin: 10px 4px 4px; }
+.epic { display: block; width: 100%; text-align: left; border: 1px solid transparent; border-radius: 2px; padding: 7px 8px; background: none; }
+.epic:hover { border-color: var(--line); }
+.epic[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.epic .t { display: flex; justify-content: space-between; gap: 6px; }
+.epic .n { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.bar { height: 5px; background: repeating-linear-gradient(90deg, var(--fill) 0 6px, transparent 6px 8px); margin-top: 6px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); }
+.estate { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+
+.tabs { display: flex; gap: 2px; padding: 0 8px; border-bottom: 1px solid var(--line); }
+.tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 8px 10px; background: none; }
+.tabs button[aria-pressed="true"] { border-bottom-color: var(--accent); color: var(--accent); font-weight: 600; }
+.tabs .c { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-left: 4px; }
+
+.row { display: grid; grid-template-columns: 14px 20px 8px 62px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px; border: 1px solid transparent; border-bottom: 1px dashed var(--fill); cursor: pointer; }
+.row:hover { border-color: var(--line); }
+.row[aria-selected="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.rank { font-family: var(--mono); font-size: 11px; color: var(--muted); text-align: right; }
+.title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pills { display: flex; gap: 4px; align-items: center; justify-content: flex-end; }
+.pill { font-size: 11px; border: 1px solid var(--line); border-radius: 2px; padding: 1px 7px; white-space: nowrap; }
+.pill.ai { border-style: dashed; }
+.grip { width: 10px; height: 16px; opacity: .55; background-image: radial-gradient(var(--ink) 1.1px, transparent 1.3px); background-size: 5px 5px; }
+.tdot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--task); }
+.own { font-size: 13px; line-height: 1; width: 20px; text-align: center; color: var(--muted); }
+
+.chip { display: inline-block; padding: 1px 8px; border: 1px solid transparent; font-size: .85em; }
+.chip.you { background: var(--you); color: var(--on-you); }
+.chip.claude { background: var(--claude); color: var(--on-claude); }
+.chip.status { background: var(--select); color: var(--on-select); }
+.chip.proposed { background: transparent; border: 1px dashed currentColor; }
+.chip.type { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+.chip.bad { background: var(--warn); color: var(--on-warn); }
+.chip.good { background: transparent; color: var(--ok); border-color: var(--ok); }
+
+.detail { font-size: var(--fs); line-height: 1.6; }
+.detail h2 { font-size: 1.25em; line-height: 1.3; margin: 4px 0 10px; }
+.sect { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 16px 0 4px; }
+.kv { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 6px 10px; font-size: 13px; align-items: center; margin: 12px 0; padding: 10px; border: 1px dashed var(--line); }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 2px; overflow: hidden; }
+.seg span { padding: 2px 9px; font-size: 13px; border-right: 1px solid var(--line); }
+.seg span:last-child { border-right: 0; }
+.seg span.on { background: var(--select); color: var(--on-select); }
+.ep-head { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 8px 0; }
+.ep-prog { display: inline-flex; align-items: center; gap: 8px; } .ep-prog .bar { width: 140px; margin-top: 0; }
+.ep-lead { font-size: 1.25em; margin: 12px 0 4px; line-height: 1.5; }
+.ep-why { margin: .6em 0 1em; line-height: 1.5; }
+.ep-facts { display: grid; grid-template-columns: 8em minmax(0, 1fr); margin: 14px 0; border-top: 1px dashed var(--line); }
+.ep-facts dt, .ep-facts dd { padding: 8px 0; border-bottom: 1px dashed var(--line); line-height: 1.55; }
+.ep-facts dt { opacity: .7; } .ep-facts dd { margin: 0; overflow-wrap: anywhere; }
+.ep-tasks { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ep-tasks th { text-align: left; font-weight: normal; opacity: .6; font-size: .85em; padding: 6px 8px 6px 0; }
+.ep-tasks td { padding: 6px 8px 6px 0; border-bottom: 1px dashed var(--line); vertical-align: top; }
+.ep-trow { cursor: pointer; } .ep-trow:hover { background: var(--fill); }
+.link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; }
+.cmt { border-left: 2px solid var(--line); padding: 2px 0 2px 10px; margin: 0 0 10px; font-size: .92em; }
+code { font-family: var(--mono); font-size: .9em; background: var(--fill); border-radius: 3px; padding: 0 4px; }
+
+/* Docs */
+.tnode { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 4px 8px; font-size: 13px; border-radius: 0; }
+.tnode:hover { background: var(--fill); }
+.tnode[aria-pressed="true"] { background: var(--select); color: var(--on-select); }
+.tdir { font-size: 12px; color: var(--muted); margin: 10px 8px 2px; }
+.doc { font-size: var(--fs); line-height: 1.65; max-width: 78ch; }
+.doc h1 { font-size: 1.5em; margin: 0 0 .5em; }
+.doc h2 { font-size: 1.15em; margin: 1.6em 0 .5em; padding-bottom: 3px; border-bottom: 1px solid var(--line); }
+.doc p { margin: 0 0 1em; }
+.doc ul, .doc ol { padding-left: 1.3em; margin: 0 0 1em; } .doc li { margin: 0 0 .6em; padding-left: .2em; }
+.doc table { border-collapse: collapse; width: 100%; font-size: .92em; margin: .6em 0 1em; }
+.doc th, .doc td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--fill); vertical-align: top; }
+.doc th { background: var(--fill); font-weight: 600; }
+.doc pre { font-family: var(--mono); font-size: .85em; background: var(--fill); padding: 8px 10px; overflow: auto; border-radius: 3px; margin: 0 0 1em; }
+.docmeta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; font-size: 12px; }
+.check { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 4px 8px; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: 13px; line-height: 1.5; }
+.check .ic { font-family: var(--mono); font-weight: 600; }
+.check.pass .ic { color: var(--ok); } .check.fail .ic { color: var(--warn); }
+.check ul { margin: 4px 0 0; padding-left: 16px; color: var(--muted); font-size: 12px; }
+.check mark { background: var(--you); color: var(--on-you); padding: 0 2px; }
+.hl { background: var(--you); color: var(--on-you); }
+
+@media (max-width: 1100px) { .panes { grid-template-columns: 220px minmax(0, 1fr); } .panes > .pane:nth-child(3) { grid-column: 1 / -1; min-height: 360px; } }
+@media (max-width: 720px) { .app { height: auto; } .panes { grid-template-columns: minmax(0, 1fr); } .pane-b { max-height: 70vh; } }
+</style>
+</head>
+<body>
+<div class="note">Prototype of how documentation rules would look in Doit. Layout and colours are copied from the real app; nothing here reads or writes real data. EPIC-029 and its tasks are invented. The Docs view runs a small version of the checks in section 3 of the draft rules on the page you open.</div>
+<div class="app">
+  <header class="top">
+    <span class="logo"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="20" height="20"/><path d="M8 13l4 4 7-8"/></svg>Doit</span>
+    <div class="projects"><span class="pchip" aria-pressed="true"><i class="dot" style="background:var(--p1)"></i>Doit</span><span class="pchip" aria-pressed="false"><i class="dot" style="background:var(--p2)"></i>Ghosts</span></div>
+    <div class="views" id="views" role="group" aria-label="View"></div>
+  </header>
+  <div class="panes" id="panes"></div>
+</div>
+
+<script>
+// ---- Data (invented) ----
+const TASKS = [
+  { id: 'T-029.1', rank: 29001, title: 'Adopt the rules into the standard', state: 'done', owner: 'ai',
+    done: '`04-Documentation.md` has no DRAFT marker, `CHANGELOG.md` has a line, `CLAUDE.md` links the file.',
+    desc: 'Remove the DRAFT marker, add the changelog line, add one line in the Read before any work list of `CLAUDE.md`.' },
+  { id: 'T-029.2', rank: 29002, title: 'Add a term list to the design doc', state: 'progress', owner: 'ai',
+    done: '`Design.md` has a Terms section. Every term in `Architecture.md` that has two names is down to one.',
+    desc: 'List each term once with a one-line definition. Replace the second name in `Architecture.md` and `Design.md`.' },
+  { id: 'T-029.3', rank: 29003, title: 'Sort Architecture.md into page types', state: 'todo', owner: 'ai',
+    done: 'Reference and explanation are separate pages that link to each other. No fact appears in both.',
+    desc: 'Module rules and the class diagram become reference. The reasons for the boundaries move to an explanation page.' },
+  { id: 'T-029.4', rank: 29004, title: 'Test banned words and sentence length', state: 'todo', owner: 'ai',
+    done: '`npm test` fails on a how-to page that contains "simply", "just" or "will", and on any sentence over 25 words. It passes on the current docs.',
+    desc: 'Add a test in `test/docs/` that reads every Markdown file under `Docs/` except `Archive/`. Rules and word lists come from section 3 of `Core/04-Documentation.md`. The test reports file, line and sentence.' },
+  { id: 'T-029.5', rank: 29005, title: 'Fix what the test finds', state: 'todo', owner: 'human',
+    done: '`npm test` passes without exceptions.',
+    desc: 'Rewrite each flagged sentence. Do not add an exception unless Tabu agrees to it.' },
+];
+const PLAN = [
+  ['Batch 1 (T-029.1, T-029.2)', '`npm test`, then read the changed pages once against the six checks.'],
+  ['Batch 2 (T-029.3 to T-029.5)', '`npm test`, `npm run test:audit`.'],
+];
+const DOCS = [
+  { id: 'ref', dir: 'Reference', file: 'cli-set.md', type: 'Reference', title: 'doit set', html: `
+<h1>doit set</h1>
+<p><code>doit set &lt;project&gt;/&lt;T-id&gt; key=value ...</code> changes fields of one task.</p>
+<table><thead><tr><th>Key</th><th>Value</th></tr></thead><tbody>
+<tr><td><code>state</code></td><td><code>todo</code>, <code>progress</code>, <code>backlog</code>, <code>done</code></td></tr>
+<tr><td><code>owner</code></td><td><code>ai</code>, <code>human</code></td></tr>
+<tr><td><code>type</code></td><td><code>task</code>, <code>bug</code></td></tr>
+<tr><td><code>deadline</code></td><td><code>YYYY-MM-DD</code></td></tr>
+<tr><td><code>done-when</code></td><td>text</td></tr></tbody></table>
+<p>An empty value clears the field.</p>
+<p>For <code>agent</code>, <code>model</code> and <code>effort</code> on a task with owner <code>human</code>, plain <code>doit show</code> leaves them out. They stay in the file and in <code>--json</code>.</p>` },
+  { id: 'how', dir: 'How-to', file: 'close-an-epic.md', type: 'How-to', title: 'Close an epic', html: `
+<h1>Close an epic</h1>
+<p>To close an epic, run the audit, fix the findings and archive it.</p>
+<ol>
+<li>Run <code>npm run test:audit</code>.</li>
+<li>Run the architecture audit from <code>Docs/Architecture.md</code>.</li>
+<li>Fix every fix-now finding.</li>
+<li>If the epic ran in a worktree, merge <code>main</code> into the epic branch first.</li>
+<li>Run <code>doit epic close doit EPIC-nnn</code>.</li>
+<li>Commit the result.</li>
+</ol>
+<p>For the options of <code>doit epic close</code>, see the CLI reference.</p>` },
+  { id: 'exp', dir: 'Explanation', file: 'about-one-active-epic.md', type: 'Explanation', title: 'About one active epic', html: `
+<h1>About one active epic</h1>
+<p>Only one epic is Active at a time. Two epics editing the same files in one checkout produce commits that mix both and break the one-task-one-commit rule.</p>
+<p>A second epic can run beside the first, but only in a worktree, only with your yes, and only when its Touches list overlaps the first in nothing.</p>
+<h2>Why not a branch per epic</h2>
+<p>Most epics are short, and a branch costs a merge every time. We chose the single main checkout and a worktree as the exception.</p>` },
+  { id: 'bad', dir: 'Before the rules', file: 'hook-restart.md', type: 'Unclear', title: 'Server restart (old style)', html: `
+<h1>Server restart</h1>
+<p>In this section we will explain how the server restart works, which is really a very powerful feature that you will simply love.</p>
+<p>It is important to note that the server will be restarted automatically by a hook after you simply run a git command, and in order to make sure that this works correctly the hook script is called by the harness every time that a Bash call has finished, which means that you should never restart the server by hand.</p>
+<ul>
+<li>Please click the Restart button below if the server is not restarted.</li>
+<li>The hook is written in Python — and is easy to read.</li>
+</ul>` },
+];
+const EPICS = [
+  { id: 'EPIC-029', name: 'Documentation rules', state: 'Planned', done: 1, total: 5 },
+  { id: 'EPIC-028', name: 'Detail column', state: 'Active', done: 15, total: 15 },
+  { id: 'EPIC-026', name: 'Hide open tasks of inactive epics', state: 'Active (worktree)', done: 4, total: 7 },
+];
+
+// ---- State ----
+const S = { view: 'board', epic: 'EPIC-029', task: null, doc: 'ref' };
+const $ = (s) => document.querySelector(s);
+const inline = (t) => t.replace(/`([^`]+)`/g, '<code>$1</code>');
+const stateLabel = { todo: 'To do', progress: 'In progress', done: 'Done', backlog: 'Backlog' };
+
+// ---- Board view ----
+function epicsPane() {
+  const g = (label, items) => `<div class="group-h">${label}</div>` + items.map(e => `
+    <button class="epic" data-epic="${e.id}" aria-pressed="${S.epic === e.id}">
+      <span class="t"><span>${e.name}</span><span class="n">${e.id.slice(5)}</span></span>
+      <span class="estate">${e.state} · ${e.done}/${e.total}</span>
+      <div class="bar"><i style="width:${(e.done / e.total) * 100}%"></i></div></button>`).join('');
+  return `<section class="pane"><div class="pane-h">Epics</div><div class="pane-b">${g('Active', EPICS.filter(e => e.state.startsWith('Active')))}${g('Planned', EPICS.filter(e => e.state === 'Planned'))}</div></section>`;
+}
+function tasksPane() {
+  const rows = TASKS.map(t => `
+    <div class="row" role="button" tabindex="0" data-task="${t.id}" aria-selected="${S.task === t.id}">
+      <span class="grip"></span><span class="own">${t.owner === 'ai' ? '✦' : '●'}</span><span class="tdot"></span>
+      <span class="rank">${t.rank}</span><span class="title">${t.title}</span>
+      <span class="pills"><span class="pill${t.owner === 'ai' ? ' ai' : ''}">${t.owner === 'ai' ? 'Claude' : 'You'}</span><span class="pill">${stateLabel[t.state]}</span></span>
+    </div>`).join('');
+  return `<section class="pane"><div class="pane-h">Tasks <span class="muted">EPIC-029</span></div>
+    <div class="tabs"><button aria-pressed="true">Open<span class="c">4</span></button><button aria-pressed="false">Done<span class="c">1</span></button><button aria-pressed="false">All<span class="c">5</span></button></div>
+    <div class="pane-b">${rows}</div></section>`;
+}
+function epicPage() {
+  const e = EPICS[0];
+  const tasks = TASKS.map(t => `<tr class="ep-trow" data-task="${t.id}"><td class="mono">${t.id}</td><td>${t.title}</td><td>${inline(t.done)}</td></tr>`).join('');
+  const plan = PLAN.map(p => `<tr class="ep-trow"><td>${p[0]}</td><td>${inline(p[1])}</td></tr>`).join('');
+  return `<div class="detail">
+    <div class="ep-head"><span class="chip status">Planned</span><span class="chip claude">Claude</span><span class="ep-prog"><span class="bar"><i style="width:20%"></i></span><span class="mono">1/5</span></span></div>
+    <h2>${e.id}: ${e.name}</h2>
+    <p class="ep-lead">Doit's documents follow one set of rules for page type, layout and text.</p>
+    <p class="ep-why">Done when the rules are in <code>Docs/Standard/Core/</code>, the Doit docs are checked against them, and a test fails on the mechanical violations.</p>
+    <dl class="ep-facts"><dt>Touches</dt><dd><code>Docs/Standard/Core/</code>, <code>Docs/Design/Design.md</code>, <code>Docs/Architecture.md</code>, <code>test/docs/</code></dd>
+      <dt>Branch</dt><dd><code>main</code> (one epic active)</dd></dl>
+    <div class="sect">Tasks</div>
+    <table class="ep-tasks"><thead><tr><th>Id</th><th>Task</th><th>Done when</th></tr></thead><tbody>${tasks}</tbody></table>
+    <div class="sect">Test plan</div>
+    <table class="ep-tasks"><tbody>${plan}</tbody></table></div>`;
+}
+function taskPage(id) {
+  const t = TASKS.find(x => x.id === id);
+  const seg = (opts, on) => `<span class="seg">${opts.map(o => `<span class="${o === on ? 'on' : ''}">${o}</span>`).join('')}</span>`;
+  return `<div class="detail">
+    <button class="link" data-back>← EPIC-029</button>
+    <h2>${t.id} ${t.title}</h2>
+    <dl class="kv"><dt>State</dt><dd>${seg(['To do', 'In progress', 'Done'], stateLabel[t.state])}</dd>
+      <dt>Owner</dt><dd>${seg(['You', 'Claude'], t.owner === 'ai' ? 'Claude' : 'You')}</dd>
+      <dt>Type</dt><dd>${seg(['Task', 'Bug'], 'Task')}</dd>
+      <dt>Rank</dt><dd class="mono">${t.rank}</dd></dl>
+    <div class="sect">Done when</div><p>${inline(t.done)}</p>
+    <div class="sect">Description</div><p>${inline(t.desc)}</p>
+    <div class="sect">Comments</div>
+    <div class="cmt"><div class="mono muted">Claude, 2026-11-22</div>The word list is read from the rules file, so a change to the rules needs no change to the test.</div></div>`;
+}
+
+// ---- Docs view ----
+function docsTree() {
+  const dirs = [...new Set(DOCS.map(d => d.dir))];
+  return `<section class="pane"><div class="pane-h">Docs <span class="muted">Docs/Examples</span></div><div class="pane-b">` +
+    dirs.map(dir => `<div class="tdir">${dir}</div>` + DOCS.filter(d => d.dir === dir).map(d =>
+      `<button class="tnode" data-doc="${d.id}" aria-pressed="${S.doc === d.id}">${d.file}</button>`).join('')).join('') + `</div></section>`;
+}
+function docPane() {
+  const d = DOCS.find(x => x.id === S.doc);
+  return `<section class="pane"><div class="pane-h">Document <span class="muted" style="text-transform:none;letter-spacing:0">${d.dir}/${d.file}</span></div>
+    <div class="pane-b"><div class="docmeta"><span class="chip type">${d.type}</span><span class="muted">One page, one type. First paragraph carries the answer.</span></div>
+    <div class="doc" id="doc">${d.html.replace('\\u2014', '—')}</div></div></section>`;
+}
+function splitSentences(text) { return text.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean); }
+function runChecks(root, type) {
+  const items = [...root.querySelectorAll('p, li')].filter(el => !el.closest('table'));
+  const sents = items.flatMap(el => splitSentences(el.textContent));
+  const clean = (s) => s.replace(/\s+/g, ' ');
+  const long = sents.filter(s => s.split(/\s+/).length > 25);
+  const banned = sents.filter(s => /\b(simply|just|easy|easily|please|powerful|really|very|best)\b/i.test(s) || /it is important to note|in order to|in this section we will/i.test(s));
+  const will = sents.filter(s => /\bwill\b/i.test(s));
+  const passive = sents.filter(s => /\b(is|are|was|were|be|been|being)\s+(\w+ed|run|written|called)\b/i.test(s));
+  const dash = sents.filter(s => /—|–/.test(s));
+  const h1 = root.querySelectorAll('h1').length;
+  const lead = root.querySelector('h1 ~ p');
+  const leadWords = lead ? lead.textContent.trim().split(/\s+/).length : 0;
+  const mk = (label, bad, note) => ({ label, bad, note });
+  return [
+    mk('One H1 per page', h1 === 1 ? [] : ['Found ' + h1]),
+    mk('First paragraph is short (one or two sentences)', leadWords > 45 ? [lead.textContent] : []),
+    mk('No sentence over 25 words', long.map(s => `${s.split(/\s+/).length} words: ${clean(s)}`)),
+    mk('No banned or filler words', banned.map(clean)),
+    mk('Present tense, no "will"', will.map(clean)),
+    mk('Active voice (heuristic, needs a read)', passive.map(clean)),
+    mk('No em or en dashes', dash.map(clean)),
+  ];
+}
+function checkPane() {
+  const root = $('#doc');
+  const d = DOCS.find(x => x.id === S.doc);
+  const checks = root ? runChecks(root, d.type) : [];
+  const fails = checks.filter(c => c.bad.length).length;
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  return `<section class="pane"><div class="pane-h">Rules check <span class="muted" style="text-transform:none;letter-spacing:0">Core/04-Documentation.md</span></div><div class="pane-b detail">
+    <p><span class="chip ${fails ? 'bad' : 'good'}">${fails ? fails + ' of ' + checks.length + ' checks fail' : 'All ' + checks.length + ' checks pass'}</span></p>
+    ${checks.map(c => `<div class="check ${c.bad.length ? 'fail' : 'pass'}"><span class="ic">${c.bad.length ? '✗' : '✓'}</span><div>${c.label}${c.bad.length ? '<ul>' + c.bad.map(b => '<li>' + esc(b) + '</li>').join('') + '</ul>' : ''}</div></div>`).join('')}
+    <p class="muted" style="font-size:12px;margin-top:14px">Shown here: the mechanical checks that task T-029.4 would run in <code>npm test</code>. The other three checks in the rules (page type, duplicate facts, new terms) stay a human read.</p></div></section>`;
+}
+
+// ---- Render ----
+function render() {
+  $('#views').innerHTML = ['board:Board', 'docs:Docs'].map(v => { const [k, l] = v.split(':'); return `<button data-view="${k}" aria-pressed="${S.view === k}">${l}</button>`; }).join('');
+  if (S.view === 'board') {
+    $('#panes').innerHTML = epicsPane() + tasksPane() + `<section class="pane"><div class="pane-h">${S.task ? 'Task' : 'Epic'}</div><div class="pane-b">${S.task ? taskPage(S.task) : epicPage()}</div></section>`;
+  } else {
+    $('#panes').innerHTML = docsTree() + docPane() + '<section class="pane" id="check-slot"></section>';
+    $('#check-slot').outerHTML = checkPane();
+  }
+}
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-view],[data-epic],[data-task],[data-back],[data-doc]');
+  if (!t) return;
+  if (t.dataset.view) S.view = t.dataset.view;
+  else if (t.dataset.epic) { S.epic = t.dataset.epic; S.task = null; }
+  else if (t.dataset.task) S.task = t.dataset.task;
+  else if ('back' in t.dataset) S.task = null;
+  else if (t.dataset.doc) S.doc = t.dataset.doc;
+  render();
+});
+document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.row')) { e.preventDefault(); e.target.click(); } });
+render();
+</script>
+</body>
+</html>
