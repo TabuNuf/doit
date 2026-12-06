@@ -82,7 +82,8 @@ export function rowHtml(t, i, sec) {
   const k = esc(keyOf(t));
   const grip = open ? `<span class="grip" title="Drag to reorder (or Alt + arrow keys)" aria-hidden="true"></span>` : "<span></span>";
   const rank = sec === "active" ? `<span class="rank">${i + 1}</span>` : `<span class="rank"></span>`;
-  const st = sec === "active" ? `<button class="pill st ${t.state === "progress" ? "prog" : ""}" data-cyc="${k}" title="Click to switch">${t.state === "progress" ? "In progress" : "To-do"}</button>` : "";
+  const stLabel = { backlog: ["Backlog", "To-do"], todo: ["To-do", "In progress"], progress: ["In progress", "Completed"] }[t.state];
+  const st = open && stLabel ? `<button class="pill st ${t.state === "progress" ? "prog" : ""}" data-cyc="${k}" title="Click to move to ${stLabel[1]}">${stLabel[0]}</button>` : "";
   const left = t.state === "done" && t.completed ? `<span class="pill due" title="Moves to the archive">archives in ${Math.max(0, S.data.settings.keepCompletedDays + daysLeft(t.completed))} d</span><button class="pill st" data-reopen="${k}">Reopen</button>` : "";
   const arch = t.state === "archived" ? `<button class="pill st" data-reopen="${k}">Restore</button>` : "";
   const contact = t.contact ? contactButton(t.contact) : "";

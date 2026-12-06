@@ -35,7 +35,7 @@ document.addEventListener("click", ev => {
   if (d.newepic) { S.newEpic = d.newepic; render(); $("#ne-name").focus(); return; }
   if ("newtask" in d) { S.newTask = !S.newTask; render(); if (S.newTask) $("#nt-title")?.focus(); return; }
   if ("canceltask" in d) { S.newTask = false; return render(); }
-  if (d.cyc) { const t = task(d.cyc); S.sel = d.cyc; return patch(t, { state: t.state === "todo" ? "progress" : "todo" }); }
+  if (d.cyc) { const t = task(d.cyc); S.sel = d.cyc; return patch(t, { state: { backlog: "todo", todo: "progress", progress: "done" }[t.state] ?? "todo" }); }
   if (d.reopen) { S.sel = d.reopen; return patch(task(d.reopen), { state: "todo" }); }
   if (d.p) { S.projOpen = false; S.project = d.p; S.projectPage = null; S.epic = null; S.epicView = null; S.newTask = false; try { localStorage.setItem("doit.project", d.p); } catch { /* */ } return load().then(refreshView); }
   if (d.projectPage) { S.projectPage = d.projectPage; S.sel = null; S.epic = null; S.epicView = null; S.docs.active = false; render(); return loadProjectPage(d.projectPage); }
