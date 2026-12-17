@@ -8,6 +8,7 @@ import { EMPTY_FILTERS, FILTERS, contactPath, parkedPath, filterPane } from "./c
 import { fitRequest, unfitRequest } from "./contactGames.js";
 import { channelRemove, channelAdd } from "./contactChannels.js";
 import { clickSort, orderContacts, headerRow, rowCells, specialMark, shownContactCols } from "./contactColumns.js";
+import { nextRow } from "./listSort.js";
 import { gridStyle } from "./columnPicker.js";
 import { festivalPath, eventsInfoPane, festivalsPane } from "./festivalsPane.js";
 import { eventPane, eventEditRequest } from "./eventDetail.js";
@@ -79,14 +80,6 @@ export function marketingPanes() {
   return filterPane(m.f, m.genres, m.profiles) + middle + detail();
 }
 
-/** The contact id above or below `sel` in `ids` (`key` ArrowUp or ArrowDown); the first when none is selected, the same at either end. */
-export function nextContact(ids, sel, key) {
-  if (!ids.length) return null;
-  const i = ids.findIndex(id => String(id) === String(sel));
-  if (i < 0) return ids[0];
-  return ids[Math.max(0, Math.min(ids.length - 1, i + (key === "ArrowDown" ? 1 : -1)))];
-}
-
 /** Arrow up and down in a Contacts, Festivals or Events list move the selection, and the pane follows; true when the key was one of those. */
 export function marketingKey(ev) {
   const m = S.mk;
@@ -96,7 +89,7 @@ export function marketingKey(ev) {
   const ids = m.pane === "contacts" ? orderContacts(m.contacts || [], m.sort).map(c => c.id) : EVENT_TAB[m.pane] ? (m.fest || []).map(c => c.id) : null;
   if (!ids) return false;
   ev.preventDefault();
-  const id = nextContact(ids, m.sel, ev.key);
+  const id = nextRow(ids, m.sel, ev.key);
   if (id === null || String(id) === String(m.sel)) return true;
   m.sel = id; m.touchOpen = false; m.fitOpen = false;
   refreshMarketing().then(() => $(`[data-contact="${id}"]`)?.focus());

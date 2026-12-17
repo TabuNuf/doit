@@ -83,14 +83,7 @@ test("with a game picked the Contacts list still holds every contact and marks t
 });
 
 test("arrow up and down move the selection through the list and the pane follows", async t => {
-  const { nextContact, marketingKey } = await import("../web/marketingView.js");
-  assert.equal(nextContact([5, 6, 7], 5, "ArrowDown"), 6);
-  assert.equal(nextContact([5, 6, 7], 6, "ArrowUp"), 5);
-  assert.equal(nextContact([5, 6, 7], 5, "ArrowUp"), 5);
-  assert.equal(nextContact([5, 6, 7], 7, "ArrowDown"), 7);
-  assert.equal(nextContact([5, 6, 7], null, "ArrowDown"), 5);
-  assert.equal(nextContact([], 1, "ArrowDown"), null);
-
+  const { marketingKey } = await import("../web/marketingView.js");
   const calls = [];
   globalThis.document = { querySelector: () => ({ focus() {}, innerHTML: "", style: { setProperty() {} }, classList: { toggle() {} }, setAttribute() {}, querySelectorAll: () => [] }), getElementById: () => ({}), documentElement: {}, querySelectorAll: () => [] };
   globalThis.fetch = async url => { calls.push(String(url)); return { ok: true, json: async () => (String(url).endsWith("/contacts/6") ? { id: 6, name: "Bit", types: [], fit: [], touches: [], channels: [], genres: [] } : []) }; };

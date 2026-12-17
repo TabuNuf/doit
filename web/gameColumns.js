@@ -1,6 +1,7 @@
 // The Games list as columns: header row, row cells, the order and the sort a header click sets. Pure apart from the saved column choice and the open dropdown (S.colMenu).
 
 import { S, esc, compactCount } from "./state.js";
+import { clickSort, orderBy } from "./listSort.js";
 import { headerRow, visibleColumns } from "./columnPicker.js";
 
 export const GAME_COLS = [
@@ -19,21 +20,12 @@ const key = {
 };
 
 /** The sort after a click on a header: a new column starts in its own direction, the same column reverses. */
-export function clickGameSort(sort, column) {
-  if (sort && sort.key === column) return { key: column, dir: sort.dir === "asc" ? "desc" : "asc" };
-  return { key: column, dir: FIRST_DOWN.has(column) ? "desc" : "asc" };
-}
+export const clickGameSort = (sort, column) => clickSort(sort, column, FIRST_DOWN);
 
 /** The list in display order: the sort when one is set (empty figures last, ties by title), else as the server gave it. */
 export function orderGames(list, sort) {
   if (!sort || !key[sort.key]) return list;
-  const f = key[sort.key], s = sort.dir === "asc" ? 1 : -1;
-  const empty = v => v === null || v === undefined || v === "";
-  return [...list].sort((a, b) => {
-    const x = f(a), y = f(b);
-    if (empty(x) !== empty(y)) return empty(x) ? 1 : -1;
-    return (empty(x) ? 0 : s * (x < y ? -1 : x > y ? 1 : 0)) || a.title.localeCompare(b.title);
-  });
+  return orderBy(list, sort, key, (a, b) => a.title.localeCompare(b.title), true);
 }
 
 export function gameHeaderRow(sort) {
@@ -58,12 +50,4 @@ export function gameCells(e, comp = "", cols = shownGameCols()) {
     covered: mono(String(e.coverage.count), `Covered by ${e.coverage.count} contact${e.coverage.count === 1 ? "" : "s"}, reach ${e.coverage.reach}`),
   };
   return cols.map(k => cell[k.id]).join("");
-}
-
-/** The key above or below `sel` in `keys` (`dir` ArrowUp or ArrowDown); the first when none is selected, the same at either end. */
-export function nextGame(keys, sel, dir) {
-  if (!keys.length) return null;
-  const i = keys.indexOf(sel);
-  if (i < 0) return keys[0];
-  return keys[Math.max(0, Math.min(keys.length - 1, i + (dir === "ArrowDown" ? 1 : -1)))];
 }

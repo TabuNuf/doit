@@ -19,7 +19,7 @@ Design: Architecture.md
 - [ ] T-022.11 Contact pane shows Last active (done when: The contact pane shows the newest reply or video date, with a test; or Tabu drops the line from Design.md and the fact from ContactBook)
 - [x] T-022.12 The parked-and-relevant rule lives once in contacts.js (done when: One function in contacts.js answers nowRelevant, ContactBook #facts and contactFilter both call it, and npm test passes)
 - [x] T-022.13 Split ContactBook: the festival methods get their own class (done when: The festival methods live in their own class, the class diagram matches, and npm test passes)
-- [ ] T-022.14 One sort and one arrow-key step for the Contacts and Games lists (done when: One web module holds the header-click sort, the ordering and the next-row step; the Contacts and Games lists use it; npm test passes)
+- [x] T-022.14 One sort and one arrow-key step for the Contacts and Games lists (done when: One web module holds the header-click sort, the ordering and the next-row step; the Contacts and Games lists use it; npm test passes)
 - [x] T-022.15 The game entry lists live once in web/ (done when: One web module exports the store, tracker, stage and scale lists and the Games files import them; npm test passes)
 - [x] T-022.16 One key=value reader in cli/parse.js (done when: One function in cli/parse.js reads key=value words with the keys that may repeat; contact set and game set use it; npm test passes)
 - [x] T-022.17 One count reader and one line() in the domain (done when: Reading 12k and 1.2M, and line(), are each written once in src/domain; npm test passes)

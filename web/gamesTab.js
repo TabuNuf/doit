@@ -2,7 +2,8 @@
 
 import { S, esc, api, redraw, toast } from "./state.js";
 import { EMPTY_GM_FILTERS, GM_FILTERS, gamePath, filterPane } from "./gameFilters.js";
-import { clickGameSort, orderGames, gameHeaderRow, gameCells, nextGame, shownGameCols } from "./gameColumns.js";
+import { clickGameSort, orderGames, gameHeaderRow, gameCells, shownGameCols } from "./gameColumns.js";
+import { nextRow } from "./listSort.js";
 import { gridStyle } from "./columnPicker.js";
 import { gameDetailPane, gameEditRequest } from "./gameDetail.js";
 import { compRequest, uncompRequest } from "./gameCompare.js";
@@ -109,7 +110,7 @@ export function gamesSubmit(f) {
 export function gamesKey(ev) {
   const g = S.gm;
   ev.preventDefault();
-  const key = nextGame(orderGames(g.list || [], g.sort).map(e => e.key), g.sel, ev.key);
+  const key = nextRow(orderGames(g.list || [], g.sort).map(e => e.key), g.sel, ev.key);
   if (key === null || key === g.sel) return true;
   g.sel = key;
   refreshGames().then(() => [...document.querySelectorAll("[data-game]")].find(b => b.dataset.game === key)?.focus());

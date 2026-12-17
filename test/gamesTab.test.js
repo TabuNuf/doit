@@ -81,16 +81,6 @@ test("a header click sorts, again reverses; empty figures stay last; the choice 
   assert.equal(saved["doit.games.sort"], JSON.stringify({ key: "covered", dir: "desc" }));
 });
 
-test("arrow keys move the selection, the first when none, the same at either end", async () => {
-  const { nextGame } = await import("../web/gameColumns.js");
-  const keys = ["a", "b", "c"];
-  assert.equal(nextGame(keys, null, "ArrowDown"), "a");
-  assert.equal(nextGame(keys, "a", "ArrowDown"), "b");
-  assert.equal(nextGame(keys, "c", "ArrowDown"), "c");
-  assert.equal(nextGame(keys, "a", "ArrowUp"), "a");
-  assert.equal(nextGame([], null, "ArrowDown"), null);
-});
-
 test("the detail pane shows the title and description, escaped", async () => {
   const { gameDetailPane, gamesPanes } = await import("../web/gamesTab.js");
   assert.match(gameDetailPane(null), /Pick a game/);

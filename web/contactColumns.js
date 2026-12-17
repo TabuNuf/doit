@@ -1,6 +1,7 @@
 // The Contacts list as columns: header row, row cells and the sort a header click sets. Pure apart from the saved choice and the open dropdown (S.colMenu).
 
 import { S, esc, fmtDate, compactCount } from "./state.js";
+import { clickSort as sortClick, orderBy } from "./listSort.js";
 import { headerRow as pickerHeader, visibleColumns } from "./columnPicker.js";
 
 export const CONTACT_COLS = [
@@ -19,16 +20,12 @@ const key = {
 };
 
 /** The sort after a click on a header: a new column starts in its own direction, the same column reverses. */
-export function clickSort(sort, column) {
-  if (sort && sort.key === column) return { key: column, dir: sort.dir === "asc" ? "desc" : "asc" };
-  return { key: column, dir: FIRST_DOWN.has(column) ? "desc" : "asc" };
-}
+export const clickSort = (sort, column) => sortClick(sort, column, FIRST_DOWN);
 
 /** The list in display order: the sort when one is set (ties by name), else due contacts first in the order given. */
 export function orderContacts(list, sort) {
   if (!sort || !key[sort.key]) return [...list.filter(c => c.due), ...list.filter(c => !c.due)];
-  const f = key[sort.key], s = sort.dir === "asc" ? 1 : -1;
-  return [...list].sort((a, b) => s * (f(a) < f(b) ? -1 : f(a) > f(b) ? 1 : 0) || a.name.localeCompare(b.name));
+  return orderBy(list, sort, key, (a, b) => a.name.localeCompare(b.name));
 }
 
 export function headerRow(sort) {
