@@ -1,6 +1,6 @@
 // The covered-game entry: what is true of a game itself, its vocabulary, checks, estimates and comparison. Pure.
 
-import { ContactError, SCALES, checkDate, checkGenres, checkScales, oneOf } from "./contacts.js";
+import { ContactError, SCALES, checkDate, checkGenres, checkScales, line, oneOf, readCount } from "./contacts.js";
 
 export const STORES = ["steam", "epic", "gog", "itch", "playstation", "xbox", "switch", "appstore", "googleplay", "humble", "other"];
 export const TRACKERS = ["gamalytic", "steamdb", "vgchartz", "steamspy", "steamcharts", "metacritic", "opencritic", "howlongtobeat", "igdb", "other"];
@@ -20,7 +20,6 @@ const FIELDS = ["title", ...LINE, ...BLOCK, "release", "stage", ...TAGS, "stores
 const ALIAS = { scale: "scales", store: "stores", tracker: "trackers" };
 const BY_LOWER = new Map(FIELDS.map(f => [f.toLowerCase(), f]));
 
-const line = v => String(v ?? "").replace(/\s+/g, " ").trim();
 const empty = v => v === null || v === undefined || (typeof v === "string" && v.trim() === "");
 
 /** The lookup key of a title: trimmed, lower case. */
@@ -52,13 +51,7 @@ function money(value, what) {
 
 /** A whole count: 12400, "12 400", "12,400", "12k" or "1.2M". */
 function count(value, what) {
-  let n = value;
-  if (typeof value === "string") {
-    const s = value.trim().toLowerCase();
-    const m = /^(\d+(?:\.\d+)?)\s*([km])$/.exec(s);
-    n = m ? Math.round(Number(m[1]) * (m[2] === "k" ? 1e3 : 1e6))
-      : /^\d{1,3}([ ,]\d{3})+$|^\d+$/.test(s) ? Number(s.replace(/[ ,]/g, "")) : NaN;
-  }
+  const n = typeof value === "string" ? readCount(value) : value;
   if (typeof n !== "number" || !Number.isInteger(n) || n < 0) throw new ContactError(`${what} must be a whole number, 0 or more (12400, 12k, 1.2M): ${value}`);
   return n;
 }

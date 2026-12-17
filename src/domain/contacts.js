@@ -36,6 +36,18 @@ export function oneOf(value, list, what) {
 }
 
 /** Reach as a follower count: a non-negative integer, or null when empty. A numeric string may carry space or comma separators. */
+/** Whitespace runs to one space, trimmed; "" for null or undefined. */
+export const line = v => String(v ?? "").replace(/\s+/g, " ").trim();
+
+/** A whole count from text: 12400, "12 400", "12,400", "12k" or "1.2M"; null for anything else. */
+export function readCount(text) {
+  const s = String(text ?? "").trim().toLowerCase();
+  const m = /^(\d+(?:\.\d+)?)\s*([km])$/.exec(s);
+  const n = m ? Math.round(Number(m[1]) * (m[2] === "k" ? 1e3 : 1e6))
+    : /^\d{1,3}([ ,]\d{3})+$|^\d+$/.test(s) ? Number(s.replace(/[ ,]/g, "")) : NaN;
+  return Number.isSafeInteger(n) ? n : null;
+}
+
 export function checkReach(value) {
   if (value === null || value === undefined || value === "") return null;
   const n = typeof value === "string" ? (/^\d{1,3}([ ,]\d{3})+$|^\d+$/.test(value.trim()) ? Number(value.replace(/[ ,]/g, "")) : NaN) : value;

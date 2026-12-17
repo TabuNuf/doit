@@ -1,9 +1,8 @@
 // The contact commands of the doit CLI. Cli parses, this class runs them against the ContactBook.
 // Files are read through `readText(path)`, given by the root: the CLI tier does not touch the disk.
 
-import { checkScales, countLabel, GAME_KINDS, SCALES } from "../domain/contacts.js";
+import { checkScales, countLabel, readCount } from "../domain/contacts.js";
 import { commaList } from "../domain/rules.js";
-import { reachOf } from "../domain/contactImport.js";
 
 const USAGE = {
   contacts: "doit contacts [--type t] [--fits <game>] [--genre g] [--status s] [--scale <label>] [--relevant|--irrelevant] [--parked [--now-relevant]] [--all] [--contacted <game>] [--not-contacted <game>] [--no-about] [--due] [--reach <n>] [--json] | doit contacts import <file> | doit contacts migrate-scale [--apply]",
@@ -24,7 +23,7 @@ function channel(p) {
   const i = p.indexOf("=");
   if (i < 1) throw new Error(`Expected kind=url or kind=url|followers|date|dead, got: ${p}`);
   const [url, followers = "", active = "", dead = ""] = p.slice(i + 1).split("|").map(x => x.trim());
-  const n = followers && followers !== "-" ? reachOf(followers) : null;
+  const n = followers && followers !== "-" ? readCount(followers) : null;
   if (followers && followers !== "-" && n === null) throw new Error(`Followers must be a count like 12400, 12k or 1.2M: ${followers}`);
   return { kind: p.slice(0, i).trim(), url, followers: n, active, dead };
 }

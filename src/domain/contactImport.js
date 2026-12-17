@@ -1,6 +1,6 @@
 // The sheet import, pure: CSV text in, contact rows out. The New Streamers tab is the first source.
 
-import { CHANNEL_KINDS } from "./contacts.js";
+import { CHANNEL_KINDS, readCount } from "./contacts.js";
 import { commaList } from "./rules.js";
 
 /** CSV text to rows of cells: quotes, doubled quotes, commas and newlines inside quotes, CRLF, a leading BOM. */
@@ -62,10 +62,8 @@ export function reachOf(cell) {
   const text = String(cell).trim();
   const bucket = text.match(/^[A-Za-z]\s*-.*>\s*(\d[\d.,]*)$/);
   if (bucket) return Number(bucket[1].replace(/[.,]/g, ""));
-  const m = text.replace(/(\d)[ ,](?=\d{3}\b)/g, "$1").match(/^(\d+(?:\.\d+)?)\s*([kKmM]?)$/);
-  if (!m) return null;
-  const n = Math.round(Number(m[1]) * ({ k: 1e3, m: 1e6 }[m[2].toLowerCase()] || 1));
-  return Number.isSafeInteger(n) ? n : null;
+  const plain = /^\d+\.\d+$/.test(text) ? Math.round(Number(text)) : null;
+  return readCount(text) ?? plain;
 }
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];

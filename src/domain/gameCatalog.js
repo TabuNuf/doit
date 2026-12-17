@@ -5,10 +5,8 @@
 //   setComp(key, game, reason), removeComp(key, game).
 // The ContactBook gives the contacts' covered games (`list({all: true})`, rows title, kind, date, source) and the profiles.
 
-import { ContactError } from "./contacts.js";
+import { ContactError, line } from "./contacts.js";
 import { makeEntry, checkEntry, entryKey, entryFilter, estimates, compare } from "./gameEntries.js";
-
-const line = v => String(v ?? "").replace(/\s+/g, " ").trim();
 
 export class GameCatalog {
   constructor(source, book) {

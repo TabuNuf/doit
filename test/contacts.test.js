@@ -153,3 +153,13 @@ test("history: touches and sent drafts newest first, a draft its send already lo
   assert.equal(lastContact(touches), "2026-11-02");
   assert.equal(lastContact([]), "");
 });
+
+test("readCount reads whole counts and nothing else", async () => {
+  const { readCount } = await import("../src/domain/contacts.js");
+  assert.equal(readCount("12400"), 12400);
+  assert.equal(readCount("12 400"), 12400);
+  assert.equal(readCount("12,400"), 12400);
+  assert.equal(readCount("12k"), 12000);
+  assert.equal(readCount("1.2M"), 1200000);
+  for (const bad of ["", "b", "1.5", "12x", "-3"]) assert.equal(readCount(bad), null);
+});

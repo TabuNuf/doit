@@ -6,7 +6,7 @@
 //   a contact carries id, fit [{game, reason}], touches [{date, kind, game, note}] newest first.
 // The ProfileShelf it is given: list() -> profiles, has(game) -> bool.
 
-import { makeContact, contactFilter, byReach, isDue, relevance, whyText, checkGame, checkDate, checkTouchKind, checkProfile, lastContact, lastActive, genresOf, ContactError } from "./contacts.js";
+import { makeContact, contactFilter, byReach, isDue, relevance, whyText, checkGame, checkDate, line, checkTouchKind, checkProfile, lastContact, lastActive, genresOf, ContactError } from "./contacts.js";
 import { mapStreamers, mergeNotes } from "./contactImport.js";
 import { EventMatch } from "./eventMatch.js";
 import { takeIndieFit } from "./scaleNotes.js";
@@ -185,7 +185,7 @@ export class ContactBook {
   /** The festival or conference of that name and year gets the fields given (event fields in `event`, criteria lists per key), or is added.
    *  Returns {contact, created}. Fields not given stay, so a rerun that knows less does not erase. */
   upsertFestival(name, year, { types, topic, notes, url, event = {} } = {}) {
-    const key = String(name ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+    const key = line(name).toLowerCase();
     const y = checkYear(year);
     const known = this.source.all().find(c => c.event && c.event.year === y && c.name.toLowerCase() === key);
     const given = o => Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => v !== undefined));
