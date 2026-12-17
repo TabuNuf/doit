@@ -135,8 +135,8 @@ test("CLI: contact fields, channel syntax, show, --json, --scale, --relevant and
   assert.deepEqual([json.scales, json.scaleNote, json.checked, json.reddit, json.relevant], [["indie", "aa"], "5 of 20 indie", "2026-11-26", "https://www.reddit.com/r/ada", true]);
   const names = a => run("contacts", ...a).out.split("\n").filter(Boolean).map(l => l.split("  ")[1]);
   assert.deepEqual(names(["--relevant"]).sort(), ["Ada", "Cy"], "Ada shares indie with bb, Cy has a fit");
-  assert.deepEqual(names(["--irrelevant"]), ["Bo"]);
-  assert.deepEqual(names(["--scale", "aaa"]), ["Bo"]);
+  assert.deepEqual(names(["--irrelevant", "--all"]), ["Bo"]);
+  assert.deepEqual(names(["--scale", "aaa", "--all"]), ["Bo"]);
   run("contact", "set", "1", "channel=twitch=https://twitch.tv/ada|12k");
   assert.match(run("contact", "show", "1").out, /twitch https:\/\/twitch.tv\/ada  12K followers  active 2026-11-20/, "channel= updates one and keeps what it leaves empty");
   run("contact", "set", "1", "channel=rumble=https://rumble.com/c/ada|109K");

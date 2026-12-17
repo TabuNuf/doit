@@ -9,7 +9,7 @@ export function contactRoutes(book) {
     ["GET", /^\/api\/contacts$/, q => book.list({
       type: q.get("type") || undefined, except: q.get("except") || undefined, fits: q.get("fits") || undefined, genre: q.get("genre") || undefined, status: q.get("status") || undefined,
       reach: q.get("reach") || undefined, due: on(q.get("due")),
-      scale: q.get("scale") || undefined, relevant: on(q.get("relevant")), irrelevant: on(q.get("irrelevant")), nowRelevant: on(q.get("nowRelevant")), parked: on(q.get("parked")), all: on(q.get("all")),
+      scale: q.get("scale") || undefined, relevant: on(q.get("relevant")), irrelevant: on(q.get("irrelevant")), nowRelevant: on(q.get("nowRelevant")), parked: on(q.get("parked")), all: on(q.get("all")), hidden: on(q.get("hidden")), unresearched: on(q.get("unresearched")),
       contacted: q.get("contacted") || undefined, notContacted: q.get("notContacted") || undefined, noAbout: on(q.get("noAbout")),
     })],
     ["GET", /^\/api\/genres$/, () => book.genres()],

@@ -6,7 +6,7 @@ import { commaList } from "../domain/rules.js";
 import { keyValues } from "./parse.js";
 
 const USAGE = {
-  contacts: "doit contacts [--type t] [--fits <game>] [--genre g] [--status s] [--scale <label>] [--relevant|--irrelevant] [--parked [--now-relevant]] [--all] [--contacted <game>] [--not-contacted <game>] [--no-about] [--due] [--reach <n>] [--json] | doit contacts import <file> | doit contacts migrate-scale [--apply]",
+  contacts: "doit contacts [--type t] [--fits <game>] [--genre g] [--status s] [--scale <label>] [--relevant|--irrelevant] [--parked [--now-relevant]] [--hidden] [--unresearched] [--all] [--contacted <game>] [--not-contacted <game>] [--no-about] [--due] [--reach <n>] [--json] | doit contacts import <file> | doit contacts migrate-scale [--apply]",
   show: "doit contact show <id> [--json]",
   add: "doit contact add <name> --type a,b [--email] [--reach <followers>] [--genres a,b] [--about text] [--topic] [--notes] [--status] [--next YYYY-MM-DD] [--channels kind=url|followers|date,...] [--reddit url] [--scales a,b] [--scale_note text] [--checked YYYY-MM-DD]",
   set: "doit contact set <id> key=value ...   keys: name types topic email reach genres about special notes status next channels channel reddit scales scale_note checked (special= clears the mark; channel= sets one channel)",
@@ -58,7 +58,7 @@ export class ContactsCli {
     if (pos[0] === "import") return this.#import(pos[1]);
     if (pos[0] === "migrate-scale") return this.#migrateScale(flags.apply);
     const list = this.book.list({ type: flags.type, fits: flags.fits, genre: flags.genre, status: flags.status, reach: flags.reach, due: flags.due,
-      scale: flags.scale, nowRelevant: flags["now-relevant"], relevant: flags.relevant, irrelevant: flags.irrelevant, parked: flags.parked, all: flags.all,
+      scale: flags.scale, nowRelevant: flags["now-relevant"], relevant: flags.relevant, irrelevant: flags.irrelevant, parked: flags.parked, all: flags.all, hidden: flags.hidden, unresearched: flags.unresearched,
       contacted: flags.contacted, notContacted: flags["not-contacted"], noAbout: flags["no-about"] });
     if (flags.json) return this.print(JSON.stringify(list, null, 1));
     if (!list.length) return this.print("No contacts.");
@@ -186,5 +186,6 @@ function line(c) {
   const next = c.next ? `${c.due ? "due" : c.status === "parked" ? "review" : "next"} ${c.next}` : "-";
   const scales = c.scales?.length ? `  scales ${c.scales.join("+")}` : "";
   const fits = c.fit.length ? `  fits ${c.fit.map(f => f.game).join(", ")}` : "";
-  return `${c.id}  ${c.name}  ${c.types.join("+")}  ${c.reach ?? "-"}  ${c.status}  ${next}${scales}${fits}`;
+  const hidden = c.group === "hidden" ? `  hidden: ${c.groupReason}` : "";
+  return `${c.id}  ${c.name}  ${c.types.join("+")}  ${c.reach ?? "-"}  ${c.status}  ${next}${scales}${fits}${hidden}`;
 }

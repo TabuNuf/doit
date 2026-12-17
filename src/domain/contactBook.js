@@ -9,6 +9,7 @@
 
 import { makeContact, contactFilter, byReach, checkGame, checkDate, checkTouchKind, checkProfile, genresOf, ContactError } from "./contacts.js";
 import { mapStreamers, mergeNotes } from "./contactImport.js";
+import { withGroup, groupKeeps } from "./contactGroups.js";
 import { takeIndieFit } from "./scaleNotes.js";
 import { channelKind } from "./contactImport.js";
 import { day, plain, linkKey, contactId, contactFacts, getFacts } from "./contactFacts.js";
@@ -25,12 +26,13 @@ export class ContactBook {
 
   today() { return day(this.now()); }
 
-  /** Contacts matching the filter (see `contactFilter`; parked ones only when asked for), due ones first, then largest reach. */
+  /** Contacts matching the filter (see `contactFilter`; parked ones only when asked for; hidden ones only with `hidden` or `all`, see `groupKeeps`), due ones first, then largest reach. */
   list(filter = {}) {
     const today = this.today();
     const profiles = this.shelf.list();
     const keep = contactFilter(filter, today, profiles);
-    return this.source.all().filter(keep).map(c => contactFacts(c, today, profiles))
+    const grouped = groupKeeps(filter);
+    return this.source.all().filter(keep).map(c => withGroup(contactFacts(c, today, profiles), profiles)).filter(grouped)
       .sort((a, b) => Number(b.due) - Number(a.due) || byReach(a, b));
   }
 
