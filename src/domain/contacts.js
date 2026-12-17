@@ -131,6 +131,11 @@ export function relevance(contact, profiles = []) {
 /** True when the contact suits at least one game (see `relevance`). */
 export function isRelevant(contact, profiles = []) { return relevance(contact, profiles).length > 0; }
 
+/** Parked yet relevant: a parked contact that is not an event and suits a game. The one rule behind `--now-relevant` and the row's fact. */
+export function nowRelevant(contact, profiles = []) {
+  return contact.status === "parked" && !contact.event && isRelevant(contact, profiles);
+}
+
 /** The relevance paths as one line: "fit bb, gb; scale indie; 3 covered games in our league". */
 export function whyText(paths) {
   return paths.map(p => (p.kind === "fit" ? `fit ${p.games.join(", ")}` : p.kind === "scale" ? `scale ${p.scales.join(", ")}` : `${p.count} covered games in our league`)).join("; ");
@@ -189,7 +194,7 @@ export function contactFilter(filter = {}, today, profiles = []) {
   const hideParked = !status && !parked && !filter.all;
   const relevant = Boolean(filter.relevant);
   const irrelevant = Boolean(filter.irrelevant);
-  const nowRelevant = Boolean(filter.nowRelevant);
+  const wantNow = Boolean(filter.nowRelevant);
   // `except` leaves out contacts of any of these types (the Contacts tab: no festivals or conferences).
   const except = commaList(filter.except).map(t => oneOf(t, TYPES, "type"));
   return c => (!type || c.types.includes(type))
@@ -199,7 +204,7 @@ export function contactFilter(filter = {}, today, profiles = []) {
     && (!hideParked || c.status !== "parked")
     && (!scale || (c.scales ?? []).includes(scale))
     && (!relevant || (!c.event && isRelevant(c, profiles)))
-    && (!nowRelevant || (c.status === "parked" && !c.event && isRelevant(c, profiles)))
+    && (!wantNow || nowRelevant(c, profiles))
     && (!irrelevant || (!c.event && !isRelevant(c, profiles)))
     && (reach === null || (c.reach !== null && c.reach >= reach))
     && (!fits || c.fit.some(f => f.game === fits))

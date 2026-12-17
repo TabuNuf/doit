@@ -6,7 +6,7 @@
 //   a contact carries id, fit [{game, reason}], touches [{date, kind, game, note}] newest first.
 // The ProfileShelf it is given: list() -> profiles, has(game) -> bool.
 
-import { makeContact, contactFilter, byReach, isDue, relevance, whyText, checkGame, checkDate, line, checkTouchKind, checkProfile, lastContact, lastActive, genresOf, ContactError } from "./contacts.js";
+import { makeContact, contactFilter, nowRelevant, byReach, isDue, relevance, whyText, checkGame, checkDate, line, checkTouchKind, checkProfile, lastContact, lastActive, genresOf, ContactError } from "./contacts.js";
 import { mapStreamers, mergeNotes } from "./contactImport.js";
 import { EventMatch } from "./eventMatch.js";
 import { takeIndieFit } from "./scaleNotes.js";
@@ -54,7 +54,7 @@ export class ContactBook {
   /** The contact with the facts the book adds: due, last, active relevant, why (the paths, see `relevance`) and nowRelevant (parked yet relevant); a festival is never relevant. */
   #facts(c, today, profiles) {
     const paths = c.event ? [] : relevance(c, profiles);
-    return { ...c, due: isDue(c, today), last: lastContact(c.touches), active: lastActive(c.touches), relevant: paths.length > 0, why: whyText(paths), nowRelevant: c.status === "parked" && paths.length > 0 };
+    return { ...c, due: isDue(c, today), last: lastContact(c.touches), active: lastActive(c.touches), relevant: paths.length > 0, why: whyText(paths), nowRelevant: nowRelevant(c, profiles) };
   }
 
   /** Every genre in use, for the Genre filter. */

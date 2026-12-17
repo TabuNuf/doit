@@ -163,3 +163,12 @@ test("readCount reads whole counts and nothing else", async () => {
   assert.equal(readCount("1.2M"), 1200000);
   for (const bad of ["", "b", "1.5", "12x", "-3"]) assert.equal(readCount(bad), null);
 });
+
+test("nowRelevant: parked, not an event, and a fit", async () => {
+  const { nowRelevant } = await import("../src/domain/contacts.js");
+  const fit = [{ game: "bunny-bunker", reason: "x" }];
+  assert.equal(nowRelevant({ status: "parked", fit }), true);
+  assert.equal(nowRelevant({ status: "active", fit }), false);
+  assert.equal(nowRelevant({ status: "parked", fit, event: { year: 2026 } }), false);
+  assert.equal(nowRelevant({ status: "parked", fit: [] }), false);
+});
