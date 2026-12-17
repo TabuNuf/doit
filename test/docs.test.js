@@ -102,6 +102,16 @@ test("Linked lists open tasks that name the document, not other documents, not d
   assert.equal((await s.api("/api/docs/linked?project=game&path=..%2Fx.md")).status, 400);
 });
 
+test("Linked leaves out a hidden task of a parked epic, and shows it when the epic is open (Design.md, Epics)", async t => {
+  const s = await docsSetup(t);
+  const k = s.board.addTask({ project: "game", epic: "EPIC-016", title: "Parked work", description: "Follow Design.md" });
+  const ids = () => s.api("/api/docs/linked?project=game&path=Design.md").then(r => r.body.map(x => x.id));
+  assert.equal(s.board.view({ project: "game" }).parkedEpics.some(e => e.id === "EPIC-016"), true);
+  assert.equal((await ids()).includes(k.id), false);
+  s.board.moveEpic("game", "EPIC-016", "open");
+  assert.equal((await ids()).includes(k.id), true);
+});
+
 test("the tree orders numbered names as numbers: 0.8, 0.9, 0.10, 0.11", async t => {
   const s = await docsSetup(t);
   for (const v of ["0.10", "0.11", "0.8", "0.9"]) { fs.mkdirSync(path.join(s.dir, "Releases", v), { recursive: true }); fs.writeFileSync(path.join(s.dir, "Releases", v, "notes.md"), "# Notes\n"); }
