@@ -1,6 +1,7 @@
 // The sheet import, pure: CSV text in, contact rows out. The New Streamers tab is the first source.
 
 import { CHANNEL_KINDS } from "./contacts.js";
+import { commaList } from "./rules.js";
 
 /** CSV text to rows of cells: quotes, doubled quotes, commas and newlines inside quotes, CRLF, a leading BOM. */
 export function parseCsv(input) {
@@ -91,7 +92,7 @@ function channelsOf(cell, kind) {
 }
 
 /** Genre cell to a list: "Indie, Horror" gives ["Indie", "Horror"]. */
-const genresOf = cell => [...new Set(String(cell ?? "").split(/[,;]/).map(g => g.trim()).filter(Boolean))];
+const genresOf = cell => commaList(String(cell ?? "").replace(/;/g, ","));
 
 /** Notes written by the old import: a `Genre: x, y` line moves out of the notes into genres. */
 export function takeGenreLines(notes) {

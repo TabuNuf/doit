@@ -1,6 +1,7 @@
 // The Contact value, its vocabulary, validation and filters. Pure.
 
 import { checkEvent } from "./events.js";
+import { commaList } from "./rules.js";
 
 export const TYPES = ["influencer", "blogger", "press", "publisher", "tester", "festival", "conference"];
 export const STATUSES = ["active", "dormant", "parked", "archived"];
@@ -44,17 +45,15 @@ export function checkReach(value) {
 
 /** Genres as a list of tags: an array or a comma separated string; blanks dropped, repeats (any case) dropped. */
 export function checkGenres(value) {
-  const list = Array.isArray(value) ? value : String(value ?? "").split(",");
   const seen = new Set();
-  return list.map(text).filter(g => g && !seen.has(g.toLowerCase()) && seen.add(g.toLowerCase()));
+  return commaList(value).map(text).filter(g => g && !seen.has(g.toLowerCase()) && seen.add(g.toLowerCase()));
 }
 
 export function checkTouchKind(value) { return oneOf(value, TOUCH_KINDS, "touch kind"); }
 
 /** Scale labels as a list in vocabulary order; an array or a comma separated string; `iii` is triple-i. */
 export function checkScales(value) {
-  const list = Array.isArray(value) ? value : String(value ?? "").split(",");
-  const got = list.map(text).filter(Boolean).map(v => oneOf(v.toLowerCase() === "iii" ? "triple-i" : v, SCALES, "scale"));
+  const got = commaList(value).map(text).filter(Boolean).map(v => oneOf(v.toLowerCase() === "iii" ? "triple-i" : v, SCALES, "scale"));
   return SCALES.filter(s => got.includes(s));
 }
 
@@ -164,7 +163,7 @@ export function contactFilter(filter = {}, today, profiles = []) {
   const irrelevant = Boolean(filter.irrelevant);
   const nowRelevant = Boolean(filter.nowRelevant);
   // `except` leaves out contacts of any of these types (the Contacts tab: no festivals or conferences).
-  const except = String(filter.except ?? "").split(",").map(s => s.trim()).filter(Boolean).map(t => oneOf(t, TYPES, "type"));
+  const except = commaList(filter.except).map(t => oneOf(t, TYPES, "type"));
   return c => (!type || c.types.includes(type))
     && !except.some(t => c.types.includes(t))
     && (!status || c.status === status)
