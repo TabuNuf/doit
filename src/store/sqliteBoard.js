@@ -23,12 +23,18 @@ export class SqliteBoard {
   setKind(projectId, kind) { return this.list.setKind(projectId, kind); }
   setMarketed(projectId, marketed) { return this.list.setMarketed(projectId, marketed); }
 
-  /** Registers the project and gives it the Bugs (rolling) epic. The import of a folder's epic files comes with BoardImport (T-035.5). */
+  /** Registers the project and gives it the Bugs (rolling) epic. */
   addProject(input) {
     const project = this.list.addProject(input);
     this.createEpic(project.id, "Bugs (rolling)", "Active");
     return project;
   }
+
+  /** The epic's text without Status, Closed, Archived and checklist; null when there is no such epic. */
+  epicText(projectId, epicId) { return this.#row(projectId, epicId)?.text ?? null; }
+
+  /** Replaces the epic's text and stamps `updated`. */
+  writeEpicText(projectId, epicId, text) { this.#change(projectId, epicId, "text = ?", [text]); }
 
   load(projectId, { archived }) {
     this.#requireProject(projectId);
@@ -54,7 +60,7 @@ export class SqliteBoard {
     if (!row) return null;
     const text = this.#document(row);
     const epic = parseEpic(text);
-    return epic && { id: epic.id, name: epic.name, status: row.status, completed: row.place === "completed", parked: row.place === "parked", path: null, text };
+    return epic && { id: epic.id, name: epic.name, status: row.status, completed: row.place === "completed", parked: row.place === "parked", path: null, text, updated: row.updated };
   }
 
   /** Writes the task row and its comments, and the title and done-when of its checklist line, in one transaction. */

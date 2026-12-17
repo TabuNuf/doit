@@ -97,7 +97,8 @@ export function makeCli(options = {}) {
   const readText = file => fs.readFileSync(file, "utf8");
   const { book, festivals, mailroom, games, ratings } = makeMarketing(options);
   const outreach = makeOutreach({ board, book, festivals, ratings, now: options.now, home: options.home });
-  return new Cli(board, options.out || process.stdout, options.err || process.stderr, new ClaudeView(board, log, options.now, outreach), book, readText, mailroom, outreach, games, festivals, ratings);
+  const tools = { readStdin: options.readStdin || (() => fs.readFileSync(0, "utf8")) };
+  return new Cli(board, options.out || process.stdout, options.err || process.stderr, new ClaudeView(board, log, options.now, outreach), book, readText, mailroom, outreach, games, festivals, ratings, tools);
 }
 
 export function makeServer(options = {}) {

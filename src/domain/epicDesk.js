@@ -6,11 +6,13 @@
 //   epicDocument(projectId, epicId) -> {id, name, status, completed, parked, path, text} | null,
 //   completeEpic(projectId, epicId, closed, archived) sets the epic Done, writes its close date (and archive date) and files it as completed,
 //   parkEpic(projectId, epicId), reopenEpic(projectId, epicId) (Planned, in Epics/, no Closed/Archived lines),
-//   setEpicArchived(projectId, epicId, date|null) on a completed epic.
+//   setEpicArchived(projectId, epicId, date|null) on a completed epic,
+//   epicText(projectId, epicId) -> the epic's text without Status, Closed, Archived and checklist | null, writeEpicText(projectId, epicId, text).
 
 import { check, epicIsOpen } from "./task.js";
 import { EpicMoves } from "./epicMoves.js";
 import { loadTasks } from "./taskLoader.js";
+import { section, replaceSection, appendToSection } from "./epicText.js";
 
 export class EpicDesk {
   /** `write(task, what)` writes a task and logs it; `record(ref, what)` logs an epic change. The Board hands both in. */
@@ -42,6 +44,38 @@ export class EpicDesk {
     const out = { project, ...doc, open: epicIsOpen(doc) };
     if (!doc.completed) return out;
     return { ...out, tasks: loadTasks(this.source, project, true).tasks.filter(t => t.epic === epicId) };
+  }
+
+  /** The epic's text, or one section of it; the Status, Closed and Archived lines and the checklist are not part of it. */
+  text(project, epicId, name = null) {
+    const text = this.#stored(project, epicId);
+    return name ? section(text, name) : text;
+  }
+
+  /** Writes the whole text, or the body of one section. The title line stays and a Status line is refused (the status is set elsewhere). */
+  setText(project, epicId, text, name = null) {
+    const whole = name ? replaceSection(this.#stored(project, epicId), name, text) : String(text).replace(/\r\n/g, "\n").replace(/\n*$/, "\n");
+    this.#writeText(project, epicId, whole, name ? `section ${name} written` : "text written");
+  }
+
+  /** Adds one line at the end of a section. */
+  appendText(project, epicId, name, line) {
+    if (!String(line ?? "").trim()) throw new Error("Nothing to append");
+    this.#writeText(project, epicId, appendToSection(this.#stored(project, epicId), name, String(line).trimEnd()), `section ${name} appended`);
+  }
+
+  #stored(project, epicId) {
+    if (!this.source.epicText) throw new Error("This board keeps no epic text outside the epic file");
+    const text = this.source.epicText(project, epicId);
+    if (text === null) throw new Error(`No epic ${epicId} in ${project}`);
+    return text;
+  }
+
+  #writeText(project, epicId, text, what) {
+    if (/^Status:/m.test(text)) throw new Error("The text must not hold a Status line; the status is set with the epic's own commands");
+    if (!new RegExp(`^# ${epicId}:`, "m").test(text)) throw new Error(`The text must keep its title line "# ${epicId}: <name>"`);
+    this.source.writeEpicText(project, epicId, text);
+    this.record(`${project}/${epicId}`, what);
   }
 
   /** Archives the epic's done tasks and completes it; archived also writes its Archived line. Returns how many tasks. */

@@ -8,23 +8,23 @@ import { FestivalsCli } from "./festivalsCli.js";
 import { CampaignCli } from "./campaignCli.js";
 import { GamesCli } from "./gamesCli.js";
 import { RatingCli } from "./ratingCli.js";
+import { EpicCli } from "./epicCli.js";
 import { parse } from "./parse.js";
 
 export class Cli {
   /** `contacts` is the ContactBook and `readText(path)` reads a file; the contact commands need both.
-   *  `mailroom` is the Mailroom behind the mail commands, `festivals` the FestivalBook behind the festival commands. `run` returns the exit code, or a promise of it for `mail sweep`. */
-  constructor(board, out, err, claude = null, contacts = null, readText = null, mailroom = null, outreach = null, games = null, festivals = null, ratings = null) {
+   *  `mailroom` is the Mailroom behind the mail commands, `festivals` the FestivalBook behind the festival commands. `run` returns the exit code, or a promise of it for `mail sweep`. `tools` holds `readStdin()` (for `epic write`) and the BoardMigration (`migration`) behind `board`. */
+  constructor(board, out, err, claude = null, contacts = null, readText = null, mailroom = null, outreach = null, games = null, festivals = null, ratings = null, tools = {}) {
+    this.epicCommands = new EpicCli(board, s => this.print(s), tools.readStdin);
     this.book = contacts;
     this.ratingCommands = ratings && new RatingCli(ratings, s => this.print(s));
-    this.board = board;
-    this.claude = claude;
+    this.board = board; this.claude = claude;
     this.contactCommands = contacts && new ContactsCli(contacts, s => this.print(s), readText, this.ratingCommands);
     this.festivalCommands = festivals && new FestivalsCli(festivals, s => this.print(s));
     this.mailCommands = mailroom && new MailCli(mailroom, s => this.print(s));
     this.campaignCommands = outreach && new CampaignCli(outreach, s => this.print(s));
     this.gameCommands = games && new GamesCli(games, s => this.print(s));
-    this.out = out;
-    this.err = err;
+    this.out = out; this.err = err;
   }
 
   run(argv) {
@@ -103,7 +103,8 @@ const COMMANDS = {
       const n = this.board.closeEpic(need(pos[1], "project"), need(pos[2], "epic"));
       return this.print(`Archived ${n} task files of ${pos[2]}`);
     }
-    if (pos[0] !== "add") throw new Error("Usage: doit epic add <project> <name> | doit epic close <project> <EPIC-nnn>");
+    if (["show", "write", "append"].includes(pos[0])) return this.epicCommands[pos[0]](pos, flags);
+    if (pos[0] !== "add") throw new Error("Usage: doit epic add <project> <name> | doit epic close <project> <EPIC-nnn> | doit epic show|write|append (doit help)");
     const id = this.board.addEpic(need(pos[1], "project"), pos.slice(2).join(" "), flags.status || "Planned");
     this.print(`Added ${id}`);
   },

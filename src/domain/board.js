@@ -72,6 +72,11 @@ export class Board {
   /** One epic's document as text, for reading. Any epic, parked and completed ones too. */
   epicDocument(project, epicId) { this.#requireProject(project); return this.epics.document(project, epicId); }
 
+  /** An epic's text (or one section of it), written whole, by section or appended to (EpicDesk). */
+  epicText(project, epicId, name) { this.#requireProject(project); return this.epics.text(project, epicId, name); }
+  setEpicText(project, epicId, text, name) { this.#requireProject(project); this.epics.setText(project, epicId, text, name); }
+  appendEpicText(project, epicId, name, line) { this.#requireProject(project); this.epics.appendText(project, epicId, name, line); }
+
   /** Archives the epic's done tasks and completes it; archived also writes its Archived line. Returns how many tasks. */
   closeEpic(project, epicId, archived = false) { this.#requireProject(project); return this.epics.close(project, epicId, archived); }
 

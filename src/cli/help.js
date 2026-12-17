@@ -9,6 +9,9 @@ export const HELP = `doit: the task board, from the command line. Every command 
   doit epics <project>                            open epics with done/total
   doit epic add <project> <name> [--status Planned|Active|Parked]
   doit epic close <project> <EPIC-nnn>            archive the epic's completed task files, leave open ones hidden, set it Done, move it to Completed/
+  doit epic show <project> <EPIC-nnn> [--section <name>]     the epic's text (no Status, Closed, Archived or checklist), or one section's body
+  doit epic write <project> <EPIC-nnn> [--section <name>]    replaces the text, or one section's body, with standard input (a Status line is refused)
+  doit epic append <project> <EPIC-nnn> <section> <text>     adds one line at the end of a section (under the last list item)
   doit list [--project p] [--epic EPIC-nnn] [--state open|active|backlog|done|archived] [--owner ai|human] [--json]  (open tasks of a parked, completed or archived epic only with --epic)
   doit show <project>/<T-id> [--json]
   doit add <project> <EPIC-nnn> <title> [--owner ai|human] [--type task|bug] [--done-when text]
