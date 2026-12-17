@@ -36,7 +36,7 @@ Design: Architecture.md
 - [x] T-022.28 A completed epic's page shows its done count and task list (done when: A completed epic's page shows its done count and its tasks from the epic file or the archive; a new test holds it; npm test passes)
 - [x] T-022.29 Open file shows on an epic page before the Docs tree has loaded (done when: Opening an epic in All projects with Docs off shows Open file; a new test holds it; npm test passes)
 - [x] T-022.30 Epic page facts: an epic id inside a link or code stays text (done when: A new test with a fact holding a link whose URL has an epic id, and one with an id in backticks, gives valid HTML; an id with no epic opens nothing; npm test passes)
-- [ ] T-022.31 Each Findings section on an epic page shows its own findings (done when: A new test with two Findings sections shows each one's own text; npm test passes)
+- [x] T-022.31 Each Findings section on an epic page shows its own findings (done when: A new test with two Findings sections shows each one's own text; npm test passes)
 - [ ] T-022.32 Detail chips get their own class; the top bar chips keep theirs (done when: The Detail column's chip has its own class, the top bar chips and Marketing tabs keep the border, padding and size style.css gives them, Tabu has looked at both, and npm test passes)
 - [x] T-022.33 Project page rules move from web/ to the domain (done when: The board view sends each epic's check task; waiting, the active epic and the build order are computed in the domain with their tests; the page only draws; npm test passes)
 - [x] T-022.34 Detail column helpers are written once (done when: The placeholder test, the template sentences, isOpen, the progress bar and the docs tree request each have one home that the others use; npm test passes)

@@ -59,9 +59,9 @@ function grid(e, d) {
 }
 
 /** One `##` section as the page shows it; tasks and findings come from the parsed doc and the board. */
-function section(s, e, d, tasks, open, scope) {
+function section(s, at, e, tasks, open, scope) {
   const h = s.heading.toLowerCase();
-  if (h.startsWith("findings") && d.findings) return findingsBlock(scope, d.findings, open);
+  if (h.startsWith("findings") && s.findings) return findingsBlock(scope, s.findings, open, at);
   if (h === "tasks" && tasks.length) return tasksTable(tasks, afterOf);
   if (h === "test plan") return testPlan(s.body);
   if (isEndSection(s.heading)) return endSection(scope, s.heading, s.body, open);
@@ -71,6 +71,6 @@ function section(s, e, d, tasks, open, scope) {
 /** The page for an open epic `e` (with its `text`), given the loaded tasks and the map of opened rows. */
 export function epicPage(e, allTasks, open = S.epicOpen) {
   const d = parseEpicDoc(e.text), tasks = mine(e, allTasks), scope = `${e.project}/${e.id}`;
-  const rest = d.sections.map(s => section(s, e, d, tasks, open, scope)).join("");
+  const rest = d.sections.map((s, at) => section(s, at, e, tasks, open, scope)).join("");
   return `<div class="epic-page">${d.name ? `<h1>${esc(d.name)}</h1>` : ""}${header(e, d, tasks)}${inShort(d)}${grid(e, d)}${md(d.loose.filter(Boolean).join("\n\n"))}${rest}</div>`;
 }

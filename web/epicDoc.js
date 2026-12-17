@@ -160,8 +160,8 @@ export function parseEpicDoc(source) {
   const id = title && /EPIC-\d+/.exec(title)?.[0] || null;
   const name = title ? title.replace(/^EPIC-\d+:[ \t]*/, "") : null;
   const placed = placeHeader(facts);
-  const out = sections.map(s => ({ heading: s.heading, body: text(s.rows) }));
-  const at = sections.findIndex(s => /^findings\b/i.test(s.heading));
-  const findings = at < 0 ? null : readFindings(sections[at].rows);
+  // Each Findings section carries its own parsed findings; `findings` stays as the first one's.
+  const out = sections.map(s => ({ heading: s.heading, body: text(s.rows), findings: /^findings\b/i.test(s.heading) ? readFindings(s.rows) : null }));
+  const findings = out.find(s => /^findings\b/i.test(s.heading))?.findings ?? null;
   return { title, id, name, ...placed, facts, loose, findings, sections: out };
 }

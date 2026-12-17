@@ -148,3 +148,9 @@ test("a finding's labelled lines render as one nested list under its item", () =
   assert.equal(html, "<ol><li><strong>A</strong> <code>Decided</code><ul><li>Seen: x</li><li>Decided: y</li></ul></li><li><strong>B</strong></li><li>other</li></ol>");
   assert.equal(renderMarkdown("- a\n  - b\n    - c\n- d"), "<ul><li>a<ul><li>b</li><li>c</li></ul></li><li>d</li></ul>");
 });
+
+test("each Findings section carries its own findings", () => {
+  const d = parseEpicDoc('# EPIC-9: Two\n\nStatus: Planned\n\n## Findings\n\n1. **First one.** `Decided`: alpha text.\n\n## Findings, later\n\n1. **Second one.** `Proposed`: beta text.\n');
+  const titles = d.sections.map(s => s.findings && s.findings.map(f => f.title));
+  assert.deepEqual(titles, [["First one"], ["Second one"]]);
+});

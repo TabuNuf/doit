@@ -45,9 +45,9 @@ test("findings: one folded row each with the count line, an opened one shows its
   const e = epic("new-shape.md");
   const h = epicPage(e, [], {});
   assert.match(h, /3 findings · 2 decided · 1 proposed/);
-  assert.equal((h.match(/data-epic-open="g\/EPIC-135:f\d"/g) || []).length, 3);
+  assert.equal((h.match(/data-epic-open="g\/EPIC-135:f\d+\.\d"/g) || []).length, 3);
   assert.doesNotMatch(h, /<dt>Seen<\/dt>/);
-  const o = epicPage(e, [], { "g/EPIC-135:f2": true });
+  const o = epicPage(e, [], { "g/EPIC-135:f0.2": true });
   assert.match(o, /<dt>Seen<\/dt><dd>at the pause one card read/);
   assert.match(o, /<dt>Decided<\/dt>/);
 });
@@ -120,4 +120,14 @@ test("an epic id in a fact becomes a button only as plain text of a known epic",
   const code = page("run `EPIC-136` after EPIC-140");
   assert.match(code, /<code>EPIC-136<\/code>/);
   assert.equal((code.match(/<button class="link"/g) || []).length, 1);
+});
+
+test("two Findings sections each show their own findings, with distinct fold keys", () => {
+  const text = '# EPIC-9: Two\n\nStatus: Planned\n\n## Findings\n\n1. **First one.** `Decided`: alpha text.\n\n## Findings, later\n\n1. **Second one.** `Proposed`: beta text.\n';
+  const h = epicPage({ project: "g", id: "EPIC-9", status: "Planned", text }, [], { "g/EPIC-9:f1.1": true });
+  assert.match(h, /First one/);
+  assert.match(h, /Second one/);
+  assert.match(h, /beta text/);
+  assert.doesNotMatch(h, /alpha text/);
+  assert.match(h, /data-epic-open="g\/EPIC-9:f0\.1"/);
 });

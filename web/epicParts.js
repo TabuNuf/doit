@@ -17,7 +17,7 @@ const stateChip = s => (s ? `<span class="chip ${s === "Decided" ? "decided" : "
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 /** Findings under "What changes": a count line, then one folded row each. */
-export function findingsBlock(scope, parts, open) {
+export function findingsBlock(scope, parts, open, at = 0) {
   const f = parts.filter(p => p.kind === "finding");
   const count = [plural(f.length, "finding")];
   for (const s of ["Decided", "Proposed"]) { const n = f.filter(x => x.state === s).length; if (n) count.push(`${n} ${s.toLowerCase()}`); }
@@ -25,7 +25,7 @@ export function findingsBlock(scope, parts, open) {
     if (p.kind !== "finding") return md(p.text);
     const head = `<span class="ep-n">${esc(p.n)}</span>${p.tag ? `<span class="ep-tag">${esc(p.tag)}</span>` : ""}<b>${esc(p.title)}</b>${stateChip(p.state)}`;
     const body = p.detail ? `<dl class="ep-detail">${p.detail.map(d => `<dt>${esc(d.label)}</dt><dd>${esc(d.text)}</dd>`).join("")}</dl>` : md(p.body);
-    return fold(scope, `f${p.n}`, open, head, body);
+    return fold(scope, `f${at}.${p.n}`, open, head, body);
   }).join("");
   return `<section class="ep-sec"><h2>What changes</h2><p class="ep-count-line">${count.join(" · ")}</p>${rows}</section>`;
 }
