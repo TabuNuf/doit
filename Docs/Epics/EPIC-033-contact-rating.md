@@ -3,7 +3,7 @@
 In short: Each contact gets a rating per game, which picks this week's five contacts and orders campaign suggestions.
 Why it exists: On 2026-11-28 the lists ordered 109 Bunny Bunker fits by reach, and nothing said how well each one suits the game. The rating replaces sorting by reach.
 
-Status: Planned
+Status: Active
 Design: Design.md, section Marketing, step 7
 
 ## Findings
@@ -20,7 +20,7 @@ Measured on 2026-11-28 with `doit contacts --all --json` and `doit games --json`
 
 ## Specification
 
-What Doit does when the epic is done. `Decided` items come from Tabu; `Proposed` items are the planner's; T-033.4 settles the ones left.
+What Doit does when the epic is done. `Decided` items come from Tabu; the planner's proposals were accepted as proposed (T-033.1, 2026-11-28) and marked Decided by T-033.4.
 
 - Decided: a covered game and a game profile carry one or two types of game from a fixed list, and each type names its neighbouring types.
 - Decided: a covered game carries six player-type scores from 0 to 3: achiever, explorer, socialiser, killer, pressure, creation.
@@ -30,12 +30,12 @@ What Doit does when the epic is done. `Decided` items come from Tabu; `Proposed`
 - Decided: every person is shown, hidden or not researched, computed on read. Hidden people appear behind a switch.
 - Decided: the weekly list and the campaign suggestions order by rating in place of reach.
 - Decided: the list of types is `GameTypes.md` in the marketing project's docs, one line per type with its neighbours, so Tabu edits it as a doc.
-- Proposed: type points come from the share of counted games in the profile's types, a neighbour counting half: 0.6 or more is 4, 0.4 is 3, 0.2 is 2, anything above 0 is 1.
-- Proposed: persona points come from the summed difference between the creator's six averages and the persona's scores: up to 3 is 3 points, up to 5 is 2, up to 7 is 1.
+- Decided: type points come from the share of counted games in the profile's types, a neighbour counting half: 0.6 or more is 4, 0.4 is 3, 0.2 is 2, anything above 0 is 1.
+- Decided: persona points come from the summed difference between the creator's six averages and the persona's scores: up to 3 is 3 points, up to 5 is 2, up to 7 is 1.
 - Decided: the rating alone decides who a list offers. A fit is not required; a tier set by hand on a fit wins over the computed one.
 - Decided: the weekly list ignores Next contact. The eight-week rule paces it, and Next contact stays as the due mark in the Contacts list.
 - Decided: the weekly list leaves out anyone contacted in the last eight weeks, and offers only `strong` people until six weeks before a beat. Both are starting values.
-- Proposed: a `Ratings` facade in the domain, over the `ContactBook`, the `GameCatalog` and the type list. Neither of the two knows it.
+- Decided: a `Ratings` facade in the domain, over the `ContactBook`, the `GameCatalog` and the type list. Neither of the two knows it.
 - Decided: personas and beats are written in `Profile.md` by Tabu or Claude. The page shows them read only.
 
 ## Tasks
@@ -43,7 +43,7 @@ What Doit does when the epic is done. `Decided` items come from Tabu; `Proposed`
 - [x] T-033.1 Decide the rating's open points (done when: Each of the five points has an answer in a comment on this task.)
 - [x] T-033.2 Draft the game type list and the player-type scoring guide (done when: `GameTypes.md` lists at most 25 types whose neighbours are all types in the list, and `Marketing-Claude.md` defines 0 to 3 for each of the six scores.)
 - [x] T-033.3 Trim the game type list (done when: `GameTypes.md` is as Tabu wants it, and a comment on this task names Bunny Bunker's one or two types.)
-- [ ] T-033.4 Architecture and design for the rating (done when: `Architecture.md` names every new module with its port and its place in the class diagram, and Design.md step 7 has no open point that T-033.1 answered.)
+- [x] T-033.4 Architecture and design for the rating (done when: `Architecture.md` names every new module with its port and its place in the class diagram, and Design.md step 7 has no open point that T-033.1 answered.)
 - [ ] T-033.5 Read the game type list from GameTypes.md (done when: `npm test` passes with new tests for `parseGameTypes`, `checkTypes`, `typeWeight` and a missing file, and `doit game-types` prints the list.)
 - [ ] T-033.6 Covered game entries carry types and player-type scores (done when: `npm test` passes with tests for the new keys, a refused score of 4, an unknown type, the migration on an old database and `games --no-types`.)
 - [ ] T-033.7 Game profiles carry types, personas and beats (done when: `npm test` passes with a test that parses a profile with two personas and two beats, and one where a score of 5 lands in `problems`.)

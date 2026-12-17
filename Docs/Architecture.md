@@ -67,6 +67,16 @@ Module order, low to high: domain → store → cli, server → root. `desktop/`
 - `cli/mailCli.js`: `MailCli`, the mail commands (`templates`, `draft`, `drafts`, `mail sweep`), over the `Mailroom`. Nothing approves or sends. `Cli.run` returns a promise of the exit code when a command is async (`mail sweep`); `bin/doit.js` awaits it.
 - `server/mailRoutes.js`: `mailRoutes(mailroom)`, the `/api/drafts` (list, show, edit, discard, send) and `/api/mail` (sweep, status) routes, and `GET /api/contacts/:id/history`; refusals are 400, a missing draft 404. `HttpServer` awaits async handlers and takes the `Mailroom` as its last argument.
 - `web/draftsPane.js`: the Drafts pane of the Marketing view (each draft as the mail will look, edit, approve and send, discard, status line); pure HTML and request builders like `contactDetail.js`. `marketingView.js` switches between the Contacts and Drafts panes and sweeps once when the view opens.
+- The rating (EPIC-033), planned by T-033.4; the build tasks name the same files and functions:
+  - `domain/gameTypes.js`: the fixed list of types of game, pure: `parseGameTypes(text)` (lines `- <type>: <neighbour>, ...` into `[{type, neighbours}]`, lower case), `checkTypes(value, list)` (one or two known types, a list or a comma string, else a `ContactError`) and `typeWeight(type, profileTypes, list)` (1 for a profile type, 0.5 for a neighbour of one, else 0).
+  - `store/gameTypeShelf.js`: `GameTypeShelf`, the `types` port: `list()` reads `GameTypes.md` from the marketing project's docs, found as `TemplateShelf` finds its folder; a missing file is an empty list. `GameCatalog` takes it and offers `types()`.
+  - `domain/gameEntries.js` gains `types` and the six scores `achiever`, `explorer`, `socialiser`, `killer`, `pressure`, `creation` (0 to 3 or null) and the `noTypes` filter; `GameCatalog.set` checks `types` against its types port. `marketingDb.js` gets one migration step for the columns, and `SqliteContacts.all()` hands each covered game its entry's types and scores.
+  - `store/profileShelf.js`: `parseProfile` also reads `Types:`, `Beat: YYYY-MM-DD <name>` lines into `beats` (by date) and a `## Personas` section into `personas` (`[{name, who, types, scores}]`); a bad date or score goes into the profile's `problems`, nothing throws. The shelf does not check types against the list, so `ContactBook` stays unaware of it.
+  - `domain/rating.js`: one pure rating, its limits as named constants: `creatorProfile(games, today)` (`{counted, shares, scores}` from covered games of the last 12 months with a type and all six scores), `rate({games, profile, typeList, comps, today})` (`{tier, points, parts: {type, persona, comps}, persona, counted}`) and `compareRatings(a, b)` (tier, then points).
+  - `domain/contactGroups.js`: `groupOf(contact, profiles)`, pure: `{group, reason}`, one of `shown`, `hidden` (covers only other scales, or every channel dead) or `unresearched` (no scales and no covered games); a fit or `special` is always shown, an event has no group. `ContactBook.list` adds `group` and `groupReason` and leaves hidden people out unless asked (`hidden`, `unresearched`, `all`).
+  - `domain/ratings.js`: `Ratings`, the rating facade over the `ContactBook`, the `GameCatalog` (comps and the types port) and a clock: `forGame(game)` (every shown person with a rating, best first, then reach: `{id, name, reach, rating, replied, lastAbout, last}`) and `of(contactId)` (one rating per profile). A fit's tier set by hand (`fit.tier`, one migration step) wins over the computed one. `ContactBook` and `GameCatalog` never import it; the root builds it and hands it to the CLI (`doit rating`), the server (`GET /api/ratings`, `GET /api/contacts/:id/ratings`) and `Outreach`.
+  - `domain/outreachPlan.js` changes: `planWeek` takes `rated` (per game, the `forGame` rows) and `beats` (per game, the next beat's date): campaign tasks first, then rated people by tier, replied, points and reach, five in all; anyone touched in the last 56 days or on an open campaign task is left out; a game more than 42 days from its next beat, or with none, offers only `strong`, within 42 days also `good`, never `long shot`. The due-date path goes. `pickContacts` orders by the best rating across the campaign's games and leaves out `long shot` people without a fit.
+  - `domain/outreach.js` changes: `Outreach` takes a ratings port (the `Ratings` facade) beside the board, the book and the festivals, and hands `planWeek` and `pickContacts` the ratings and beats.
 - `domain/outreachPlan.js`: the weekly outreach list, pure. `planWeek({contacts, festivals, tasks, today, caps, window})` gives `{contacts, festivals, steps}` (contacts: open campaign tasks with a contact, then due contacts, cut to 5; festivals: watching ones with a deadline in the next 14 days and a game, not capped; steps: open campaign tasks with no contact, cut to 3), `pickContacts({contacts, game, until, taken, limit})` (active, fits the game, not due after the event, not already on the campaign, largest reach first) and `outreachLines(plan)` for the morning report.
 - `domain/outreach.js`: `Outreach`, the campaign facade: `week()`, `addCampaign(project, name, {game, event})` (`game` is one project or several, a list or comma-separated; the epic's Game line lists them, and the board view gives each epic `games`), `startCampaign(game, name, {event})` (the page's + Campaign: `addCampaign` in the marketing project, which the root names from the settings' `marketingProject`), `addContacts(project, epicId, limit)`, `addContact(project, epicId, contactId)` (one task; an unknown contact or one already on the campaign is refused), `setBrief(project, epicId, changes)` (brief keys, `game` checked against the profiles, `event` as in `addCampaign`; all checked before any line is written; a non-campaign epic is refused), `suggest(project, epicId, limit)` (`{contacts: [{id, name, reach, game, reason, lastAbout}], festivals}`: fitting contacts not on the campaign through `pickContacts`, and open festivals fitting any of its games, each once with its games; `lastAbout` is the newest touch for that game) and `taskDone(fact)`; `addCampaign` and `startCampaign` also take the brief keys, which logs a touch per game of the campaign (kind mail, with the task ref, plus `#<game>` when there are several, so a re-tick logs once; a game without a profile logs it without the game, an unknown contact is skipped, any other failure is thrown to the notifier). Over the `Board`, the `ContactBook`, the `FestivalBook` (festival deadlines and suggestions) and a clock; the root subscribes it to the board's done facts, so the `Board` knows no contacts. `ClaudeView` takes it as an optional `week()` port for the morning report.
 - `cli/campaignCli.js`: `CampaignCli`, the commands `campaign add` (with the brief flags), `campaign contacts`, `campaign set`, `campaign show`, `campaign suggest` and `outreach`, over `Outreach`; `Cli` also checks `--contact` and `contact=` against the `ContactBook`.
@@ -136,6 +146,18 @@ classDiagram
   class EpicDesk { +add() +setHeader() +document() +close() +move() }
   Board --> EpicDesk
   EpicDesk --> EpicMoves
+  class Ratings { +forGame(game) +of(contactId) }
+  class Rating { +creatorProfile(games, today) +rate(input) +compareRatings(a, b) }
+  class GameTypes { +parseGameTypes(text) +checkTypes(value, list) +typeWeight(type, profileTypes, list) }
+  class GameTypeShelf { +list() }
+  class ContactGroups { +groupOf(contact, profiles) }
+  Ratings --> ContactBook
+  Ratings --> GameCatalog
+  Ratings ..> Rating
+  Rating ..> GameTypes
+  GameCatalog --> GameTypeShelf : types port
+  ContactBook ..> ContactGroups
+  Outreach --> Ratings : ratings port
   class ClaudeView { +panes(project) +morning() +note(topic, text) }
   class Outreach { +week() +addCampaign() +startCampaign() +setBrief() +suggest() +addContacts() +addContact() +taskDone(fact) }
   class OutreachPlan { +planWeek() +pickContacts() +outreachLines() }
@@ -155,7 +177,7 @@ classDiagram
   class ContactsCli { +contacts() +contact() +fit() +touch() +profiles() +profile() }
   class SqliteContacts { +all() +get(id) +insert(c) +update(id, c) +setFit() +removeFit() +addTouch() +setGame() +removeGame() }
   class ProfileShelf { +list() +has(game) +create(game, name) +createFor(project, kind?) +save(project, fields) }
-  class GameCatalog { +list(filter) +get(title) +add(title) +set(title, changes) +setComp(title, game, reason) +removeComp(title, game) +tags() }
+  class GameCatalog { +list(filter) +get(title) +add(title) +set(title, changes) +setComp(title, game, reason) +removeComp(title, game) +tags() +types() }
   class GameEntries { +entryKey(title) +makeEntry(title) +checkEntry(changes, current) +estimates(entry) +compare(entry, profile) +entryFilter(filter) }
   class SqliteGames { +all() +get(key) +insert(entry) +update(key, entry) +setComp() +removeComp() }
   class GamesCli { +games() +game() }
