@@ -56,7 +56,7 @@ What Doit does when the epic is done. `Decided` items come from Tabu; the planne
 - [x] T-033.14 Rating in the contact pane, the Overview and the suggestions (done when: `npm test` passes with tests for the Rating block, computed and set by hand, and for the tier on Overview and suggestion rows.)
 - [x] T-033.15 Games pane and project settings show types, scores, personas and beats (done when: `npm test` passes with tests for the new fields, the two filters and the read-only persona list.)
 - [x] T-033.16 Draft Bunny Bunker's types, personas and beats (done when: `doit profiles` shows Bunny Bunker with its types and two personas and no `problems`, and `doit games --comp bunny-bunker` lists ten or more.)
-- [ ] T-033.17 Type and score the covered games behind Bunny Bunker's contacts (done when: At least 70 of the people shown for Bunny Bunker have three or more counted games in `doit rating bunny-bunker --json`.)
+- [x] T-033.17 Type and score the covered games behind Bunny Bunker's contacts (done when: At least 70 of the people shown for Bunny Bunker have three or more counted games in `doit rating bunny-bunker --json`.)
 - [ ] T-033.18 Check the Bunny Bunker ratings (done when: A comment on this task says the top ten and the weekly five read right, or lists what to change.)
 
 ## Test plan
