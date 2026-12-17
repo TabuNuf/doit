@@ -3,6 +3,14 @@
 
 import { esc } from "./state.js";
 
+const lists = new Map();
+
+/** A list hands its columns to the picker once, where they are defined; returns them. The listeners find them by list id. */
+export function registerColumns(list, columns) { lists.set(list, columns); return columns; }
+
+/** The columns a list registered, or null for a list the picker does not know. */
+export const columnsOf = list => lists.get(list) ?? null;
+
 const keyOf = list => `doit.columns.${list}`;
 const store = () => { try { return globalThis.localStorage ?? null; } catch { return null; } };
 
@@ -47,11 +55,15 @@ export function columnMenu(list, columns, storage = store()) {
 }
 
 /**
- * A header row of a div grid. `cell(col)` gives each header cell; the corner button sits in the first cell
- * and the dropdown, when `open`, hangs under the row.
+ * A header row of a div grid, or with `table` a table's header `<tr>`. `cell(col)` gives each header cell; the corner button sits
+ * in the first cell and the dropdown, when `open`, hangs under the row (in a table, in the first cell). `extra` ends a table row.
  */
-export function headerRow({ list, columns, cls, open = false, cell, storage }) {
+export function headerRow({ list, columns, cls, open = false, cell, storage, table = false, extra = "" }) {
   const cols = visibleColumns(list, columns, storage);
+  if (table) {
+    const th = cols.map((c, i) => i === 0 ? `<th class="col-first">${cornerButton(list)}${cell(c)}${open ? columnMenu(list, columns, storage) : ""}</th>` : `<th>${cell(c)}</th>`).join("");
+    return `<tr data-col-head="${esc(list)}">${th}${extra}</tr>`;
+  }
   const cells = cols.map((c, i) => i === 0 ? `<span class="col-first">${cornerButton(list)}${cell(c)}</span>` : cell(c)).join("");
   return `<div class="mk-head ${cls}" role="row" data-col-head="${esc(list)}" ${gridStyle(cols)}>${cells}${open ? columnMenu(list, columns, storage) : ""}</div>`;
 }

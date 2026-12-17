@@ -2,13 +2,12 @@
 
 import { S, esc, fmtDate, compactCount } from "./state.js";
 import { clickSort as sortClick, orderBy } from "./listSort.js";
-import { headerRow as pickerHeader, visibleColumns } from "./columnPicker.js";
+import { headerRow as pickerHeader, visibleColumns, registerColumns } from "./columnPicker.js";
 
-export const CONTACT_COLS = [
+export const CONTACT_COLS = registerColumns("contacts", [
   { id: "name", label: "Name", width: "minmax(8em, 2fr)" }, { id: "type", label: "Type", width: "minmax(5em, 1fr)" }, { id: "reach", label: "Reach", width: "4.5em" },
   { id: "status", label: "Status", width: "5.5em" }, { id: "last", label: "Last contact", width: "6.5em" }, { id: "next", label: "Next contact", width: "7em" },
-];
-export const COLUMNS = CONTACT_COLS.map(c => [c.id, c.label]);
+]);
 /** The columns shown now, from the saved choice. */
 export const shownContactCols = () => visibleColumns("contacts", CONTACT_COLS);
 /** Text columns sort A to Z first; reach and dates, largest and newest first. */

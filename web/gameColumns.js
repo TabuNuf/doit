@@ -2,13 +2,12 @@
 
 import { S, esc, compactCount } from "./state.js";
 import { clickSort, orderBy } from "./listSort.js";
-import { headerRow, visibleColumns } from "./columnPicker.js";
+import { headerRow, visibleColumns, registerColumns } from "./columnPicker.js";
 
-export const GAME_COLS = [
+export const GAME_COLS = registerColumns("games", [
   { id: "title", label: "Title", width: "minmax(8em, 2fr)" }, { id: "genre", label: "Genre", width: "minmax(5em, 1.2fr)" }, { id: "scale", label: "Scale", width: "5em" },
   { id: "rating", label: "Rating", width: "4em" }, { id: "reviews", label: "Reviews", width: "4.5em" }, { id: "sales", label: "Est. sales", width: "5em" }, { id: "covered", label: "Covered by", width: "5em" },
-];
-export const GM_COLUMNS = GAME_COLS.map(c => [c.id, c.label]);
+]);
 /** The columns shown now, from the saved choice. */
 export const shownGameCols = () => visibleColumns("games", GAME_COLS);
 /** Text columns sort A to Z first; figures, largest first. */
