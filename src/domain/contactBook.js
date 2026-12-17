@@ -6,12 +6,12 @@
 //   a contact carries id, fit [{game, reason}], touches [{date, kind, game, note}] newest first.
 // The ProfileShelf it is given: list() -> profiles, has(game) -> bool.
 
-import { makeContact, contactFilter, byReach, isDue, relevance, whyText, checkGame, checkDate, checkTouchKind, lastContact, lastActive, genresOf, ContactError } from "./contacts.js";
+import { makeContact, contactFilter, byReach, isDue, relevance, whyText, checkGame, checkDate, checkTouchKind, checkProfile, lastContact, lastActive, genresOf, ContactError } from "./contacts.js";
 import { mapStreamers, mergeNotes } from "./contactImport.js";
 import { EventMatch } from "./eventMatch.js";
 import { takeIndieFit } from "./scaleNotes.js";
 import { channelKind } from "./contactImport.js";
-import { daysLeft, checkWatchState, checkYear, checkProfile, isPlatformEvent } from "./events.js";
+import { daysLeft, checkWatchState, checkYear, isPlatformEvent } from "./events.js";
 
 const day = d => {
   const p = n => String(n).padStart(2, "0");

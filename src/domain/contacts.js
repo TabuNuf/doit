@@ -1,6 +1,6 @@
 // The Contact value, its vocabulary, validation and filters. Pure.
 
-import { checkEvent } from "./events.js";
+import { checkEvent, GAME_STAGES } from "./events.js";
 import { commaList } from "./rules.js";
 
 export const TYPES = ["influencer", "blogger", "press", "publisher", "tester", "festival", "conference"];
@@ -55,6 +55,15 @@ export function checkTouchKind(value) { return oneOf(value, TOUCH_KINDS, "touch 
 export function checkScales(value) {
   const got = commaList(value).map(text).filter(Boolean).map(v => oneOf(v.toLowerCase() === "iii" ? "triple-i" : v, SCALES, "scale"));
   return SCALES.filter(s => got.includes(s));
+}
+
+/** The profile fields from input: lists trimmed (an array or a comma separated string), a known stage, a date or none. */
+export function checkProfile(input = {}) {
+  const list = commaList;
+  const stage = String(input.stage ?? "").trim().toLowerCase();
+  if (!GAME_STAGES.includes(stage)) throw new ContactError(`Unknown stage "${input.stage ?? ""}"; use ${GAME_STAGES.join(", ")}`);
+  return { genres: list(input.genres), platforms: list(input.platforms), needs: list(input.needs), stage, release: input.release ? checkDate(input.release, "Release date") : "",
+    scale: input.scale === undefined ? undefined : checkScales(input.scale) };
 }
 
 function checkChannels(list) {
