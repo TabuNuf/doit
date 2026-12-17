@@ -1,15 +1,25 @@
 // Composition root of the Mac app: the only file that touches Electron.
-import { app, BrowserWindow, Menu, shell } from 'electron';
+import { app, BrowserWindow, Menu, screen, shell } from 'electron';
 import { execFile } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { boardWindowOptions } from './window.js';
 import { ServerProcess } from './serverProcess.js';
 import { isBoardUrl, isExternalUrl } from './links.js';
 import { menuTemplate } from './menu.js';
+import { WindowState } from './windowState.js';
 
 const port = process.env.DOIT_PORT || 4317;
 const launcherDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'launcher');
+// The folder start-server.sh uses: server.log and window.json live there.
+const dataDir = process.env.DOIT_HOME || join(homedir(), 'Library', 'Application Support', 'Doit');
+const windowState = new WindowState({
+  read: () => readFileSync(join(dataDir, 'window.json'), 'utf8'),
+  write: (text) => { mkdirSync(dataDir, { recursive: true }); writeFileSync(join(dataDir, 'window.json'), text); },
+  defaults: { width: boardWindowOptions().width, height: boardWindowOptions().height },
+});
 
 // Real ports for ServerProcess: the launcher scripts, lsof, signals.
 function run(script) {
@@ -43,7 +53,14 @@ function openOutside(url) {
 }
 
 function showBoard() {
-  win = new BrowserWindow(boardWindowOptions());
+  const saved = windowState.load(screen.getAllDisplays());
+  const { maximized, ...bounds } = saved;
+  win = new BrowserWindow({ ...boardWindowOptions(), ...bounds });
+  if (maximized) win.maximize();
+  // The normal bounds, so a maximized window comes back to its old size.
+  const current = () => ({ ...win.getNormalBounds(), maximized: win.isMaximized() });
+  win.on('resize', () => windowState.saveSoon(current));
+  win.on('move', () => windowState.saveSoon(current));
   win.loadURL(`http://localhost:${port}/`);
   win.webContents.on('will-navigate', (e, url) => {
     if (isBoardUrl(url, port)) return;
@@ -56,6 +73,7 @@ function showBoard() {
   });
   // Closing hides the window; the Dock icon or Cmd-Q decide what happens next.
   win.on('close', (e) => {
+    windowState.saveNow(current());
     if (quitting) return;
     e.preventDefault();
     win.hide();
