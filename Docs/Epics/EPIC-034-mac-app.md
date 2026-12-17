@@ -34,7 +34,7 @@ Design: Design.md, section Running it
 - [x] T-034.3 The app starts, adopts and stops the server (done when: npm test passes with tests for a current server used and kept at quit, a stale one replaced, none started and stopped at quit, and a restarted one adopted.)
 - [x] T-034.4 Outside links open in the browser, and the Mac menus (done when: npm test passes with tests that a localhost:4317 URL stays in the window, other http, https and mailto URLs go out, and the menu template has the Edit roles.)
 - [x] T-034.5 Window size and place kept between launches (done when: npm test passes with tests for saved bounds read back, a missing or broken window.json giving the default, and bounds off every screen moved back onto the main one.)
-- [ ] T-034.6 A dialog shows the log when the server fails (done when: npm test passes with tests for the failure text in the three cases: no answer in 20 s, stopped, and Node missing.)
+- [x] T-034.6 A dialog shows the log when the server fails (done when: npm test passes with tests for the failure text in the three cases: no answer in 20 s, stopped, and Node missing.)
 - [ ] T-034.7 build.sh builds Doit.app from Electron and the applet goes (done when: launcher/build.sh prints Built, codesign --verify --deep launcher/Doit.app passes, its CFBundleName reads Doit, and npm test passes.)
 - [ ] T-034.8 Check in play (done when: Every check is confirmed, or its failure is a task in this epic.)
 

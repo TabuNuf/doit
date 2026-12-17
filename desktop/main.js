@@ -1,5 +1,5 @@
 // Composition root of the Mac app: the only file that touches Electron.
-import { app, BrowserWindow, Menu, screen, shell } from 'electron';
+import { app, BrowserWindow, dialog, Menu, screen, shell } from 'electron';
 import { execFile } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -10,6 +10,7 @@ import { ServerProcess } from './serverProcess.js';
 import { isBoardUrl, isExternalUrl } from './links.js';
 import { menuTemplate } from './menu.js';
 import { WindowState } from './windowState.js';
+import { failureKind, failureText } from './failure.js';
 
 const port = process.env.DOIT_PORT || 4317;
 const launcherDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'launcher');
@@ -44,6 +45,21 @@ const server = new ServerProcess({
   kill: (pid, sig) => { try { process.kill(pid, sig); } catch { /* already gone */ } },
   sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
 });
+
+// Shows the server's log and quits: a failed server is never a blank window.
+async function showFailure(kind) {
+  const logPath = join(dataDir, 'server.log');
+  let log = '';
+  try { log = readFileSync(logPath, 'utf8'); } catch { /* no log yet */ }
+  await dialog.showMessageBox({
+    type: 'error',
+    title: 'Doit',
+    message: failureText(kind, log, logPath),
+    buttons: ['OK'],
+    defaultId: 0,
+  });
+  app.quit();
+}
 
 let quitting = false;
 let win = null;
@@ -84,13 +100,20 @@ app.whenReady().then(async () => {
   Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate(app.name)));
   const started = await server.start();
   if (!started.ok) {
-    console.error(`Doit server did not start: ${started.kind}`);
-    app.quit();
+    await showFailure(failureKind(started.kind));
     return;
   }
   showBoard();
-  setInterval(async () => {
-    if ((await server.tick()) === 'stopped') app.quit();
+  let ticking = false;
+  const timer = setInterval(async () => {
+    if (ticking) return;
+    ticking = true;
+    const state = await server.tick();
+    if (state === 'stopped') {
+      clearInterval(timer);
+      await showFailure('stopped');
+    }
+    ticking = false;
   }, 5000);
 });
 
