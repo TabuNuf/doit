@@ -49,6 +49,14 @@ export class GamesCli {
     for (const e of list) this.print(line(e) + (e.shared !== undefined ? `  shared ${e.shared}` : ""));
   }
 
+  /** `doit game-types`: the fixed list, one type per line with its neighbours. */
+  gameTypes(pos, flags) {
+    const list = this.catalog.types();
+    if (flags.json) return this.print(JSON.stringify(list, null, 1));
+    if (!list.length) return this.print("No game types: GameTypes.md is missing from the marketing project's docs.");
+    for (const t of list) this.print(`${t.type}: ${t.neighbours.join(", ")}`);
+  }
+
   game(pos, flags) {
     const [sub, ...rest] = pos;
     if (sub === "show") return this.#show(titled(rest, USAGE.show).title, flags);

@@ -21,6 +21,7 @@ import { SqliteContacts } from "./store/sqliteContacts.js";
 import { SqliteGames } from "./store/sqliteGames.js";
 import { SqliteDrafts } from "./store/sqliteDrafts.js";
 import { TemplateShelf } from "./store/templateShelf.js";
+import { GameTypeShelf } from "./store/gameTypeShelf.js";
 import { MailAccount } from "./store/mailAccount.js";
 import { SmtpSender } from "./store/smtpSender.js";
 import { ImapMailbox } from "./store/imapMailbox.js";
@@ -68,8 +69,8 @@ export function makeMailroom({ home = dataDir(), now, db, book, ports = {} }) {
 }
 
 /** The games catalog over the same `db` and `book` as the contacts: entries from `marketing.db`, coverage and profiles from the book. */
-export function makeGames({ db, book }) {
-  return new GameCatalog(new SqliteGames(db), book);
+export function makeGames({ db, book, home = dataDir() }) {
+  return new GameCatalog(new SqliteGames(db), book, new GameTypeShelf(new SettingsFile(home)));
 }
 
 /** The contact book, the festival book, the mailroom and the games catalog, sharing one `marketing.db`. */
@@ -77,7 +78,7 @@ export function makeMarketing(options = {}) {
   const home = options.home ?? dataDir();
   const db = new MarketingDb(home);
   const book = makeContacts({ ...options, home, db });
-  return { book, festivals: makeFestivals({ ...options, home, db }), mailroom: makeMailroom({ ...options, home, db, book }), games: makeGames({ db, book }) };
+  return { book, festivals: makeFestivals({ ...options, home, db }), mailroom: makeMailroom({ ...options, home, db, book }), games: makeGames({ db, book, home }) };
 }
 
 /** Outreach over the board, the book and the festivals, listening for the board's done facts. */

@@ -184,6 +184,7 @@ const COMMANDS = {
   outreach(pos, flags) { return this.delegateCampaign("outreachPlan", pos, flags); },
   games(pos, flags) { this.gameCommands.games(pos, flags); },
   game(pos, flags) { this.gameCommands.game(pos, flags); },
+  "game-types"(pos, flags) { this.gameCommands.gameTypes(pos, flags); },
   festivals(pos, flags) { this.delegateFestival("festivals", pos, flags); },
   festival(pos, flags) { this.delegateFestival("festival", pos, flags); },
   templates(pos, flags) { return this.delegateMail("templates", pos, flags); },

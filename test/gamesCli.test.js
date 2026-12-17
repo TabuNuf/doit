@@ -105,3 +105,12 @@ test("every command of Marketing-Claude.md, Research a batch of covered games, r
   assert.ok(ran >= 8, `ran ${ran}`);
   assert.equal(run("games", "--no-facts").out, "Celeste  roguelike  scale indie  rating -  reviews -  sales -  covered 1  -\n");
 });
+
+test("game-types prints the list, and says so when the file is missing", t => {
+  const s = setup(); t.after(s.cleanup);
+  const docs = addProfiles(s);
+  const run = cliFor(s);
+  assert.match(run("game-types").out, /No game types/);
+  fs.writeFileSync(path.join(docs, "GameTypes.md"), "# Types\n\n- Puzzle: decorating game\n- decorating game: puzzle, cozy\n");
+  assert.equal(run("game-types").out, "puzzle: decorating game\ndecorating game: puzzle, cozy\n");
+});

@@ -3,16 +3,21 @@
 // The GameSource it is given (the store's port):
 //   all() -> entries (each with comps [{game, reason}]), get(key) -> entry | null, insert(entry), update(key, entry),
 //   setComp(key, game, reason), removeComp(key, game).
+// The `types` port: list() -> [{type, neighbours}].
 // The ContactBook gives the contacts' covered games (`list({all: true})`, rows title, kind, date, source) and the profiles.
 
 import { ContactError, line } from "./contacts.js";
 import { makeEntry, checkEntry, entryKey, entryFilter, estimates, compare } from "./gameEntries.js";
 
 export class GameCatalog {
-  constructor(source, book) {
+  constructor(source, book, types = { list: () => [] }) {
     this.source = source;
     this.book = book;
+    this.typeShelf = types;
   }
+
+  /** The fixed list of game types: [{type, neighbours}]. */
+  types() { return this.typeShelf.list(); }
 
   /** Entries matching the filter (see `entryFilter`, plus covered: at least n contacts, comp: marked for a game profile, similar: shares a tag with a profile or is marked for it,
    *  each then with `shared`). Most covered first, then title; `similar` puts the most shared first. */
