@@ -23,7 +23,7 @@ Design: Architecture.md
 - [x] T-022.15 The game entry lists live once in web/ (done when: One web module exports the store, tracker, stage and scale lists and the Games files import them; npm test passes)
 - [x] T-022.16 One key=value reader in cli/parse.js (done when: One function in cli/parse.js reads key=value words with the keys that may repeat; contact set and game set use it; npm test passes)
 - [x] T-022.17 One count reader and one line() in the domain (done when: Reading 12k and 1.2M, and line(), are each written once in src/domain; npm test passes)
-- [ ] T-022.18 A covered game carries its entry key from the server (done when: A contact's covered games come with key, contactCovered.js uses it, entryKey is gone from web/; npm test passes)
+- [x] T-022.18 A covered game carries its entry key from the server (done when: A contact's covered games come with key, contactCovered.js uses it, entryKey is gone from web/; npm test passes)
 - [ ] T-022.19 A list registers its columns with the picker in one place (done when: columnEvents.js imports no list, each list hands its columns to the picker once, headerRow serves the task table, COLUMNS and GM_COLUMNS are gone, and npm test passes with a test of columnEvents.js)
 - [ ] T-022.20 style.css under 300 lines, and the size guard counts CSS (done when: The guard in test/web.test.js counts the page's CSS files too, style.css is split under the line, and npm test passes)
 - [ ] T-022.21 Column picker storage: own keys, a tick that holds, one read per redraw (done when: The picker's keys cannot meet the pane widths' keys, a tick holds for the visit with storage off, a redraw reads the choice once per list, and npm test passes)

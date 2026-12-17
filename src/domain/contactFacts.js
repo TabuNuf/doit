@@ -2,6 +2,7 @@
 
 import { nowRelevant, isDue, relevance, whyText, lastContact, lastActive, ContactError } from "./contacts.js";
 import { isPlatformEvent } from "./events.js";
+import { entryKey } from "./gameEntries.js";
 
 /** A date as YYYY-MM-DD in local time. */
 export const day = d => {
@@ -22,8 +23,8 @@ export function contactId(id) {
   return n;
 }
 
-/** The contact with the facts the book adds: due, last, active, relevant, why (the paths, see `relevance`) and nowRelevant (parked yet relevant), and for an event `platform` (a store event); a festival is never relevant. */
+/** The contact with the facts the book adds: due, last, active, relevant, why (the paths, see `relevance`) nowRelevant (parked yet relevant), the `key` of each covered game's Games entry (read-only, never stored), and for an event `platform` (a store event); a festival is never relevant. */
 export function contactFacts(c, today, profiles) {
   const paths = c.event ? [] : relevance(c, profiles);
-  return { ...c, ...(c.event ? { platform: isPlatformEvent(c.event) } : {}), due: isDue(c, today), last: lastContact(c.touches), active: lastActive(c.touches), relevant: paths.length > 0, why: whyText(paths), nowRelevant: nowRelevant(c, profiles) };
+  return { ...c, ...(c.games ? { games: c.games.map(g => ({ ...g, key: entryKey(g.title) })) } : {}), ...(c.event ? { platform: isPlatformEvent(c.event) } : {}), due: isDue(c, today), last: lastContact(c.touches), active: lastActive(c.touches), relevant: paths.length > 0, why: whyText(paths), nowRelevant: nowRelevant(c, profiles) };
 }

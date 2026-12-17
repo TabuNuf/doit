@@ -60,7 +60,7 @@ test("the Parked section is folded until opened, shows a count and review dates,
 
 import { coveredBlock, gameRemove } from "../web/contactCovered.js";
 test("the pane lists covered games with a source link and removes one by title", () => {
-  const c = { id: 4, why: "3 covered games in our league", games: [{ title: "Tiny Quest", scales: ["solo"], kind: "reviewed", date: "2026-11-01", source: "https://youtu.be/x", genres: ["rpg"] }] };
+  const c = { id: 4, why: "3 covered games in our league", games: [{ title: "Tiny Quest", key: "tiny quest", scales: ["solo"], kind: "reviewed", date: "2026-11-01", source: "https://youtu.be/x", genres: ["rpg"] }] };
   const html = coveredBlock(c);
   assert.match(html, /Tiny Quest/);
   assert.match(html, /<button class="link" data-gm-open="tiny quest"[^>]*><strong>Tiny Quest<\/strong><\/button>/);

@@ -5,6 +5,7 @@ import { makeServer, makeContacts } from "../src/root.js";
 import { setup } from "./helpers.js";
 import { detailPane, editRequest } from "../web/contactDetail.js";
 import { channelAdd, channelRemove } from "../web/contactChannels.js";
+import { coveredBlock } from "../web/contactCovered.js";
 
 test("a channel is added, edited and removed in the pane, an About text saved, and each change is in marketing.db", async t => {
   const s = setup(); t.after(s.cleanup);
@@ -101,4 +102,9 @@ test("arrow up and down move the selection through the list and the pane follows
   await new Promise(r => setTimeout(r, 30));
   assert.ok(calls.includes("/api/contacts/6") && calls.includes("/api/contacts/6/history"), "the pane loads the new contact");
   assert.equal(S.mk.detail.name, "Bit");
+});
+
+test("the covered block links a game by the key the server sent", () => {
+  const html = coveredBlock({ id: 1, why: "", games: [{ title: "Moon  Cafe", key: "moon cafe", scales: ["solo"], kind: "played", date: "2026-11-01", source: "", genres: [] }] });
+  assert.match(html, /data-gm-open="moon cafe"/);
 });

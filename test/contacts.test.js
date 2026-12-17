@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { ContactBook } from "../src/domain/contactBook.js";
 
+import { makeContacts } from "../src/root.js";
+import { setup } from "./helpers.js";
 import { MemoryContacts } from "./memoryContacts.js";
 
 const shelf = { list: () => [{ game: "bunny-bunker" }, { game: "good-box" }], has: g => ["bunny-bunker", "good-box"].includes(g) };
@@ -171,4 +173,13 @@ test("nowRelevant: parked, not an event, and a fit", async () => {
   assert.equal(nowRelevant({ status: "active", fit }), false);
   assert.equal(nowRelevant({ status: "parked", fit, event: { year: 2026 } }), false);
   assert.equal(nowRelevant({ status: "parked", fit: [] }), false);
+});
+
+test("a covered game comes with the key of its Games entry", t => {
+  const s = setup(); t.after(s.cleanup);
+  const b = makeContacts({ home: s.home, now: () => s.clock.t });
+  b.add({ name: "Ada", types: ["influencer"] });
+  b.addGame(1, { title: "Moon  Cafe", scales: ["solo"], kind: "played", date: "2026-11-01", source: "https://youtu.be/x" });
+  assert.equal(b.get(1).games[0].key, "moon cafe");
+  b.source.close();
 });
