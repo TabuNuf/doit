@@ -102,3 +102,23 @@ test('a server that ignores SIGTERM gets SIGKILL; an unowned one is never touche
   await t.stop();
   assert.deepEqual(u.kills, []);
 });
+
+test('a used server that stops is reported, and one replaced within 10 s is adopted and kept at quit', async () => {
+  const w = world({ check: [0], listener: [4000] });
+  w.live.add(4000);
+  const s = new ServerProcess(w.ports);
+  assert.deepEqual(await s.start(), { ok: true, owned: false });
+  assert.equal(s.pid, 4000);
+  assert.equal(await s.tick(), 'ok');
+  w.live.delete(4000);
+  assert.equal(await s.tick(), 'stopped');
+  const x = world({ check: [0], listener: [4000, null, 6000] });
+  x.live.add(4000);
+  const t = new ServerProcess(x.ports);
+  await t.start();
+  x.live.delete(4000);
+  x.live.add(6000);
+  assert.equal(await t.tick(), 'adopted');
+  await t.stop();
+  assert.deepEqual(x.kills, []);
+});
