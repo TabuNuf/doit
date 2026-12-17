@@ -13,7 +13,7 @@ const fold = (scope, id, open, head, body) => {
   return `<div class="ep-fold${on ? " open" : ""}"><button class="ep-foldrow" data-epic-open="${esc(`${scope}:${id}`)}" aria-expanded="${on}">${head}</button>${on ? `<div class="ep-foldbody">${body}</div>` : ""}</div>`;
 };
 
-const stateChip = s => (s ? `<span class="chip ${s === "Decided" ? "decided" : "proposed"}">${s}</span>` : "");
+const stateChip = s => (s ? `<span class="dchip ${s === "Decided" ? "decided" : "proposed"}">${s}</span>` : "");
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 /** Findings under "What changes": a count line, then one folded row each. */

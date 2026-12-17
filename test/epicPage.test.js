@@ -14,11 +14,11 @@ test("the header shows status, progress and both counts", () => {
   const tasks = [t(1, { state: "done" }), t(2), t(3, { owner: "human", state: "todo" }), t(4, { blocks: "T-135.3" })];
   S.data = { pages: { g: { after: { "T-135.3": "T-135.4" } } } }; // the board view's blockers (projectRules.js)
   const h = epicPage(epic("new-shape.md"), tasks);
-  assert.match(h, /chip status">Planned</);
+  assert.match(h, /dchip status">Planned</);
   assert.match(h, /1 of 4 tasks done/);
   assert.match(h, /width:25%;background:var\(--select\)/);
-  assert.match(h, /chip claude">[^<]*2 for Claude/);
-  assert.match(h, /chip you">[^<]*1 for you after \.4/);
+  assert.match(h, /dchip claude">[^<]*2 for Claude/);
+  assert.match(h, /dchip you">[^<]*1 for you after \.4/);
 });
 
 test("In short, Why it exists and one grid row per fact", () => {

@@ -78,7 +78,7 @@ function epicRows(p, data) {
   const rows = buildOrder(p.id, data).map(e => {
     const pct = e.total ? Math.round(e.done / e.total * 100) : 0;
     const prog = e.total ? `${progressBar(pct)}<span class="mono muted">${e.done}/${e.total}</span>` : `<span class="muted">no tasks</span>`;
-    return `<button class="pp-row" data-open-epic="${esc(`${p.id}/${e.id}`)}"><span class="mono muted">${esc(e.id)}</span><b>${esc(e.name)}</b><span class="chip status">${esc(e.status)}</span>${prog}</button>`;
+    return `<button class="pp-row" data-open-epic="${esc(`${p.id}/${e.id}`)}"><span class="mono muted">${esc(e.id)}</span><b>${esc(e.name)}</b><span class="dchip status">${esc(e.status)}</span>${prog}</button>`;
   }).join("");
   return `<div class="ep-sec"><h2>Epics</h2>${rows || `<div class="muted">No open epics.</div>`}</div>`;
 }

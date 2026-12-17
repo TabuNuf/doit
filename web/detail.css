@@ -9,10 +9,10 @@
 }
 
 /* Chips and the epic page header */
-.chip { display: inline-block; padding: 1px 8px; border: 1px solid transparent; font-size: .85em }
-.chip.you { background: var(--you); color: var(--on-you) }
-.chip.claude { background: var(--claude); color: var(--on-claude) }
-.chip.status { background: var(--select); color: var(--on-select) }
+.dchip { display: inline-block; padding: 1px 8px; border: 1px solid transparent; font-size: .85em }
+.dchip.you { background: var(--you); color: var(--on-you) }
+.dchip.claude { background: var(--claude); color: var(--on-claude) }
+.dchip.status { background: var(--select); color: var(--on-select) }
 .ep-head { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 8px 0 }
 .ep-prog { display: inline-flex; align-items: center; gap: 8px }
 .ep-prog .bar { width: 140px }
@@ -30,9 +30,9 @@
 .ep-foldrow { display: flex; align-items: baseline; gap: 8px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px dashed var(--line); padding: 7px 4px; color: inherit; font: inherit; cursor: pointer }
 .ep-foldrow.static { cursor: default }
 .ep-n { opacity: .6; min-width: 2em } .ep-tag { opacity: .7; font-size: .85em } .ep-note { opacity: .6; margin-left: auto }
-.ep-foldrow .chip { margin-left: auto }
-.chip.decided { background: var(--select); color: var(--on-select) }
-.chip.proposed { background: transparent; border: 1px dashed currentColor }
+.ep-foldrow .dchip { margin-left: auto }
+.dchip.decided { background: var(--select); color: var(--on-select) }
+.dchip.proposed { background: transparent; border: 1px dashed currentColor }
 .ep-foldbody { padding: 6px 4px 10px 2.5em }
 .ep-detail { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0 }
 .ep-detail dt { opacity: .7 } .ep-detail dd { margin: 0 }
@@ -62,7 +62,7 @@
 .pcard.you { background: var(--you); color: var(--on-you) }
 button.pcard { cursor: pointer }
 .pp-row { display: flex; align-items: baseline; gap: 8px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px dashed var(--line); padding: 7px 4px; color: inherit; font: inherit; cursor: pointer }
-.pp-row .chip { margin-left: auto }
+.pp-row .dchip { margin-left: auto }
 .pp-row .bar { width: 80px; flex: none } .pp-row .bar + span { min-width: 3em }
 .pp-row.sub { padding-left: 24px }
 .pp-docs { display: flex; gap: 8px; flex-wrap: wrap }

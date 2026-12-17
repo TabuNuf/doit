@@ -40,7 +40,7 @@ function header(e, d, tasks) {
   const you = open.filter(t => t.owner === "human"), ai = open.filter(t => t.owner !== "human");
   const after = you.map(afterOf).find(Boolean) || "";
   const status = d.status || e.status;
-  return `<div class="ep-head"><span class="chip status">${esc(status)}</span>
+  return `<div class="ep-head"><span class="dchip status">${esc(status)}</span>
     <span class="ep-prog">${progressBar(pct)}<span>${done} of ${tasks.length} tasks done</span></span>
     ${ai.length ? `<span class="ep-count">${whoChip("ai", `${ai.length} for Claude`)}</span>` : ""}
     ${you.length ? `<span class="ep-count">${whoChip("human", `${you.length} for you${after}`)}</span>` : ""}</div>
