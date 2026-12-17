@@ -40,8 +40,8 @@ How an epic, a task and the design doc are written so the board's Detail column 
 
 ### Check in play
 
-- What Tabu checks by hand in the running app is one task, never a section of the epic file: owner human, titled "Check in play", the last task of the epic. Its description lists each check with the task ids it covers. An epic with nothing to check has no such task. A "done when" that must be seen in the running app becomes a check in this task.
-  Why: a list in the epic file shows on none of the board's task lists.
+- What Tabu checks by hand in the running app is one task, never a section of the epic's text: owner human, titled "Check in play", the last task of the epic. Its description lists each check with the task ids it covers. An epic with nothing to check has no such task. A "done when" that must be seen in the running app becomes a check in this task.
+  Why: a list in the epic's text shows on none of the board's task lists.
 - The task follows the designer task shape (below): the story, then each check as a numbered step ending with its task ids in brackets. Its "done when" reads: every check is confirmed, or its failure is a task in this epic. The half-minute limit does not hold for it: its length is its number of checks.
   Why: Tabu works through the checks one by one, and the ids on a check say which task a failure goes back to.
 - The planner writes the checks when the epic is planned. A check that comes up during the build is added as a comment on the task (`doit comment`), never by editing its description.
@@ -105,6 +105,13 @@ How an epic, a task and the design doc are written so the board's Detail column 
 
 - Both kinds of task use the same page on the board, the same fields in the same order. Only the description differs. On a task Tabu owns the page shows agent, model and effort greyed and keeps the stored values; the CLI's plain `show` leaves them out, and `--json` carries them.
   Why: a task changes owner, and a page that changed shape with it would move every control.
+
+### Epics live in board.db
+
+- An epic is planned, changed and closed only through the CLI: `doit epic add`, then `doit epic write <project> <EPIC-nnn>` with the whole text on standard input (or `--section <name>` for one section), `doit epic append` for a line under Notes or a finding, `doit epic status ... Active` when it starts, `doit epic close` at the end. The text follows the template below without the `Status:` line, which the board keeps apart.
+  Why: since EPIC-035 there is no epic file to edit; an edit through the CLI is one transaction and shows on the board at once.
+- Before an epic's text is written in full, read it back with `doit epic show` and change it with `--section` where a section is enough.
+  Why: `epic write` without `--section` replaces the whole text, and a planner writing from memory drops what the board added.
 
 ### The design doc
 
@@ -180,6 +187,7 @@ Filled when the epic closes: what moved into this file (the section and the rule
 
 ## Changelog
 
+- 2026-12-17, EPIC-035: Board pages: Epics live in board.db (planned, changed and closed through the CLI).
 - 2026-12-17, EPIC-033: Code: a research agent leaves its task open for the coordinator.
 - 2026-12-17, EPIC-022: Code: a builder beside the coordinator in one checkout.
 - 2026-12-17, EPIC-034: A task for Claude: the architecture task and the build specs name the same files and functions.

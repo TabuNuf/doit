@@ -16,7 +16,7 @@ One local board where Tabu and Claude share every project's epics, tasks and bug
 ## Projects
 
 - A project is a folder with a docs folder inside, `Docs/` by the standard; a project that has not renamed its own yet (`BB-Docs/`) is registered with that name. The project list lives in the app's settings, not in any project.
-- **+ New project**, the last row of the Projects menu, asks for a name, a folder and the docs folder name. It creates `<docs>/Epics/` with `Tasks/`, `Parked/` and `Completed/` where missing, and a rolling bug epic `EPIC-001: Bugs (rolling)` when the project has no epics yet. It never overwrites an existing file.
+- **+ New project**, the last row of the Projects menu, asks for a name, a folder and the docs folder name. A folder that still holds epic files is imported into `board.db` (section Storage); any other gets a rolling bug epic `EPIC-001: Bugs (rolling)`. Nothing is written into the folder.
 - The top bar shows **All projects**, then the starred projects, then a **Projects ▾** menu listing every project. In the menu a click on a name selects the project; a click on its star pins it to the top bar or takes it off. The star is kept in the settings file. A selected project without a star shows its name on the menu button. In All projects each row shows a project pill.
 - **Kind.** A project is a `game`, an `application` or a `podcast`, or has no kind. It is set on the project: the project's settings (the gear), or `doit project set <id> kind=game` (`kind=` clears it). It is kept in the settings file beside the star, since the project list lives there. Marketing reads it: every game, application and podcast is offered in the Marketing picker, and the kind is the profile's kind.
 - **Project settings.** In the left pane, a **gear icon** right of the project's name opens that project's settings in the middle and right columns, in place: the top-bar view does not change (Board stays selected) and there is no Settings button in the top bar. A second click on the gear, or selecting a task or epic, brings the task layout back. The settings hold the project's kind, a **Marketed** switch and, for a marketed project with a kind, its marketing profile (genres, platforms, stage, release date, what it needs now; Marketing, step 1). The kind is written to the settings file as soon as it is picked; **Save** writes the profile to `<docs>/Marketing/Profile.md`, creating the file from the template when it is missing. The Projects menu has no kind select.
@@ -32,8 +32,8 @@ One local board where Tabu and Claude share every project's epics, tasks and bug
 
 ## Epics
 
-- Epic files follow `Docs/Standard/Core/01-Tasks.md`: `<docs>/Epics/EPIC-<nnn>-<short-name>.md`, status `Parked | Planned | Active | Done`, a `## Tasks` checklist.
-- The left pane lists the project's open epics (`Epics/`, status Planned or Active) with done/total counts and a progress bar.
+- An epic lives in `board.db` (section Storage): status `Parked | Planned | Active | Done`, its place (open, parked or completed) and its text, written as `Docs/Standard/Core/04-Epics.md` and `Docs/ProjectStandards.md`, Board pages, say. Its tasks are rows, never a checklist in the text.
+- The left pane lists the project's open epics (status Planned or Active) with done/total counts and a progress bar.
 - **Clicking an epic** filters the task list to its tasks and shows the epic page in the Detail pane. It works for any epic in the list, parked ones too. Nothing on the page is edited in place; the epic's text is edited through Open file. Selecting a task shows the task in the Detail pane, and clicking the epic again brings its page back. Clicking the epic while its page shows, or **Show all**, clears the filter.
 - **The epic page**, top to bottom:
   - The pane header: `EPIC · <id> · <STATUS>`, with **Open file**, **Close epic** on an open epic and **Add contacts** on a campaign. Open file shows the epic's file as a document (section Docs), where it can be edited.
@@ -46,7 +46,7 @@ One local board where Tabu and Claude share every project's epics, tasks and bug
   - **Test plan**: each batch line of the template's form (`Batch A: T-<nnn>.1 to .4 (<modules>)`) as a row of batch, task range and modules, with the Performance and Close lines under it.
   - **Notes**, **Close audit** and **For the standard**: one folded row each, with a note when empty ("none yet", "filled at close"). The Notes row shows what the section holds. Notes kept in a sibling file (`EPIC-<nnn>-<name>.notes.md`, one project's practice and not the standard's) are not shown, and such a file is never listed as an epic.
   - The page has no Check in play section. The checks are a task, the one the Test plan's `Check in play: T-<nnn>.<n>` line names.
-- **Epics written the old way** render without breaking; the fallback is plain markdown. No text of an epic file is hidden: what the page cannot place is shown as markdown, in file order. Per part:
+- **Epics written the old way** render without breaking; the fallback is plain markdown. No text of an epic is hidden: what the page cannot place is shown as markdown, in file order. Per part:
   - No `In short:` line: the `Goal:` line is the In short text. Neither: the block is left out.
   - A placeholder value (`<...>`) reads as not written.
   - A Status line with words after the first: the chip shows the word, and the rest shows as a line under the header.
@@ -55,28 +55,28 @@ One local board where Tabu and Claude share every project's epics, tasks and bug
   - A `## Check in play` section, and any section the page does not know (`Specification`, `Touches`, `Classes`): shown as markdown where it stands.
   - A Test plan line that is not a batch line: shown as markdown.
   - The markdown renderer reads one level of nested list, so a finding's labelled lines read right on the epic page and in a document alike. Before, each nested line got its own number.
-- **Close epic** in the epic page's header (open epics only) asks for confirmation, then does what `epic close` does: archives the epic's completed tasks, sets it Done, writes `Closed: <date>` under its status line and moves it to `Epics/Completed/`. Its open tasks are not archived: they stay as they are and are hidden (below).
-- **Open tasks of an epic that is not open are hidden.** An epic is open while its file is in `Epics/` with status Planned or Active. While it is parked, completed or archived, its To-do, In progress and Backlog tasks are left out of the Open tab, the project page's waiting list, the Claude view and its due badge, the morning report, the weekly outreach list and `doit list`. Parked means the work is not wanted now, so its tasks are offered nowhere.
-  - Nothing is written: the task files and their states stay as they are. When the epic is back among the open epics, the tasks show again, each in the state it had.
+- **Close epic** in the epic page's header (open epics only) asks for confirmation, then does what `epic close` does: archives the epic's completed tasks, sets it Done with today's close date and moves it among the completed epics. Its open tasks are not archived: they stay as they are and are hidden (below).
+- **Open tasks of an epic that is not open are hidden.** An epic is open while its place is open and its status is Planned or Active. While it is parked, completed or archived, its To-do, In progress and Backlog tasks are left out of the Open tab, the project page's waiting list, the Claude view and its due badge, the morning report, the weekly outreach list and `doit list`. Parked means the work is not wanted now, so its tasks are offered nowhere.
+  - Nothing is written: the tasks and their states stay as they are. When the epic is back among the open epics, the tasks show again, each in the state it had.
   - They are found by asking for the epic. Clicking it in the left pane lists them, under a line that says why they show only there and how to bring them back. `doit list --epic EPIC-<nnn>` lists them and `doit show` returns one, with a line saying it is hidden.
   - Completed and Archived tasks are not affected, and the sweep still archives a hidden task whose deadline passes.
   - A hidden task blocks nothing: a designer's task that a hidden task of a parked, completed or archived epic blocks still shows on Waiting on you. Parked work is not wanted now, so it must not hold the designer back (Tabu, 2026-12-17).
   - A document's Linked tasks leave hidden tasks out, like every other list; they show again when their epic is open (Tabu, 2026-12-17).
 - **Closing waits for the Check in play task.** `doit epic close`, the Close epic button and a drag onto Completed or Archived are refused while that task is open, with a message that names the task. The close hides every open task of the epic, so an unchecked epic would drop off the designer's waiting list at the close. The task is the one the Test plan's `Check in play: T-<nnn>.<n>` line names; an epic without that line closes as before. Once the task is done or archived it no longer holds the close.
-- Below the open epics, per project, the left pane has three sections, each folded until its header is clicked, with a count. **Parked**: epics in `Epics/Parked/`. **Completed**: epics in `Epics/Completed/` closed within the keep setting (14 days, the same as completed tasks), newest first. **Archived**: older ones, those with no `Closed:` line, and those with an `Archived:` line. All open the epic's page like any epic; only open epics have Close.
+- Below the open epics, per project, the left pane has three sections, each folded until its header is clicked, with a count. **Parked**: parked epics. **Completed**: completed epics closed within the keep setting (14 days, the same as completed tasks), newest first. **Archived**: older ones, those with no close date, and those with an archive date. All open the epic's page like any epic; only open epics have Close.
 - **Moving an epic by dragging.** An epic button drags onto a section header or onto the open epics:
-  - onto **Parked**: status Parked, file moved to `Epics/Parked/`. Planned epics only; an Active epic is refused with a message, since it has a worktree and branch.
+  - onto **Parked**: status Parked, place parked. Planned epics only; an Active epic is refused with a message.
   - onto **Completed**: the same as Close epic, with its confirmation.
   - onto **Archived**: Close epic, plus an `Archived: <date>` line under `Closed:`, so it shows in Archived at once.
-  - onto the **open epics**, from Parked: status Planned, file moved to `Epics/`. From Completed or Archived it is reopened: status Planned, the `Closed:` and `Archived:` lines removed, file moved to `Epics/`, and the tasks that closing archived (reason `Epic <id> closed`) come back, the ticked ones as Completed and the rest as To-do. Open tasks the close left alone were never archived and show again in the state they had.
+  - onto the **open epics**, from Parked: status Planned, place open. From Completed or Archived it is reopened: status Planned, the close and archive dates removed, place open, and the tasks that closing archived (reason `Epic <id> closed`) come back, the ticked ones as Completed and the rest as To-do. Open tasks the close left alone were never archived and show again in the state they had.
   - A drop where the epic already is does nothing. A folded section header opens when an epic is held over it for a moment, so passing over one on the way to another does not move the target.
 - The CLI's `epics` lists open epics only; Claude never reads closed or archived ones unless asked.
-- **An epic with a worktree** on its branch `epic/<nnn>-<short-name>` has its epic file and task files read and written in that worktree, by the page and the CLI alike, so a tick made during the epic lands on its branch and the main checkout stays clean. When the worktree is removed, they are read from the project folder again.
+- **An epic in a worktree** reads and writes the same `board.db` as any other: a task closed there shows done before its branch merges, and stays done if the branch is thrown away. The board does not read worktrees.
 - **+ New epic** and `doit epic add` create the next number, status `Planned`, with the header the standard asks for: `In short:` and `Why it exists:` placeholder lines, a blank line, then `Status:` and `Design:`. The sections are Findings, Tasks, Test plan, Notes, Close audit and For the standard. A campaign epic keeps its `Game:`, `Event:` and brief lines under `Status:`, and gets no `In short:` line while it has a `Goal:` line.
 
 ## Tasks
 
-- A task is a line in its epic's checklist, `- [ ] T-<nnn>.<n> <title> (done when: <check>)`, plus an optional task file `<docs>/Epics/Tasks/T-<nnn>.<n>.md` holding its fields, description and comments. A task without a file uses defaults:
+- A task is a row in `board.db`: id `T-<nnn>.<n>`, its epic and its place in the epic's list, title, done-when, its fields, description and comments. A task added with only a title uses defaults:
   - state: unticked in an `Active` epic is To-do; unticked in a `Planned` or `Parked` epic is Backlog; ticked is Archived (it was finished before Doit existed);
   - owner: AI; type: Bug when the epic's name contains "bug", else Task;
   - rank: the epic number times 1000 plus the task number.
@@ -87,8 +87,8 @@ One local board where Tabu and Claude share every project's epics, tasks and bug
 - **Completed tab:** completed tasks, newest first, each with Reopen. A completed task moves to Archived after **14 days** (setting, 1 to 90).
 - **Archive tab:** archived tasks, each with Restore. Claude never reads the archive.
 - A task whose deadline passes before it is completed is archived at once.
-- Ticking: Completed and Archived-after-completion tasks are ticked `[x]` in the epic file; the others are unticked.
-- Archiving moves the task file to `<docs>/Archive/Tasks/`; restoring moves it back.
+- Ticking: a Completed task is ticked and an open one is not; an archived task keeps the tick it had when it was archived.
+- Archiving sets the task's state; restoring sets it back.
 - Row, left to right: drag handle, rank (Active only), a red dot for a bug or a blue dot for a task, number, title, then on the right: state pill, due date, project pill (All projects), 🧑 or 🤖.
 - Search filters by number or text. **All / 🧑 Mine / 🤖 Claude's** filters by owner. The funnel filters by type (tasks, bugs) and due date (any, due within 7 days, has one, has none).
 - **+ Task** creates a task in a chosen epic with title, type and owner, at the bottom of Active.
@@ -102,9 +102,9 @@ One local board where Tabu and Claude share every project's epics, tasks and bug
   - **Created** and **Updated** are read-only and marked "set by the board". After Updated, each shown when set: Contact, Completed, Source, Archived.
   - **Description**: rendered as markdown, whatever its shape, a `For:` line included. A click on it or on **Edit** turns it into a text box. A description that opens with the three story lines gets "As", "I want" and "so that" in bold; the stored text is not changed.
   - **Comments**, with author and time, keep the text box, its placeholder and a **Comment** button.
-- **Long titles.** A title over 90 characters is a spec written on the checklist line. The page shows its first sentence (up to 90 characters, cut at a word with … when no sentence ends in time) as the heading and in list rows, and the rest under the heading as the **Spec**, rendered as markdown. Search still reads the whole title, and the epic file is never rewritten for this. New tasks keep the title short and put the spec in the description.
+- **Long titles.** A title over 90 characters is a spec written into the title. The page shows its first sentence (up to 90 characters, cut at a word with … when no sentence ends in time) as the heading and in list rows, and the rest under the heading as the **Spec**, rendered as markdown. Search still reads the whole title, and the epic file is never rewritten for this. New tasks keep the title short and put the spec in the description.
 - **Column widths:** dragging the gap between two columns resizes them; the middle column takes what is left. Double-click a gap to reset it. Focused, a gap moves 20 px with the arrow keys. Widths are kept per browser. Below 1100 px wide the layout stacks and the gaps do not drag.
-- **Live updates.** A change on disk shows on the page within about a second, with no refresh: a task, epic or doc changed through the CLI, by Claude editing a file, by git, or in another browser tab. The server watches each project's docs folder, the docs folder of each epic worktree, and the app's data folder, and tells every open page that something changed; the page then reloads what it shows.
+- **Live updates.** A change on disk shows on the page within about a second, with no refresh: a task or epic changed through the CLI or in another browser tab, or a doc changed by Claude, by git or on the page. The server watches the app's data folder (`board.db`) and each project's docs folder, and tells every open page that something changed; the page then reloads what it shows.
 - A reload waits while Tabu is typing in a text field, dragging, or has a menu or a new-item form open, and runs as soon as that ends. A focused dropdown or checkbox does not hold it.
 - When the server stops and comes back, the page reconnects by itself and reloads once.
 
@@ -114,14 +114,14 @@ Each project's docs folder (design, specs, architecture) is read and edited in p
 
 - **Epics and Docs in the left pane.** Two buttons, **Epics** and **Docs**, sit in the header of the left pane, right of the title Projects. They apply to every project shown, not one project, and are kept per browser. Both start on. Each project's part shows its name with the gear, then, with Epics on, an **Epics** headline over the epic list and its sections; with both on, a rule and white space; then, with Docs on, a **Docs** headline over the doc tree. With both off a line says to turn one on. Doc trees are loaded only while Docs is on.
 - **Opening a doc** gives the document the middle and right columns together, with **Linked** beside it at the right. Selecting a task (in Linked, or after clicking an epic) brings back the task list and the Detail pane.
-- **The tree** lists the Markdown files of the docs folder, folders first, by name, with numbers compared as numbers (`0.9` before `0.10`). `Archive/`, `Epics/Tasks/` (the task files) and `Standard/` are left out. `Epics/` is in the tree with its EPIC files; `Epics/Completed/` is folded until clicked.
+- **The tree** lists the Markdown files of the docs folder, folders first, by name, with numbers compared as numbers (`0.9` before `0.10`). `Archive/` and `Standard/` are left out. Epics are not in the tree; they are on the Board.
 - **The document** is rendered with the epic view's renderer plus tables. Above it: its path and who changed it last, from git (author and date of the last commit that touched it; "not committed" when none).
 - **Edit** swaps the rendered page for a plain text box with the file's text; **Done** writes the file and shows it rendered again. Text size A− / A+ applies, as in the Detail pane.
 - **Linked** lists the project's open tasks whose description or done-when names the document's file name (`Design.md`); clicking one opens it in the task layout.
 - **Linked can be closed** with × in its header; it folds to a thin rail at the right edge, which opens it again. Closed or open is kept per browser.
 - **Column widths** of the document layout are dragged as on the Board, but kept apart from the task layout's: each layout remembers its own.
 - Paths are always inside the docs folder: a path with `..`, an absolute path, or one into a hidden folder is refused. Only `.md` files are read or written.
-- Docs are read and written in the project folder, not in an epic's worktree.
+- Docs are read and written in the project folder.
 - Pictures in a document are not shown yet; the Confluence import epic (EPIC-009) brings them.
 
 ## Claude view
@@ -281,20 +281,20 @@ The app is built on Electron, the project's first npm dependency (a devDependenc
 
 - The project list and settings: `~/Library/Application Support/Doit/settings.json` (`DOIT_HOME` overrides it). Kept until deleted.
 - The activity log: `activity.log` beside the settings, 30 days.
-- Tasks and epics: Markdown in each project's docs folder, tracked by that project's git. Nothing leaves the machine. No personal data beyond names Tabu types.
+- Tasks and epics: `board.db` beside the settings (SQLite), for every project, with daily copies in `backups/` (section Storage). Nothing leaves the machine and nothing is in a project's git. No personal data beyond names Tabu types.
 - Contacts: `marketing.db` beside the settings (SQLite): names, emails, channel links and notes of marketing contacts. Personal data, kept only in the data folder and in no project's git. Mail drafts are in the same file (table `drafts`: contact, game, template, personal lines, subject, body, state, sent time, Message-ID, error, whether the copy is labeled Marketing); a touch also carries a note (the mail subject) and a ref (the Message-ID, so a mail is never logged twice).
 - Mail account: settings key `mail` (`address`, `name`, `dailyCap`, default 20). The app password is in the macOS Keychain (generic password, service `doit-mail`, account the address), never in a file.
 
-## Storage (planned)
+## Storage
 
-Decided 2026-12-17 and planned in EPIC-035. Until it is built, section Data is what holds.
+Built in EPIC-035 (2026-12-17).
 
 **Why.** Reading files is not what costs: all 186 archived task files read in 16 ms, and `doit list` over every project takes 0.19 s (measured 2026-12-17). What costs is that task state lives in two places that drift (an epic's checklist tick and the task file's state), that each board change becomes a `Board:` commit or an archive move (a delete and an add) in the project's git, and that no change spanning two files is atomic.
 
-**What changes.**
-- **Everything on the board lives in `board.db`.** One SQLite file beside the settings, through `node:sqlite` as `marketing.db` is, for every project. It holds every epic (open, parked, completed and archived) with its status, its place, its `Closed:` and `Archived:` dates and its whole text, and every task (open and archived) with every field a task file holds today and its comments. A task's tick is its state, never stored apart. Changes that touch an epic and its tasks are one transaction. The schema refuses what the CLI refuses today (an unknown effort, state or owner).
-- **No board files in any project.** `Docs/Epics/` (epic files, `Tasks/`, `Parked/`, `Completed/`) and `Docs/Archive/Tasks/` are removed from every registered project. A file in `Epics/` that is not an epic (a brief, a `.notes.md`) stays where it is, as a document. Nothing about the board is written into a project's git: no export, no `Board:` commits.
-- **An epic's text is a markdown document in the database.** Everything an epic file holds today but its checklist and its Status, Closed and Archived lines: `In short:`, `Why it exists:`, the facts, Findings, Test plan, Notes, Close audit, For the standard. The board reads Order, Check in play, Game, Event and the brief keys from it as it reads them from the file now.
+**How it works.**
+- **Everything on the board lives in `board.db`.** One SQLite file beside the settings, through `node:sqlite` as `marketing.db` is, for every project. It holds every epic (open, parked, completed and archived) with its status, its place, its `Closed:` and `Archived:` dates and its whole text, and every task (open and archived) with every field a task file holds today and its comments. A task's tick is its state while it is open or done; an archived task keeps the tick it had, stored with it, since its state cannot say whether it was done. Changes that touch an epic and its tasks are one transaction. The schema refuses what the CLI refuses today (an unknown effort, state or owner).
+- **No board files in any project.** `Docs/Epics/` (epic files, `Tasks/`, `Parked/`, `Completed/`) and `Docs/Archive/Tasks/` were removed from every registered project, one commit per repo; Hidden By Design, which has no repo, had its files moved to `backups/files/` in the data folder. A file in `Epics/` that is not an epic (a brief, a `.notes.md`) stays where it is, as a document. Nothing about the board is written into a project's git: no export, no `Board:` commits.
+- **An epic's text is a markdown document in the database.** Everything an epic file held but its checklist and its Status, Closed and Archived lines: `In short:`, `Why it exists:`, the facts, Findings, Test plan, Notes, Close audit, For the standard. The board reads Order, Check in play, Game, Event and the brief keys from it as it read them from the file.
 - **Epic text through the CLI and the page.** `doit epic show <project> <EPIC-nnn> [--section <name>]` prints the text or one `##` section; `doit epic write <project> <EPIC-nnn> [--section <name>]` replaces the text or one section with what it reads on standard input; `doit epic append <project> <EPIC-nnn> <section> <text>` adds a line at a section's end. The epic page gets **Edit**, a text box over the whole text, as a document has. Claude reads and writes epics only this way.
 - **The task CLI is unchanged.** Same commands, flags and output.
 - **Docs stay files.** Design, Architecture, the Standard and every other doc are unchanged (section Docs), except that the tree no longer has `Epics/` with epic files.
@@ -307,9 +307,9 @@ Decided 2026-12-17 and planned in EPIC-035. Until it is built, section Data is w
 - A backup off this Mac, unless Time Machine runs. A lost Mac without one loses every board.
 - Reading or editing epics and tasks without Doit, in an editor or on GitHub.
 
-**Migration.** `doit board import <project>` reads the project's epic files and task files, open, parked, completed and archived, with the checklist rule of 5f88026 (the task file's state wins), into the database. `doit board check <project>` loads the project from the files and from the database and lists every difference. Once every project checks clean, the files are removed in one commit per project's repo. A project added later that still has epic files is imported when it is added, so the importer stays.
+**Import.** A registered project with no rows in `board.db` and epic files on disk is imported the first time the board reads it, as is a project added over such a folder. `doit board import <project>` reads the project's epic files and task files, open, parked, completed and archived, with the checklist rule of 5f88026 (the task file's state wins), into the database. `doit board check <project>` loads the project from the files and from the database and lists every difference. A repeated checklist line keeps the first as the task and stays in the epic's text. The importer stays for projects added later.
 
-**The standard.** The standard writes an epic as a file (`Core/04-Epics.md`, `Core/01-Tasks.md`). Doit records that as a deviation; whether ClaudeStandards changes for every project is Tabu's call.
+**The standard.** The standard writes an epic as a file (`Core/04-Epics.md`, `Core/01-Tasks.md`). Doit records that as a deviation (`Docs/Standard/Deviations.md`); whether ClaudeStandards changes for every project is Tabu's call (T-035.11).
 
 **Difficulty and risk.** Shown for the decision, not as its reason.
 - Migration of 15 projects: medium difficulty, medium risk; the check runs per project, and the files go only after it is clean.
@@ -370,4 +370,5 @@ Decided 2026-12-17 and planned in EPIC-035. Until it is built, section Data is w
 - 2026-12-17: proposed, not decided: task and epic state in SQLite (`board.db`) with a one-way text export committed in each project, epic prose and every doc staying Markdown; three open questions for Tabu (section Storage (proposed)). Section Data holds until it is decided.
 - 2026-12-17: storage proposal, two of three questions settled: one machine, edited only by Tabu and Claude, one `board.db` for every project. The export now serves history, backup and restore only. Per-branch task state stays open (section Storage (proposed)).
 - 2026-12-17: storage proposal, last question settled: per-branch task state is given up; a worktree epic's tasks live in the shared `board.db` (section Storage (proposed)).
-- 2026-12-17: storage decided and planned in EPIC-035: board.db holds every epic, its text included, and every task; no board files and no export in any project; backups are daily copies on this Mac. Replaces the proposal's export and epic files (section Storage (planned)).
+- 2026-12-17: storage decided and planned in EPIC-035: board.db holds every epic, its text included, and every task; no board files and no export in any project; backups are daily copies on this Mac. Replaces the proposal's export and epic files (section Storage).
+- 2026-12-17, EPIC-035: built. The board runs on `board.db`; all 15 projects imported, checked and cleared of epic and task files; an archived task keeps its tick; first-use import; epic text through `doit epic show/write/append` and Edit on the epic page; the docs tree no longer has `Epics/`; worktrees are no longer read (sections Projects, Epics, Tasks, Docs, Data and Storage).
