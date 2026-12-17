@@ -11,21 +11,21 @@ Design: Design.md, section Running it
 1. `[design]` **Doit runs as its own Mac app, on Electron** `Decided`
    - Seen: the applet starts the server and opens `http://localhost:4317` in the browser, where the board is one tab among many.
    - Decided: `Doit.app` is an Electron app. Electron is the project's first npm dependency, a devDependency in `package.json`. The app stays personal: no signing beyond ad-hoc, no auto-update, no installer.
-2. `[design]` **The board shows in one window of its own** `Proposed`
-   - Proposed: one window loads `http://localhost:4317/`, titled Doit, with context isolation on, Node integration off and no preload script. The page keeps talking to the server over HTTP and is not changed for the app.
-3. `[design]` **The server stays a separate Node process** `Proposed`
+2. `[design]` **The board shows in one window of its own** `Decided`
+   - Decided: one window loads `http://localhost:4317/`, titled Doit, with context isolation on, Node integration off and no preload script. The page keeps talking to the server over HTTP and is not changed for the app.
+3. `[design]` **The server stays a separate Node process** `Decided`
    - Cause: the server needs Node 24 for `node:sqlite`, and the restart after a commit replaces the server process.
-   - Proposed: the app starts and stops the server through `launcher/check-server.sh`, `start-server.sh` and `stop-server.sh`, as the applet does: a server on the current commit is used and left running at quit, one on another commit is replaced, none is started. A server the app started is stopped at quit. A server that the restart after a commit replaced is adopted, and the window reloads through the page's own event stream.
-4. `[design]` **The app runs the checkout's code** `Proposed`
-   - Proposed: `launcher/build.sh` copies Electron's own app bundle to `launcher/Doit.app`, names it Doit, gives it the logo and an entry that loads `desktop/main.js` from the project folder. A commit or a pull changes the app without a rebuild; only a new Electron version needs one. No packager dependency.
-5. `[design]` **Links to other sites open in the browser** `Proposed`
-   - Proposed: only pages on `http://localhost:4317` open in the window. Any other link, `mailto:` and every new-window request go to the default browser or mail app.
-6. `[design]` **Mac menus and window behaviour** `Proposed`
-   - Proposed: the standard app menu; Edit with undo, cut, copy, paste and select all, so text fields take the usual keys; View with Reload and zoom; Window. Closing the window hides it, a Dock click shows it again, Cmd-Q quits. The window keeps its size and place between launches in `window.json` in the data folder, moved back onto a screen when that screen is gone.
-7. `[design]` **A server that fails is shown, not hidden** `Proposed`
-   - Proposed: when the server does not answer within 20 seconds, or stops and no new one listens within 10, a dialog shows the last 15 lines of `server.log` and its path, then the app quits. Node missing gets its own message.
-8. `[design]` **The applet retires** `Proposed`
-   - Proposed: `launcher/Doit.applescript` is removed once the Electron app is built and checked. `npm start` still serves the board to a browser.
+   - Decided: the app starts and stops the server through `launcher/check-server.sh`, `start-server.sh` and `stop-server.sh`, as the applet does: a server on the current commit is used and left running at quit, one on another commit is replaced, none is started. A server the app started is stopped at quit. A server that the restart after a commit replaced is adopted, and the window reloads through the page's own event stream.
+4. `[design]` **The app runs the checkout's code** `Decided`
+   - Decided: `launcher/build.sh` copies Electron's own app bundle to `launcher/Doit.app`, names it Doit, gives it the logo and an entry that loads `desktop/main.js` from the project folder. A commit or a pull changes the app without a rebuild; only a new Electron version needs one. No packager dependency.
+5. `[design]` **Links to other sites open in the browser** `Decided`
+   - Decided: only pages on `http://localhost:4317` open in the window. Any other link, `mailto:` and every new-window request go to the default browser or mail app.
+6. `[design]` **Mac menus and window behaviour** `Decided`
+   - Decided: the standard app menu; Edit with undo, cut, copy, paste and select all, so text fields take the usual keys; View with Reload and zoom; Window. Closing the window hides it, a Dock click shows it again, Cmd-Q quits. The window keeps its size and place between launches in `window.json` in the data folder, moved back onto a screen when that screen is gone.
+7. `[design]` **A server that fails is shown, not hidden** `Decided`
+   - Decided: when the server does not answer within 20 seconds, or stops and no new one listens within 10, a dialog shows the last 15 lines of `server.log` and its path, then the app quits. Node missing gets its own message.
+8. `[design]` **The applet retires** `Decided`
+   - Decided: `launcher/Doit.applescript` is removed once the Electron app is built and checked. `npm start` still serves the board to a browser.
 
 ## Tasks
 
@@ -56,7 +56,8 @@ Files a second epic running beside this one must not change.
 
 Decisions and deviations, newest first.
 
-- 2026-12-17: planned. Findings 2 to 8 are the planner's proposals and wait for Tabu's yes before the epic goes `Active`. This epic only moves Doit into its own app; Tabu's other changes to how Doit works are planned apart.
+- 2026-12-17: Tabu accepted findings 2 to 8 as proposed.
+- 2026-12-17: planned. This epic only moves Doit into its own app; Tabu's other changes to how Doit works are planned apart.
 
 ## Close audit
 
