@@ -11,7 +11,7 @@ Design: Architecture.md
 - [x] T-022.3 Domain comma lists use commaList (done when: grep finds no split(",") in events.js or contacts.js; npm test passes)
 - [x] T-022.4 The default marketing project id is written once (done when: "polyspice-marketing" appears once in src/; npm test passes)
 - [x] T-022.5 One "leaving the layout" predicate for events.js and docsView.js (done when: the condition is written once; npm test passes)
-- [ ] T-022.6 One profile stage list in web/ (done when: the list in development, demo, released is written once in web/; npm test passes)
+- [x] T-022.6 One profile stage list in web/ (done when: the list in development, demo, released is written once in web/; npm test passes)
 - [x] T-022.7 marketingView.js under 220 lines: campaign handlers to campaignsPane.js (done when: test/structure.test.js holds marketingView.js under 220 lines and npm test passes)
 - [x] T-022.8 One comma-list helper in rules.js, used by splitGames and the CLI (done when: commaList is the only comma split in rules.js, contactsCli.js and festivalsCli.js; npm test passes)
 - [x] T-022.9 Split Board: it sits at its 220-line guard (done when: board.js is under 200 lines with its doc comments restored, one part moved to its own module, and npm test passes with the structure test)

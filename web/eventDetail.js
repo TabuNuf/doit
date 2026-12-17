@@ -5,7 +5,6 @@ import { esc } from "./state.js";
 
 export const WHERES = ["steam", "epic", "gog", "itch", "physical", "online"];
 export const WATCH_STATES = ["watching", "applied", "accepted", "declined", "past"];
-export const GAME_STAGES = ["in development", "demo", "released"];
 
 const opt = (v, l, sel) => `<option value="${esc(v)}" ${sel === v ? "selected" : ""}>${esc(l)}</option>`;
 const words = v => v.split(",").map(s => s.trim()).filter(Boolean);

@@ -2,6 +2,8 @@
 
 export const COLORS = ["var(--p1)", "var(--p2)", "var(--p3)", "var(--p4)", "var(--p5)", "var(--p6)", "var(--p7)"];
 export const TABS = [["open", "Open"], ["done", "Completed"], ["archived", "Archive"]];
+/** The stages a profile or an event criterion can name. */
+export const GAME_STAGES = ["in development", "demo", "released"];
 export const STATES = [["todo", "To-do"], ["progress", "In progress"], ["backlog", "Backlog"], ["done", "Completed"], ["archived", "Archived"]];
 export const FUNNEL = '<svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>';
 

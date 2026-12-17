@@ -2,11 +2,10 @@
 // (genres, platforms, stage, release date, what it needs now), saved to <docs>/Marketing/Profile.md.
 // Opened from the gear beside a project's name in the left pane, in place; the pure parts build HTML and requests.
 
-import { S, $, esc, api, act, load, toast, proj, redraw } from "./state.js";
+import { S, $, esc, api, act, load, toast, proj, redraw, GAME_STAGES } from "./state.js";
 
 /** What a project is, as the server accepts it; "" is no kind. */
 export const PROJECT_KINDS = [["", "no kind"], ["game", "game"], ["application", "application"], ["podcast", "podcast"]];
-export const STAGES = ["in development", "demo", "released"];
 const list = v => (v || []).join(", ");
 const opt = (v, l, sel) => `<option value="${esc(v)}" ${sel === v ? "selected" : ""}>${esc(l)}</option>`;
 
@@ -32,7 +31,7 @@ export function profilePane(p, profile, msg = "") {
   return wrap(`<form class="form ps-form" id="ps-form" aria-label="Marketing profile of ${esc(p.name)}">
     <label for="ps-genres">Genres<input id="ps-genres" value="${esc(list(f.genres))}" placeholder="co-op, cozy"></label>
     <label for="ps-platforms">Platforms<input id="ps-platforms" value="${esc(list(f.platforms))}" placeholder="Steam, Switch"></label>
-    <label for="ps-stage">Stage<select id="ps-stage">${STAGES.map(s => opt(s, s, f.stage)).join("")}</select></label>
+    <label for="ps-stage">Stage<select id="ps-stage">${GAME_STAGES.map(s => opt(s, s, f.stage)).join("")}</select></label>
     <label for="ps-release">Release date<input type="date" id="ps-release" value="${esc(f.release)}"></label>
     <label for="ps-needs">Needs now<input id="ps-needs" value="${esc(list(f.needs))}" placeholder="wishlists, press coverage"></label>
     <button type="submit">Save profile</button>
