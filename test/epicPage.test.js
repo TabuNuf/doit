@@ -1,5 +1,6 @@
 // The epic page's header, In short block and facts grid.
 import test from "node:test";
+import { S } from "../web/state.js";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -11,6 +12,7 @@ const t = (n, o = {}) => ({ project: "g", id: `T-135.${n}`, state: "todo", owner
 
 test("the header shows status, progress and both counts", () => {
   const tasks = [t(1, { state: "done" }), t(2), t(3, { owner: "human", state: "todo" }), t(4, { blocks: "T-135.3" })];
+  S.data = { pages: { g: { after: { "T-135.3": "T-135.4" } } } }; // the board view's blockers (projectRules.js)
   const h = epicPage(epic("new-shape.md"), tasks);
   assert.match(h, /chip status">Planned</);
   assert.match(h, /1 of 4 tasks done/);
@@ -51,6 +53,7 @@ test("findings: one folded row each with the count line, an opened one shows its
 
 test("tasks: one table row per task, who, last column, muted when done", () => {
   const tasks = [t(1, { title: "A", state: "done", owner: "human", completed: "2026-11-20" }), t(2, { title: "B", model: "Sonnet 5.5", effort: "medium" }), t(3, { owner: "human", title: "C" }), t(4, { blocks: "T-135.3" })];
+  S.data = { pages: { g: { after: { "T-135.3": "T-135.4" } } } }; // the board view's blockers (projectRules.js)
   const h = epicPage(epic("new-shape.md"), tasks, {});
   assert.equal((h.match(/<tr class="ep-trow/g) || []).length, 4);
   assert.match(h, /ep-trow muted" data-id="g\/T-135\.1"/);

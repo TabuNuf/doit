@@ -9,13 +9,14 @@
 // `subscribe(listener)`: a listener gets a plain fact when a task with a contact is done (the root hands it to Outreach).
 // `record(ref, what)` is told every change to a task in words (the activity log); the root hands it in.
 
-import { EFFORTS, STATES, OWNERS, TYPES, tabOf, sectionOf, parseRef, taskId, makeTask, matchesState, check, checkContact, checkAssignment, oneLine, ticksOf, epicIsParked } from "./task.js";
+import { EFFORTS, STATES, OWNERS, TYPES, tabOf, sectionOf, parseRef, taskId, makeTask, matchesState, check, checkContact, checkAssignment, oneLine } from "./task.js";
 import { applyChanges } from "./taskEdit.js";
-import { archiveReason, epicArchived, byRank, stamp, checkKind, checkMarketed, splitGames, DEFAULT_KEEP_DAYS } from "./rules.js";
+import { archiveReason, stamp, checkKind, checkMarketed, DEFAULT_KEEP_DAYS } from "./rules.js";
 import { TaskMover } from "./mover.js";
 import { EpicDesk } from "./epicDesk.js";
 import { describeChanges } from "./activity.js";
 import { loadTasks } from "./taskLoader.js";
+import { boardView } from "./boardView.js";
 import { DoneNotifier } from "./doneNotifier.js";
 
 export class Board {
@@ -77,22 +78,13 @@ export class Board {
   /** Moves an epic to open, parked, completed or archived. Returns {moved, restoredTasks, archivedTasks}. */
   moveEpic(project, epicId, to) { this.#requireProject(project); return this.epics.move(project, epicId, to, this.settings().keepCompletedDays); }
 
-  /** Everything the board page shows for one project or "all". */
+  /** Everything the board page shows for one project or "all", with each project's page facts in `pages`. */
   view({ project = "all", archived = false, hidden = false } = {}) {
     const ids = this.#projectIds(project);
     this.sweep(ids);
-    const today = stamp(this.now()).slice(0, 10);
-    const keep = this.settings().keepCompletedDays;
-    const epics = [], parkedEpics = [], closedEpics = [], tasks = [];
-    for (const id of ids) {
-      for (const e of this.source.closedEpics(id)) closedEpics.push({ project: id, ...e, archived: !!e.archivedOn || epicArchived(e.closed, today, keep) });
-      const loaded = this.#load(id, archived);
-      for (const e of loaded.epics.filter(x => !x.completed)) (epicIsParked(e) ? parkedEpics : epics).push({ project: id, id: e.id, name: e.name, status: e.status, game: e.game ?? null, games: splitGames(e.game), event: e.event ?? null, after: e.after ?? null, brief: e.brief, done: ticksOf(e, loaded.tasks), total: e.lines.length });
-      tasks.push(...loaded.tasks.filter(t => (archived || t.state !== "archived") && (hidden || !t.hidden)));
-    }
-    tasks.sort(byRank);
-    closedEpics.sort((a, b) => (b.closed || "").localeCompare(a.closed || "") || b.id.localeCompare(a.id));
-    return { projects: this.projects(), settings: this.settings(), efforts: EFFORTS, epics, parkedEpics, closedEpics, tasks };
+    const today = stamp(this.now()).slice(0, 10), keep = this.settings().keepCompletedDays;
+    const shown = boardView({ ids, source: this.source, load: (id, a) => this.#load(id, a), today, keep, archived, hidden });
+    return { projects: this.projects(), settings: this.settings(), efforts: EFFORTS, ...shown };
   }
 
   /** Tasks matching a filter. state: open (default), active, backlog, done, archived or a single state. */

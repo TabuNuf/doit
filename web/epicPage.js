@@ -12,8 +12,8 @@ const num = t => t.id.split(".")[1];
 /** The epic's tasks among `tasks`, by the epic's number in their ids. */
 const mine = (e, tasks) => (tasks || []).filter(t => t.project === e.project && t.id.startsWith(`T-${e.id.slice(5)}.`));
 
-/** "after .n" for a designer task an open task of the epic blocks, else "". */
-const afterOf = (t, open) => { const b = open.find(x => x.blocks === t.id); return b ? ` after .${num(b)}` : ""; };
+/** "after .n" for a task an open task of its epic blocks (the board view's `pages`), else "". */
+const afterOf = t => { const b = S.data?.pages?.[t.project]?.after?.[t.id]; return b ? ` after .${num({ id: b })}` : ""; };
 
 /** A fact's value as inline markdown (code, bold, links), each epic id turned into a button that opens that epic. */
 const factValue = (e, v) => inline(v).replace(/EPIC-\d+/g, id => `<button class="link" data-open-epic="${esc(e.project)}/${id}">${id}</button>`);
@@ -22,7 +22,7 @@ function header(e, d, tasks) {
   const open = tasks.filter(isOpen), done = tasks.length - open.length;
   const pct = tasks.length ? Math.round(done / tasks.length * 100) : 0;
   const you = open.filter(t => t.owner === "human"), ai = open.filter(t => t.owner !== "human");
-  const after = you.map(t => afterOf(t, open)).find(Boolean) || "";
+  const after = you.map(afterOf).find(Boolean) || "";
   const status = d.status || e.status;
   return `<div class="ep-head"><span class="chip status">${esc(status)}</span>
     <span class="ep-prog"><span class="bar"><i style="width:${pct}%;background:var(--select)"></i></span><span>${done} of ${tasks.length} tasks done</span></span>
@@ -46,7 +46,7 @@ function grid(e, d) {
 function section(s, e, d, tasks, open, scope) {
   const h = s.heading.toLowerCase();
   if (h.startsWith("findings") && d.findings) return findingsBlock(scope, d.findings, open);
-  if (h === "tasks" && tasks.length) return tasksTable(tasks, t => afterOf(t, tasks.filter(isOpen)));
+  if (h === "tasks" && tasks.length) return tasksTable(tasks, afterOf);
   if (h === "test plan") return testPlan(s.body);
   if (isEndSection(s.heading)) return endSection(scope, s.heading, s.body, open);
   return md(`## ${s.heading}\n\n${s.body}`);

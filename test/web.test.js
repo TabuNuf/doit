@@ -204,7 +204,7 @@ test("a hidden task shows only with its epic selected, and is not counted as due
   const { waiting } = await import("../web/projectPage.js");
   const day = new Date().toISOString().slice(0, 10);
   const t = (id, epic, hidden) => ({ project: "game", id, epic, owner: "human", state: "todo", deadline: day, type: "task", title: id, description: "", hidden, blocks: null });
-  S.data = { tasks: [t("T-1.1", "EPIC-1", false), t("T-9.1", "EPIC-9", true)] };
+  S.data = { tasks: [t("T-1.1", "EPIC-1", false), t("T-9.1", "EPIC-9", true)], pages: { game: { waiting: ["T-1.1"], active: null, order: [], after: {} } } };
   Object.assign(S, { epic: null, q: "", owner: "all", f: { task: true, bug: true, due: "any" } });
   assert.deepEqual(visible().map(x => x.id), ["T-1.1"]);
   S.epic = "game/EPIC-9";

@@ -362,3 +362,19 @@ test("an epic left in Epics/ with Status Parked by hand is listed, hidden and mo
   assert.ok(s.board.view({ project: "game" }).epics.some(e => e.id === id));
   assert.equal(s.board.get(`game/${task.id}`).hidden, false);
 });
+
+test("the board view sends each epic's check task and each project's page facts", t => {
+  const s = setup(); t.after(s.cleanup);
+  const id = s.board.addEpic("game", "Checked", "Active");
+  const build = s.board.addTask({ project: "game", epic: id, title: "Build" });
+  const check = s.board.addTask({ project: "game", epic: id, title: "Check in play", owner: "human" });
+  s.board.update(`game/${build.id}`, { blocks: check.id });
+  const dir = path.join(s.game, "GameDocs", "Epics"), file = fs.readdirSync(dir).find(f => f.startsWith(id));
+  fs.appendFileSync(path.join(dir, file), `\n## Test plan\n\n- Check in play: ${check.id}\n`);
+  const v = s.board.view({ project: "game" });
+  assert.equal(v.epics.find(e => e.id === id).check, check.id);
+  const page = v.pages.game;
+  assert.ok(!page.waiting.includes(check.id), "blocked by the open build task");
+  assert.equal(page.after[check.id], build.id);
+  assert.ok(page.order.includes(id));
+});

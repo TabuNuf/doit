@@ -3,23 +3,16 @@
 import { S, esc, keyOf, proj, api, redraw } from "./state.js";
 import { whoChip } from "./chips.js";
 
-const isOpen = t => t.state !== "done" && t.state !== "archived";
-const IN_PLAY = /^check in play/i;
+const page = (project, data) => (data.pages || {})[project] || { waiting: [], active: null, order: [], after: {} };
 
-/** The designer's open tasks of a project that no open task blocks. */
+/** The designer's open tasks of a project that no open task blocks, as the board view's `pages` lists them. */
 export function waiting(project, data = S.data) {
-  const open = data.tasks.filter(t => t.project === project && isOpen(t) && !t.hidden);
-  return open.filter(t => t.owner === "human" && !open.some(b => b.blocks === t.id));
+  const ids = page(project, data).waiting;
+  return ids.map(id => data.tasks.find(t => t.project === project && t.id === id)).filter(Boolean);
 }
 
-/** The Active epic that takes the first card; one whose only open task is Check in play does not. */
-function activeEpic(project, data) {
-  return data.epics.find(e => {
-    if (e.project !== project || e.status !== "Active") return false;
-    const open = data.tasks.filter(t => t.project === project && t.epic === e.id && isOpen(t));
-    return !(open.length && open.every(t => IN_PLAY.test(t.title)));
-  });
-}
+/** The Active epic that takes the first card, as the board view decides it. */
+const activeEpic = (project, data) => data.epics.find(e => e.project === project && e.id === page(project, data).active);
 
 function cards(p, data) {
   const e = activeEpic(p.id, data), w = waiting(p.id, data);
@@ -76,28 +69,9 @@ function shortBlock(p) {
   return `<div class="ep-short"><p class="ep-lead">${esc(s.inShort)}</p>${s.nowTesting ? `<p class="ep-why"><b>Now testing</b> ${esc(s.nowTesting)}</p>` : ""}</div>`;
 }
 
-const num = e => Number(e.id.replace(/\D/g, ""));
-
-/** Open epics in build order: Active first, then by number with each epic after the one its Order line names, epics without tasks last. */
+/** Open epics in build order, as the board view gives it. */
 export function buildOrder(project, data = S.data) {
-  const all = data.epics.filter(e => e.project === project).sort((a, b) => (b.status === "Active") - (a.status === "Active") || num(a) - num(b));
-  const ids = new Set(all.map(e => e.id));
-  let left = all.filter(e => e.after && e.after !== e.id && ids.has(e.after) && e.status !== "Active");
-  const out = all.filter(e => !left.includes(e));
-  // An epic is placed once the one it follows is in the list; repeat until none moves. A cycle goes last, by number.
-  for (let placed = true; placed && left.length;) {
-    placed = false;
-    for (const e of [...left]) {
-      let at = out.findIndex(x => x.id === e.after);
-      if (at < 0) continue;
-      while (out[at + 1] && out[at + 1].after === e.after) at++;
-      out.splice(at + 1, 0, e);
-      left = left.filter(x => x !== e);
-      placed = true;
-    }
-  }
-  out.push(...left);
-  return [...out.filter(e => e.total > 0), ...out.filter(e => !(e.total > 0))];
+  return page(project, data).order.map(id => data.epics.find(e => e.project === project && e.id === id)).filter(Boolean);
 }
 
 function epicRows(p, data) {

@@ -1,0 +1,22 @@
+// What Board.view returns, built from the loaded projects; split out of board.js to keep it under its guard.
+
+import { ticksOf, epicIsParked } from "./task.js";
+import { epicArchived, byRank, splitGames } from "./rules.js";
+import { projectPage } from "./projectRules.js";
+
+/** `load(id, archived)` gives a project's epics and tasks; `pages` holds each project's page facts (projectRules.js). */
+export function boardView({ ids, source, load, today, keep, archived, hidden }) {
+  const epics = [], parkedEpics = [], closedEpics = [], tasks = [], pages = {};
+  for (const id of ids) {
+    for (const e of source.closedEpics(id)) closedEpics.push({ project: id, ...e, archived: !!e.archivedOn || epicArchived(e.closed, today, keep) });
+    const loaded = load(id, archived);
+    const open = [];
+    for (const e of loaded.epics.filter(x => !x.completed)) (epicIsParked(e) ? parkedEpics : open).push({ project: id, id: e.id, name: e.name, status: e.status, game: e.game ?? null, games: splitGames(e.game), event: e.event ?? null, after: e.after ?? null, check: e.check ?? null, brief: e.brief, done: ticksOf(e, loaded.tasks), total: e.lines.length });
+    epics.push(...open);
+    pages[id] = projectPage(open, loaded.tasks);
+    tasks.push(...loaded.tasks.filter(t => (archived || t.state !== "archived") && (hidden || !t.hidden)));
+  }
+  tasks.sort(byRank);
+  closedEpics.sort((a, b) => (b.closed || "").localeCompare(a.closed || "") || b.id.localeCompare(a.id));
+  return { epics, parkedEpics, closedEpics, tasks, pages };
+}
