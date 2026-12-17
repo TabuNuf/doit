@@ -8,7 +8,9 @@ export const OCCASIONS = ["release", "demo", "festival", "update", "sale", "anno
 export const emptyBrief = () => Object.fromEntries(BRIEF_KEYS.map(k => [k, ""]));
 
 /** A value in angle brackets is the template's placeholder, so it counts as empty. */
-export const isPlaceholder = v => /^<.*>$/.test(String(v ?? "").trim());
+/** A template value such as `<name>`: one pair of angle brackets with none inside. web/epicDoc.js keeps the same rule (test/detailParity.test.js). */
+export const PLACEHOLDER = /^<[^<>]*>$/;
+export const isPlaceholder = v => PLACEHOLDER.test(String(v ?? "").trim());
 
 /** `changes` (lower-case brief keys, an empty value clears) checked against the `current` brief; returns the cleaned changes. */
 export function checkBrief(changes, current = {}) {

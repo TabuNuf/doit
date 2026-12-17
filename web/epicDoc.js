@@ -2,7 +2,8 @@
 // Status, facts, loose text), the findings and every `##` section in file order. Pure; no text is dropped.
 
 const FACT = /^([A-Z][A-Za-z]*(?: [A-Za-z]+){0,3}):[ \t]+(\S.*)$/;
-const PLACEHOLDER = /^<[^<>]*>$/;
+/** A template value such as `<name>`; the same rule as src/domain/campaignBrief.js (test/detailParity.test.js). */
+export const PLACEHOLDER = /^<[^<>]*>$/;
 const FENCE = /^\s*```/;
 const ITEM = /^([-*]|\d+\.)[ \t]+(.*)$/;
 const LABEL = /^[-*][ \t]+([A-Z][A-Za-z]*(?: [A-Za-z]+){0,3}):[ \t]+(.*)$/;

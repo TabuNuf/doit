@@ -37,6 +37,12 @@ export const compactCount = n => {
 };
 export const fmtDate = d => new Date(d.slice(0, 10) + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 export const tabOf = st => (st === "done" || st === "archived") ? st : "open";
+/** A task not done and not archived; the one test the pages use. */
+export const isOpen = t => tabOf(t.state) === "open";
+/** A progress bar at `pct` percent; `select` colours it as the epic and project pages do, `tag` is its element. */
+export const progressBar = (pct, { select = true, tag = "span" } = {}) => `<${tag} class="bar"><i style="width:${pct}%${select ? ";background:var(--select)" : ""}"></i></${tag}>`;
+/** A project's docs tree from the server. */
+export const docsTree = project => api("GET", `/api/docs/tree?project=${encodeURIComponent(project)}`);
 export const secOf = st => st === "backlog" ? "backlog" : "active";
 export const hasFilter = () => !S.f.task || !S.f.bug || S.f.due !== "any";
 

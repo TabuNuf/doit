@@ -1,6 +1,6 @@
 // The project page: header, three cards and the Waiting on you list, read from the board data alone.
 
-import { S, shownTasks, esc, keyOf, proj, api, redraw } from "./state.js";
+import { S, shownTasks, esc, keyOf, proj, api, redraw, progressBar, docsTree } from "./state.js";
 import { whoChip } from "./chips.js";
 
 const page = (project, data) => (data.pages || {})[project] || { waiting: [], active: null, order: [], after: {} };
@@ -53,7 +53,7 @@ export function parseShort(text) {
 /** Reads the project's tree and design doc for the page, then redraws. */
 export async function loadProjectPage(id) {
   try {
-    const tree = await api("GET", `/api/docs/tree?project=${encodeURIComponent(id)}`);
+    const tree = await docsTree(id);
     S.docs.trees[id] = tree;
     const path = designPath(tree);
     const doc = path ? await api("GET", `/api/docs/file?project=${encodeURIComponent(id)}&path=${encodeURIComponent(path)}`) : null;
@@ -77,7 +77,7 @@ export function buildOrder(project, data = S.data) {
 function epicRows(p, data) {
   const rows = buildOrder(p.id, data).map(e => {
     const pct = e.total ? Math.round(e.done / e.total * 100) : 0;
-    const prog = e.total ? `<span class="bar"><i style="width:${pct}%;background:var(--select)"></i></span><span class="mono muted">${e.done}/${e.total}</span>` : `<span class="muted">no tasks</span>`;
+    const prog = e.total ? `${progressBar(pct)}<span class="mono muted">${e.done}/${e.total}</span>` : `<span class="muted">no tasks</span>`;
     return `<button class="pp-row" data-open-epic="${esc(`${p.id}/${e.id}`)}"><span class="mono muted">${esc(e.id)}</span><b>${esc(e.name)}</b><span class="chip status">${esc(e.status)}</span>${prog}</button>`;
   }).join("");
   return `<div class="ep-sec"><h2>Epics</h2>${rows || `<div class="muted">No open epics.</div>`}</div>`;

@@ -70,7 +70,10 @@ export function testPlan(body) {
   return `<section class="ep-sec"><h2>Test plan</h2>${out.join("")}${table}</section>`;
 }
 
-const EMPTY = { "Notes": [/^Decisions and deviations, newest first\.?$/i, "none yet"], "Close audit": [/^Filled when the epic closes\.?$/i, "filled at close"], "For the standard": [/^Filled when the epic closes\.?$/i, "filled at close"] };
+/** The template sentence of each end section and the note shown while the section holds only it; Notes' sentence is the one
+ *  src/store/markdown.js writes into a new epic (test/detailParity.test.js). */
+export const END_TEXTS = { "Notes": ["Decisions and deviations, newest first.", "none yet"], "Close audit": ["Filled when the epic closes.", "filled at close"], "For the standard": ["Filled when the epic closes.", "filled at close"] };
+const EMPTY = Object.fromEntries(Object.entries(END_TEXTS).map(([h, [text, note]]) => [h, [new RegExp(`^${text.replace(/[.]/g, "\\.?")}$`, "i"), note]]));
 
 /** Notes, Close audit and For the standard as one folded row each, with a note while empty. */
 export function endSection(scope, heading, body, open) {

@@ -107,6 +107,9 @@ export function appendLine(text, line) {
 }
 
 /** `extra` may carry `game`, `event` and `brief` (lower-case brief keys): the campaign lines written under Status. */
+/** The Notes section's template sentence; web/epicParts.js shows a Notes section holding only it as empty (test/detailParity.test.js). */
+export const NOTES_TEXT = "Decisions and deviations, newest first.";
+
 export function epicTemplate(id, name, status, extra = {}) {
   const campaign = (extra.game ? `Game: ${extra.game}\n` : "") + (extra.event ? `Event: ${extra.event}\n` : "");
   const brief = extra.brief ?? {};
@@ -129,7 +132,7 @@ ${campaign}${briefLines}Design: Design.md, section <name>
 
 ## Notes
 
-Decisions and deviations, newest first.
+${NOTES_TEXT}
 
 ## Close audit
 

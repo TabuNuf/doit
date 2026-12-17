@@ -1,12 +1,11 @@
 // The epic page: status, progress and counts, the In short block and the facts grid, from the epic's text and tasks.
 
-import { esc, S } from "./state.js";
+import { esc, S, isOpen, progressBar } from "./state.js";
 import { renderMarkdown, inline } from "./markdown.js";
 import { parseEpicDoc } from "./epicDoc.js";
 import { whoChip } from "./chips.js";
 import { findingsBlock, tasksTable, testPlan, endSection, isEndSection, md } from "./epicParts.js";
 
-const isOpen = t => t.state !== "done" && t.state !== "archived";
 const num = t => t.id.split(".")[1];
 
 /** The epic's tasks among `tasks`, by the epic's number in their ids. */
@@ -42,7 +41,7 @@ function header(e, d, tasks) {
   const after = you.map(afterOf).find(Boolean) || "";
   const status = d.status || e.status;
   return `<div class="ep-head"><span class="chip status">${esc(status)}</span>
-    <span class="ep-prog"><span class="bar"><i style="width:${pct}%;background:var(--select)"></i></span><span>${done} of ${tasks.length} tasks done</span></span>
+    <span class="ep-prog">${progressBar(pct)}<span>${done} of ${tasks.length} tasks done</span></span>
     ${ai.length ? `<span class="ep-count">${whoChip("ai", `${ai.length} for Claude`)}</span>` : ""}
     ${you.length ? `<span class="ep-count">${whoChip("human", `${you.length} for you${after}`)}</span>` : ""}</div>
     ${d.statusRest ? `<p class="ep-rest">${esc(d.statusRest)}</p>` : ""}`;

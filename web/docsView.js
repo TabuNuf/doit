@@ -1,6 +1,6 @@
 // Docs on the Board: each project's folder tree for the left pane, one document (rendered or in a text box) and the tasks linked to it.
 
-import { S, esc, api, redraw, toast, projects, proj, fmtDate, keyOf, openOnBoard } from "./state.js";
+import { S, esc, api, redraw, toast, projects, proj, fmtDate, keyOf, openOnBoard, docsTree } from "./state.js";
 import { renderMarkdown } from "./markdown.js";
 
 const q = (project, path) => `project=${encodeURIComponent(project)}${path ? `&path=${encodeURIComponent(path)}` : ""}`;
@@ -10,7 +10,7 @@ export async function refreshDocs() {
   const d = S.docs;
   const shown = S.project === "all" ? projects() : [proj(S.project)];
   try {
-    if (S.show.docs) for (const p of shown) d.trees[p.id] = await api("GET", `/api/docs/tree?${q(p.id)}`);
+    if (S.show.docs) for (const p of shown) d.trees[p.id] = await docsTree(p.id);
     if (d.active && d.path && !d.editing) await readDoc(d.path);
     redraw();
   } catch (e) { toast(e.message); }
