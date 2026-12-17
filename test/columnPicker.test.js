@@ -33,7 +33,7 @@ test("unreadable or missing storage shows all columns", () => {
 test("toggle saves and toggles back; the header has the corner button and the dropdown when open", () => {
   const st = fake();
   assert.deepEqual(ids(toggleColumn("l", COLS, "b", st)), ["a", "c"]);
-  assert.equal(st.m["doit.columns.l"], '["b"]');
+  assert.equal(st.m["doit.picker.l"], '["b"]');
   assert.deepEqual(ids(toggleColumn("l", COLS, "b", st)), ["a", "b", "c"]);
   const h = open => headerRow({ list: "l", columns: COLS, cls: "x", open, cell: c => `<i>${c.label}</i>`, storage: st });
   assert.match(h(false), /data-col-menu="l" title="Columns"/);
@@ -48,18 +48,18 @@ async function withStorage(init, fn) {
 }
 
 test("unticking Genre drops it from the Games header and rows; the sort stays", async () => {
-  const { gameHeaderRow, gameCells } = await import("../web/gameColumns.js");
+  const { gameHeaderRow, gameCells, shownGameCols } = await import("../web/gameColumns.js");
   const { gameRow } = await import("../web/gamesTab.js");
   const e = { key: "a", title: "A", genres: ["roguelike"], scales: ["indie"], stores: {}, rating: null, ratingLabel: "", reviews: null, estimates: { sales: null }, coverage: { count: 0, reach: 0 }, comps: [] };
   await withStorage({}, () => {
     assert.match(gameHeaderRow(null), /data-gm-sort="genre"/);
     assert.match(gameHeaderRow(null), /data-col-menu="games"/);
-    assert.match(gameCells(e), /roguelike/);
+    assert.match(gameCells(e, "", shownGameCols()), /roguelike/);
   });
   await withStorage({ "doit.columns.games": '["genre"]' }, () => {
     const head = gameHeaderRow({ key: "genre", dir: "asc" });
     assert.ok(!head.includes('data-gm-sort="genre"'));
-    assert.ok(!gameCells(e).includes("roguelike"));
+    assert.ok(!gameCells(e, "", shownGameCols()).includes("roguelike"));
     assert.ok(!gameRow(e, null).includes("roguelike"));
     assert.match(gameRow(e, null), /grid-template-columns: minmax\(8em, 2fr\) 5em 4em/);
   });
@@ -69,7 +69,7 @@ test("unticking Genre drops it from the Games header and rows; the sort stays", 
 });
 
 test("unticking Genre does not touch Contacts; unticking Reach drops it from the header and rows", async () => {
-  const { headerRow: head, rowCells } = await import("../web/contactColumns.js");
+  const { headerRow: head, rowCells, shownContactCols } = await import("../web/contactColumns.js");
   const { contactRow } = await import("../web/marketingView.js");
   const c = { id: 1, name: "Ada", types: ["press"], reach: 5000, status: "active", next: "", due: false, last: "", fit: [] };
   await withStorage({ "doit.columns.contacts": '["reach","type"]' }, () => {
@@ -77,7 +77,7 @@ test("unticking Genre does not touch Contacts; unticking Reach drops it from the
     assert.match(head(null), /data-mk-sort="status"/);
     assert.match(head(null), /data-col-menu="contacts"/);
     assert.ok(!contactRow(c, null).includes("5k"));
-    assert.equal((rowCells(c).match(/<span class="(title|pill|mono|muted)/g) || []).length > 0, true);
+    assert.equal((rowCells(c, "", shownContactCols()).match(/<span class="(title|pill|mono|muted)/g) || []).length > 0, true);
   });
 });
 
@@ -96,4 +96,14 @@ test("the epic task table hides Who or Model and effort when unticked, and Task 
     assert.ok(!h.includes("Opus"));
     assert.match(h, /T-1\.1/);
   });
+});
+
+test("the picker saves under doit.picker, still reads the old doit.columns key, and a tick holds with storage off", () => {
+  const st = fake();
+  toggleColumn("k1", COLS, "b", st);
+  assert.ok(st.m["doit.picker.k1"] && !st.m["doit.columns.k1"]);
+  assert.deepEqual(hiddenIds("k2", fake({ "doit.columns.k2": '["c"]' })), ["c"]);
+  assert.deepEqual(hiddenIds("k3", fake({ "doit.columns.k3": '{"x":1}' })), []);
+  assert.deepEqual(ids(toggleColumn("k4", COLS, "c", null)), ["a", "b"]);
+  assert.deepEqual(ids(visibleColumns("k4", COLS, null)), ["a", "b"]);
 });

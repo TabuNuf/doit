@@ -11,15 +11,15 @@ import { linkAdd, linkRemove } from "./gameLinks.js";
 
 export { gameDetailPane };
 
-export function gameRow(e, sel, comp = "") {
-  const cols = shownGameCols();
+export function gameRow(e, sel, comp = "", cols = shownGameCols()) {
   return `<button class="mk-row gm-cols" data-game="${esc(e.key)}" aria-pressed="${sel === e.key}" ${gridStyle(cols)}>${gameCells(e, comp, cols)}</button>`;
 }
 
 /** The list column: a header row, then the games in the chosen order. */
 export function gameListPane(list, sel, sort = null, filtered = false, comp = "") {
   if (!list) return `<section class="pane"><div class="pane-h">Games</div><div class="pane-b"><div class="empty">Loading…</div></div></section>`;
-  const body = list.length ? gameHeaderRow(sort) + orderGames(list, sort).map(e => gameRow(e, sel, comp)).join("")
+  const cols = shownGameCols();
+  const body = list.length ? gameHeaderRow(sort) + orderGames(list, sort).map(e => gameRow(e, sel, comp, cols)).join("")
     : filtered ? `<div class="empty">No game matches these filters. <button data-gm-clear>Clear filters</button></div>`
       : `<div class="empty">No games yet. A game appears here when a contact covers it.</div>`;
   return `<section class="pane" aria-label="Games"><div class="pane-h">Games<span class="c">${list.length}</span></div><div class="pane-b">${body}</div></section>`;

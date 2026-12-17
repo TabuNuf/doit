@@ -45,7 +45,7 @@ const nextCell = c => c.next
   : `<span class="muted">-</span>`;
 
 /** The cells of a row, only for the shown columns; the name cell also carries the fit mark and the special mark. */
-export function rowCells(c, mark = "", cols = shownContactCols()) {
+export function rowCells(c, mark = "", cols) {
   const cell = {
     name: `<span class="title">${esc(c.name)}<span class="pills">${mark}</span></span>`,
     type: `<span class="pills">${c.types.map(t => `<span class="pill">${esc(t)}</span>`).join("")}</span>`,

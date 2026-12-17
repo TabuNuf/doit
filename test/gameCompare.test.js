@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { makeServer, makeContacts } from "../src/root.js";
 import { setup, addProfiles } from "./helpers.js";
 import { compareBlock, compRequest, uncompRequest } from "../web/gameCompare.js";
-import { gameCells } from "../web/gameColumns.js";
+import { gameCells, GAME_COLS } from "../web/gameColumns.js";
 import { gameDetailPane } from "../web/gameDetail.js";
 
 const compare = [
@@ -50,8 +50,8 @@ test("the requests mark and unmark a comp on the server, and a row shows a comp 
   assert.equal(e.compare.find(c => c.game === game).comp, "same loop");
   assert.match(compareBlock(e.compare, false), /same loop/);
   const row = (await api({ method: "GET", path: `/api/games?comp=${game}` }))[0];
-  assert.match(gameCells(row, game), /<span class="pill comp"[^>]*>comp<\/span>/);
-  assert.ok(!gameCells(row, "").includes("comp</span>"));
+  assert.match(gameCells(row, game, GAME_COLS), /<span class="pill comp"[^>]*>comp<\/span>/);
+  assert.ok(!gameCells(row, "", GAME_COLS).includes("comp</span>"));
   e = await api(uncompRequest({ key: "hades" }, game));
   assert.equal(e.compare.find(c => c.game === game).comp, null);
 });

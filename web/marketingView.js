@@ -34,15 +34,15 @@ export function fitMark(c, game) {
   return fit ? `<span class="pill fit" title="Fits ${esc(game.name)}: ${esc(fit.reason)}">fits</span>` : "";
 }
 
-export function contactRow(c, sel, game = null) {
-  const cols = shownContactCols();
+export function contactRow(c, sel, game = null, cols = shownContactCols()) {
   return `<button class="mk-row mk-cols" data-contact="${esc(c.id)}" aria-pressed="${String(sel) === String(c.id)}" ${gridStyle(cols)}>${rowCells(c, specialMark(c) + fitMark(c, game), cols)}</button>`;
 }
 
 /** The list column: a header row, then (with no sort chosen) a Due group when any contact is due and the rest, or one list in the chosen order. */
 export function listPane(contacts, sel, draftCount = null, game = null, filtered = false, sort = null, parked = [], parkedOpen = false) {
   if (!contacts) return `<section class="pane"><div class="pane-h">Contacts</div><div class="pane-b"><div class="empty">Loading…</div></div></section>`;
-  const rows = list => list.map(c => contactRow(c, sel, game)).join("");
+  const cols = shownContactCols();
+  const rows = list => list.map(c => contactRow(c, sel, game, cols)).join("");
   const due = sort ? [] : contacts.filter(c => c.due), rest = sort ? orderContacts(contacts, sort) : contacts.filter(c => !c.due);
   const group = (name, list) => list.length ? `<div class="sec-h">${name}<span class="c">${list.length}</span></div>${rows(list)}` : "";
   const body = contacts.length ? headerRow(sort) + (sort ? rows(rest) : group("Due", due) + group(due.length ? "Others" : "All", rest)) : filtered ? `<div class="empty">No contact matches these filters. <button data-mk-clear>Clear filters</button></div>` : `<div class="empty">No contacts yet.</div>`;
@@ -52,7 +52,7 @@ export function listPane(contacts, sel, draftCount = null, game = null, filtered
 /** The Parked section under the list: contacts that suit no game, folded until its header is clicked; each row shows the review date. */
 export function parkedSection(parked, open, sel, game = null) {
   if (!parked || !parked.length) return "";
-  const rows = open ? `<div class="muted" style="padding:4px 0">Not relevant to any game. Each comes up for review on its date.</div>${parked.map(c => contactRow(c, sel, game)).join("")}` : "";
+  const rows = open ? `<div class="muted" style="padding:4px 0">Not relevant to any game. Each comes up for review on its date.</div>${parked.map(c => contactRow(c, sel, game, shownContactCols())).join("")}` : "";
   return `<div class="mk-parked"><button class="sec-h" data-mk-parked aria-expanded="${open}">${open ? "▾" : "▸"} Parked<span class="c">${parked.length}</span></button>${rows}</div>`;
 }
 

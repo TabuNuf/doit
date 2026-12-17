@@ -11,15 +11,20 @@ export function registerColumns(list, columns) { lists.set(list, columns); retur
 /** The columns a list registered, or null for a list the picker does not know. */
 export const columnsOf = list => lists.get(list) ?? null;
 
-const keyOf = list => `doit.columns.${list}`;
+const keyOf = list => `doit.picker.${list}`;
+// The key before T-022.21; it shared its prefix with the pane widths. Read when the new key is absent.
+const oldKeyOf = list => `doit.columns.${list}`;
+// Choices of the visit, so a tick holds when storage is off or fails.
+const memory = new Map();
 const store = () => { try { return globalThis.localStorage ?? null; } catch { return null; } };
 
 /** The ids saved as hidden for a list; empty when storage is off or unreadable. */
 export function hiddenIds(list, storage = store()) {
-  try {
-    const v = JSON.parse(storage?.getItem(keyOf(list)) || "[]");
-    return Array.isArray(v) ? v.map(String) : [];
-  } catch { return []; }
+  if (memory.has(list)) return memory.get(list);
+  const read = key => { try { const raw = storage?.getItem(key); return raw ? JSON.parse(raw) : null; } catch { return null; } };
+  let v = read(keyOf(list));
+  if (v === null) v = read(oldKeyOf(list));
+  return Array.isArray(v) ? v.map(String) : [];
 }
 
 /** The columns to show, in order; the first never hides. */
@@ -39,7 +44,8 @@ export function toggleColumn(list, columns, id, storage = store()) {
   if (columns[0]?.id !== id) {
     const hidden = new Set(hiddenIds(list, storage));
     hidden.has(id) ? hidden.delete(id) : hidden.add(id);
-    try { storage?.setItem(keyOf(list), JSON.stringify([...hidden])); } catch { /* storage off */ }
+    memory.set(list, [...hidden]);
+    try { storage?.setItem(keyOf(list), JSON.stringify([...hidden])); } catch { /* storage off: the visit's choice stays in memory */ }
   }
   return visibleColumns(list, columns, storage);
 }

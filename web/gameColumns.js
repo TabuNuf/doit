@@ -37,7 +37,7 @@ export function gameHeaderRow(sort) {
 const mono = (text, title) => text === "" ? `<span class="muted">-</span>` : `<span class="mono" title="${esc(title)}">${esc(text)}</span>`;
 
 /** The cells of a row, only for the shown columns: the title carries a pill for each store (and `comp` when marked for the game `comp`), the rating its label, the sales estimate its source. */
-export function gameCells(e, comp = "", cols = shownGameCols()) {
+export function gameCells(e, comp = "", cols) {
   const from = e.estimates.salesFrom || "";
   const cell = {
     title: `<span class="title">${esc(e.title)}<span class="pills">${comp && (e.comps ?? []).some(c => c.game === comp) ? `<span class="pill comp" title="Marked comparable to ${esc(comp)}">comp</span>` : ""}${Object.keys(e.stores).map(k => `<span class="pill">${esc(k)}</span>`).join("")}</span></span>`,

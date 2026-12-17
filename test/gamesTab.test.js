@@ -53,8 +53,8 @@ test("the list has seven sortable headers and a row per game with its cells", as
 });
 
 test("a figure from the entry's own source has no tilde, and the empty states say so in plain text", async () => {
-  const { gameCells } = await import("../web/gameColumns.js");
-  assert.match(gameCells(entry("a", { estimates: { sales: 5000, salesFrom: "gamalytic" } })), /title="From gamalytic">5k</);
+  const { gameCells, GAME_COLS } = await import("../web/gameColumns.js");
+  assert.match(gameCells(entry("a", { estimates: { sales: 5000, salesFrom: "gamalytic" } }), "", GAME_COLS), /title="From gamalytic">5k</);
   const { gameListPane } = await import("../web/gamesTab.js");
   assert.match(gameListPane(null, null), /Loading/);
   assert.match(gameListPane([], null), /No games yet/);
