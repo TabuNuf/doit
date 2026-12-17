@@ -1,6 +1,6 @@
 # EPIC-022: Conformance
 
-Status: Planned
+Status: Active
 Goal: Drift found at EPIC-021's close is fixed before the next release.
 Design: Architecture.md
 
@@ -48,12 +48,28 @@ Design: Architecture.md
 - [ ] T-022.40 Tests hold the two hiding decisions (done when: One test for the waiting list and one for Linked tasks hold what Design.md, section Epics, says; npm test passes)
 - [ ] T-022.41 Mac app: a server it did not start is watched too (done when: A test stops a server the app found running and gets the stopped state, one replaced within 10 s is adopted and not stopped at quit; npm test passes)
 - [ ] T-022.42 Mac app: a lost window returns to the primary screen (done when: A test with the primary display listed second centres the window on it; npm test passes)
+- [ ] T-022.43 Check in play (done when: Every check is confirmed, or its failure is a task in this epic.)
 
 ## Test plan
+
+- Batch A: T-022.8, .3, .2, .4, .25 (domain comma lists and helpers): development
+- Batch B: T-022.17, .12, .22, .24, .1 (contacts domain): development
+- Batch C: T-022.16, .9, .37, .13 (CLI parse, Board and ContactBook splits): development
+- Batch D: T-022.18, .11, .23, .5, .6 (contact pane, small web dedup): development
+- Batch E: T-022.10, .15, .7, .14 (web lists and Marketing view): development
+- Batch F: T-022.19, .21, .20, .32 (column picker, CSS): development
+- Batch G: T-022.27, .33, .38, .39, .40 (project page, hiding decisions): development
+- Batch H: T-022.28, .29, .36, .30, .31 (epic page): development
+- Batch I: T-022.34, .35, .41, .42 (detail helpers, Mac app findings): development
+- T-022.26 waits for Tabu's word that migrate-scale ran on the real data.
+- Performance: none
+- Check in play: T-022.43
 
 ## Notes
 
 Decisions and deviations, newest first.
+
+- 2026-12-17: set Active for the build. The epic had no Test plan and no Check in play task; both added at the start, the checks taken from the tasks whose done-when must be seen running. T-022.41 and T-022.42 came from EPIC-034's close audit.
 
 ## Close audit
 
