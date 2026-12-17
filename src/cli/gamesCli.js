@@ -1,10 +1,11 @@
 // The game commands of the doit CLI: the Games tab's entries, read and written through the GameCatalog.
 
 import { countLabel } from "../domain/contacts.js";
+import { SCORES } from "../domain/gameEntries.js";
 import { keyValues } from "./parse.js";
 
 const USAGE = {
-  games: "doit games [--genre g] [--keyword k] [--scale s] [--stage s] [--store s] [--rating n] [--reviews n] [--covered n] [--comp <game>] [--similar <game>] [--no-facts] [--json]",
+  games: "doit games [--genre g] [--keyword k] [--scale s] [--stage s] [--store s] [--rating n] [--reviews n] [--covered n] [--comp <game>] [--similar <game>] [--no-facts] [--no-types] [--json]",
   show: "doit game show <title> [--json]",
   add: "doit game add <title>",
   set: "doit game set <title> key=value ...",
@@ -32,7 +33,7 @@ function line(e) {
   return `${e.title}  ${e.genres.join(", ") || "-"}  scale ${e.scales.join("+") || "-"}  rating ${e.rating === null ? "-" : e.rating + "%"}  reviews ${n(e.reviews)}  sales ${sales}  covered ${e.coverage.count}  ${stores}`;
 }
 
-const SHOWN = ["developer", "publisher", "release", "stage", "platforms", "genres", "keywords", "modes", "scales", "hook", "look", "description", "worked", "notes", "team", "devTime", "festivals", "earlyAccess", "demo",
+const SHOWN = ["types", ...SCORES, "developer", "publisher", "release", "stage", "platforms", "genres", "keywords", "modes", "scales", "hook", "look", "description", "worked", "notes", "team", "devTime", "festivals", "earlyAccess", "demo",
   "price", "launchPrice", "reviews", "rating", "ratingLabel", "metacritic", "opencritic", "sales", "revenue", "salesSource", "peakPlayers", "followers", "languages", "playtime", "sources", "checked"];
 
 export class GamesCli {
@@ -43,7 +44,7 @@ export class GamesCli {
 
   games(pos, flags) {
     const list = this.catalog.list({ genre: flags.genre, keyword: flags.keyword, scale: flags.scale, stage: flags.stage, store: flags.store, rating: flags.rating, reviews: flags.reviews,
-      covered: flags.covered, comp: flags.comp, similar: flags.similar, noFacts: flags["no-facts"] });
+      covered: flags.covered, comp: flags.comp, similar: flags.similar, noFacts: flags["no-facts"], noTypes: flags["no-types"] });
     if (flags.json) return this.print(JSON.stringify(list, null, 1));
     if (!list.length) return this.print("No games.");
     for (const e of list) this.print(line(e) + (e.shared !== undefined ? `  shared ${e.shared}` : ""));

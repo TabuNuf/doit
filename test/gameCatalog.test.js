@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { makeMarketing } from "../src/root.js";
@@ -94,4 +96,20 @@ test("tags lists the genres and keywords in use, sorted without case", t => {
   games.set("A", { genres: "Zen, action", keywords: "cozy" });
   games.set("B", { genres: "Action, Co-op", keywords: "Cozy, roguelike" });
   assert.deepEqual(games.tags(), { genres: ["action", "Co-op", "Zen"], keywords: ["cozy", "roguelike"] });
+});
+
+test("set checks types against the list and keeps types and scores on covered games", t => {
+  const { s, book, games, cover } = world(t);
+  fs.writeFileSync(path.join(s.root, "marketing", "Docs", "GameTypes.md"), "- puzzle: cozy\n- cozy: puzzle\n");
+  const id = cover("Ada", 100, "Tunic", "2026-10-01");
+  const e = games.set("Tunic", { types: "Puzzle", pressure: "2" });
+  assert.deepEqual([e.types, e.pressure], [["puzzle"], 2]);
+  assert.throws(() => games.set("Tunic", { types: "racing" }), ContactError);
+  assert.throws(() => games.set("Tunic", { types: "puzzle,cozy,puzzle2" }), ContactError);
+  assert.throws(() => games.set("Tunic", { pressure: "4" }), ContactError);
+  assert.equal(games.list({ noTypes: true }).length, 1);
+  const g = book.source.get(id).games[0];
+  assert.deepEqual([g.types, g.pressure, g.killer], [["puzzle"], 2, null]);
+  games.set("Tunic", { types: "" });
+  assert.deepEqual(games.get("Tunic").types, []);
 });

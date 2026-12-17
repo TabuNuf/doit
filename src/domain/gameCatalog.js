@@ -7,6 +7,7 @@
 // The ContactBook gives the contacts' covered games (`list({all: true})`, rows title, kind, date, source) and the profiles.
 
 import { ContactError, line } from "./contacts.js";
+import { checkTypes } from "./gameTypes.js";
 import { makeEntry, checkEntry, entryKey, entryFilter, estimates, compare } from "./gameEntries.js";
 
 export class GameCatalog {
@@ -59,7 +60,10 @@ export class GameCatalog {
   /** Changes named fields (see `checkEntry`); the result is checked as a whole entry before it is written. */
   set(title, changes) {
     const { comps, ...current } = this.#entry(title);
-    this.source.update(current.key, checkEntry(changes, current));
+    const key = Object.keys(changes).find(k => k.trim().toLowerCase() === "types");
+    const given = key === undefined ? [] : (Array.isArray(changes[key]) ? changes[key] : String(changes[key] ?? "").split(",")).filter(s => String(s).trim());
+    const checked = given.length ? { ...changes, [key]: checkTypes(given, this.types()) } : changes;
+    this.source.update(current.key, checkEntry(checked, current));
     return this.get(current.key);
   }
 

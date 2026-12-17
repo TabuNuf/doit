@@ -4,6 +4,8 @@ import { ContactError, SCALES, checkDate, checkGenres, checkScales, line, oneOf,
 
 export const STORES = ["steam", "epic", "gog", "itch", "playstation", "xbox", "switch", "appstore", "googleplay", "humble", "other"];
 export const TRACKERS = ["gamalytic", "steamdb", "vgchartz", "steamspy", "steamcharts", "metacritic", "opencritic", "howlongtobeat", "igdb", "other"];
+/** The six player-type scores, each 0 to 3 or null. */
+export const SCORES = ["achiever", "explorer", "socialiser", "killer", "pressure", "creation"];
 export const GAME_STAGES = ["unreleased", "demo", "early-access", "released"];
 /** Copies sold per Steam review: a rule of thumb, to check against current figures. */
 export const SALES_PER_REVIEW = 30;
@@ -16,7 +18,7 @@ const COUNTS = ["reviews", "sales", "revenue", "peakPlayers", "followers", "lang
 const PERCENT = ["rating", "metacritic", "opencritic"];
 const URL = /^https?:\/\/\S+$/i;
 
-const FIELDS = ["title", ...LINE, ...BLOCK, "release", "stage", ...TAGS, "stores", "trackers", "scales", ...MONEY, ...COUNTS, ...PERCENT, "playtime", "salesSource", "demo", "sources", "checked"];
+const FIELDS = ["title", ...LINE, ...BLOCK, "release", "stage", ...TAGS, "stores", "trackers", "scales", ...MONEY, ...COUNTS, ...PERCENT, "playtime", "salesSource", "demo", "sources", "checked", "types", ...SCORES];
 const ALIAS = { scale: "scales", store: "stores", tracker: "trackers" };
 const BY_LOWER = new Map(FIELDS.map(f => [f.toLowerCase(), f]));
 
@@ -32,9 +34,18 @@ export function makeEntry(title) {
   const e = { key: entryKey(t), title: t };
   for (const f of [...LINE, ...BLOCK, "release", "stage", "salesSource", "demo", "checked"]) e[f] = "";
   for (const f of TAGS) e[f] = [];
-  e.stores = {}; e.trackers = {}; e.scales = []; e.sources = [];
+  e.stores = {}; e.trackers = {}; e.scales = []; e.sources = []; e.types = [];
+  for (const f of SCORES) e[f] = null;
   for (const f of [...MONEY, ...COUNTS, ...PERCENT, "playtime"]) e[f] = null;
   return e;
+}
+
+/** A player-type score: a whole number from 0 to 3, or empty for none. */
+function score(value, what) {
+  if (empty(value)) return null;
+  const n = typeof value === "string" ? Number(value.trim()) : value;
+  if (!Number.isInteger(n) || n < 0 || n > 3) throw new ContactError(`${what} must be a whole number from 0 to 3: ${value}`);
+  return n;
 }
 
 function number(value, what) {
@@ -115,6 +126,8 @@ function apply(entry, field, value) {
   if (TAGS.includes(field)) return checkGenres(value);
   if (field === "scales") return checkScales(value);
   if (field === "sources") return urlList(value);
+  if (field === "types") return [...new Set((Array.isArray(value) ? value : String(value ?? "").split(",")).map(s => String(s).trim().toLowerCase()).filter(Boolean))];
+  if (SCORES.includes(field)) return score(value, field);
   if (BLOCK.includes(field)) return String(value ?? "").trim();
   if (LINE.includes(field)) return line(value);
   if (empty(value)) return makeEntry("x")[field];
@@ -171,7 +184,7 @@ export function compare(entry, profile) {
 const flag = v => v === true || /^(1|true|yes)$/i.test(String(v ?? "").trim());
 const least = (v, what) => (empty(v) ? null : what === "rating" ? percent(typeof v === "string" ? Number(v.trim().replace(/%$/, "")) : v, "rating") : count(v, what));
 
-/** The entry-only filters as a predicate: {genre, keyword, scale, stage, store, rating (at least), reviews (at least), noFacts}; all given must match. */
+/** The entry-only filters as a predicate: {genre, keyword, scale, stage, store, rating (at least), reviews (at least), noFacts, noTypes: no type or a score missing}; all given must match. */
 export function entryFilter(filter = {}) {
   const has = (list, v) => list.some(x => x.toLowerCase() === v);
   const genre = empty(filter.genre) ? null : line(filter.genre).toLowerCase();
@@ -183,6 +196,7 @@ export function entryFilter(filter = {}) {
   const rating = least(filter.rating, "rating");
   const reviews = least(filter.reviews, "reviews");
   const noFacts = flag(filter.noFacts);
+  const noTypes = flag(filter.noTypes);
   return e => (!genre || has(e.genres, genre))
     && (!keyword || has(e.keywords, keyword))
     && (!scale || e.scales.includes(scale))
@@ -190,5 +204,6 @@ export function entryFilter(filter = {}) {
     && (!store || Boolean(e.stores[store]))
     && (rating === null || (e.rating !== null && e.rating >= rating))
     && (reviews === null || (e.reviews !== null && e.reviews >= reviews))
-    && (!noFacts || !e.checked);
+    && (!noFacts || !e.checked)
+    && (!noTypes || !e.types.length || SCORES.some(s => e[s] === null));
 }

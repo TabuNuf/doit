@@ -8,7 +8,7 @@ import { takeGenreLines } from "../domain/contactImport.js";
 import { SCALES } from "../domain/contacts.js";
 import { entryKey } from "../domain/gameEntries.js";
 
-const VERSION = 9;
+const VERSION = 10;
 
 const SCHEMA_V1 = `
   CREATE TABLE contacts (
@@ -109,6 +109,12 @@ const V9 = `
   );
 `;
 
+// v10: the types of a covered game (comma separated, one or two) and its six player-type scores, 0 to 3 or null.
+const V10 = `
+  ALTER TABLE game_entries ADD COLUMN types TEXT NOT NULL DEFAULT '';
+  ${["achiever", "explorer", "socialiser", "killer", "pressure", "creation"].map(s => `ALTER TABLE game_entries ADD COLUMN ${s} INTEGER;`).join("\n  ")}
+`;
+
 export class MarketingDb {
   constructor(dir) {
     this.dir = dir;
@@ -149,6 +155,7 @@ export class MarketingDb {
       if (v < 7) this.db.exec(V7);
       if (v < 8) this.db.exec(V8);
       if (v < 9) this.#entriesFromGames();
+      if (v < 10) this.db.exec(V10);
       this.db.exec(`PRAGMA user_version = ${VERSION}`);
     });
   }

@@ -3,9 +3,9 @@
 
 const snake = f => f.replace(/[A-Z]/g, c => "_" + c.toLowerCase());
 const TEXT = ["title", "developer", "publisher", "release", "stage", "description", "hook", "look", "team", "devTime", "festivals", "earlyAccess", "ratingLabel", "worked", "notes", "salesSource", "demo", "checked"];
-const LISTS = ["platforms", "genres", "keywords", "modes", "scales"];
+const LISTS = ["platforms", "genres", "keywords", "modes", "scales", "types"];
 const JSONS = ["stores", "trackers", "sources"];
-const NUMBERS = ["price", "launchPrice", "reviews", "sales", "revenue", "peakPlayers", "followers", "languages", "rating", "metacritic", "opencritic", "playtime"];
+const NUMBERS = ["price", "launchPrice", "reviews", "sales", "revenue", "peakPlayers", "followers", "languages", "rating", "metacritic", "opencritic", "playtime", "achiever", "explorer", "socialiser", "killer", "pressure", "creation"];
 const FIELDS = [...TEXT, ...LISTS, ...JSONS, ...NUMBERS];
 const COLUMNS = FIELDS.map(f => `"${snake(f)}"`);
 

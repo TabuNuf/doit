@@ -41,7 +41,7 @@ test("a contact with channels, fit and touches is read back after reopening", ()
   assert.deepEqual(c, {
     ...ADA, id,
     fit: [{ game: "bunny-bunker", reason: "plays co-op" }, { game: "good-box", reason: "likes puzzles" }],
-    games: [{ ...G, title: "tiny quest", kind: "played" }],
+    games: [{ ...G, title: "tiny quest", kind: "played", types: [], achiever: null, explorer: null, socialiser: null, killer: null, pressure: null, creation: null }],
     touches: [{ date: "2026-11-05", kind: "video", game: "", note: "" }, { date: "2026-11-05", kind: "reply", game: "bunny-bunker", note: "" }, { date: "2026-11-01", kind: "mail", game: "bunny-bunker", note: "" }],
   });
   assert.deepEqual(b.get(id), c);
@@ -57,16 +57,16 @@ test("the file and its schema version are made on first open and kept on the nex
   s.close();
   assert.ok(fs.existsSync(path.join(dir, "marketing.db")));
   const b = open(dir);
-  assert.equal(b.db.prepare("PRAGMA user_version").get().user_version, 9);
+  assert.equal(b.db.prepare("PRAGMA user_version").get().user_version, 10);
   b.close();
 });
 
 test("a file from a newer schema is refused", () => {
   const dir = home();
   const a = open(dir);
-  a.db.exec("PRAGMA user_version = 10");
+  a.db.exec("PRAGMA user_version = 11");
   a.close();
-  assert.throws(() => open(dir).all(), /version 10/);
+  assert.throws(() => open(dir).all(), /version 11/);
 });
 
 test("update replaces fields and channels and keeps fit and touches; a second fit replaces the reason", () => {
@@ -136,7 +136,7 @@ test("a version 1 file is migrated in place and keeps its contacts and touches",
   const m = new MarketingDb(dir);
   const store = new SqliteContacts(m);
   assert.deepEqual(store.get(1).touches, [{ date: "2026-10-01", kind: "mail", game: "good-box", note: "" }]);
-  assert.equal(m.db.prepare("PRAGMA user_version").get().user_version, 9);
+  assert.equal(m.db.prepare("PRAGMA user_version").get().user_version, 10);
   assert.equal(new SqliteDrafts(m).all().length, 0);
   store.addTouch(1, { date: "2026-11-01", kind: "mail", note: "S", ref: "<x@example.com>" });
   assert.equal(store.get(1).touches.length, 2);
@@ -168,7 +168,7 @@ test("a version 2 file is migrated, keeps its contacts and drafts, and reads an 
   const m = new MarketingDb(dir);
   const store = new SqliteContacts(m);
   assert.equal(store.get(1).event, null);
-  assert.equal(m.db.prepare("PRAGMA user_version").get().user_version, 9);
+  assert.equal(m.db.prepare("PRAGMA user_version").get().user_version, 10);
   assert.equal(new SqliteDrafts(m).all().length, 1);
   const event = {
     year: 2027, starts: "2027-02-23", ends: "2027-03-02", deadline: "2027-01-15", cost: "free", where: "steam",
@@ -207,7 +207,7 @@ test("a version 4 file is migrated: special appears empty, contacts stay, and a 
   first.close();
   const store = new SqliteContacts(new MarketingDb(dir));
   assert.equal(store.get(1).special, "");
-  assert.equal(store.db.prepare("PRAGMA user_version").get().user_version, 9);
+  assert.equal(store.db.prepare("PRAGMA user_version").get().user_version, 10);
   store.update(1, { ...ADA, special: "Friend since 2019" });
   assert.equal(store.get(1).special, "Friend since 2019");
   store.update(1, { ...ADA, special: "" });
@@ -226,12 +226,27 @@ test("a version 8 file is migrated: one entry per distinct title with the union 
   add.run(2, "Tunic", "solo", "");
   first.close();
   const store = new SqliteContacts(new MarketingDb(dir));
-  assert.equal(store.db.prepare("PRAGMA user_version").get().user_version, 9);
+  assert.equal(store.db.prepare("PRAGMA user_version").get().user_version, 10);
   assert.deepEqual(store.db.prepare("SELECT key, title, scales, genres FROM game_entries ORDER BY key").all().map(r => ({ ...r })), [
     { key: "hades", title: "Hades", scales: "indie,aa", genres: "Action,Roguelike,Co-op" },
     { key: "tunic", title: "Tunic", scales: "solo", genres: "" },
   ]);
   const [a, b] = store.all();
   assert.deepEqual([a.games[0].scales, a.games[0].genres, b.games.find(g => g.title === "HADES").scales], [["indie", "aa"], ["Action", "Roguelike", "Co-op"], ["indie", "aa"]]);
+  store.close();
+});
+
+test("a version 9 file gains the types and score columns, old entries read as untyped", () => {
+  const dir = home();
+  const first = new MarketingDb(dir);
+  first.db.exec("INSERT INTO contacts (name, types) VALUES ('A', 'influencer'); INSERT INTO games (contact_id, title, scales, kind, date, source) VALUES (1, 'Hades', 'indie', 'played', '2026-01-01', 'https://x.example'); INSERT INTO game_entries (key, title) VALUES ('hades', 'Hades')");
+  first.db.exec("ALTER TABLE game_entries DROP COLUMN types; " + ["achiever", "explorer", "socialiser", "killer", "pressure", "creation"].map(c => `ALTER TABLE game_entries DROP COLUMN ${c};`).join(" ") + " PRAGMA user_version = 9");
+  first.close();
+  const store = new SqliteContacts(new MarketingDb(dir));
+  assert.equal(store.db.prepare("PRAGMA user_version").get().user_version, 10);
+  const g = store.all()[0].games[0];
+  assert.deepEqual([g.types, g.achiever, g.creation], [[], null, null]);
+  store.db.exec("UPDATE game_entries SET types = 'puzzle', pressure = 3");
+  assert.deepEqual([store.all()[0].games[0].types, store.all()[0].games[0].pressure], [["puzzle"], 3]);
   store.close();
 });

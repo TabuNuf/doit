@@ -94,3 +94,19 @@ test("entryFilter narrows by each entry field and refuses bad values", () => {
   assert.throws(() => entryFilter({ store: "x" }), /Unknown store/);
   assert.throws(() => entryFilter({ scale: "x" }), /Unknown scale/);
 });
+
+test("types and the six scores: normalised, checked and cleared", async () => {
+  const { makeEntry, checkEntry, entryFilter, SCORES } = await import("../src/domain/gameEntries.js");
+  const e = makeEntry("Hades");
+  assert.deepEqual([e.types, ...SCORES.map(s => e[s])], [[], null, null, null, null, null, null]);
+  const set = checkEntry({ types: "City Builder, colony sim", pressure: "2", creation: 0 }, e);
+  assert.deepEqual([set.types, set.pressure, set.creation, set.killer], [["city builder", "colony sim"], 2, 0, null]);
+  assert.equal(checkEntry({ pressure: "" }, set).pressure, null);
+  assert.throws(() => checkEntry({ pressure: 4 }, e), /0 to 3/);
+  assert.throws(() => checkEntry({ killer: "1.5" }, e), /0 to 3/);
+  const none = entryFilter({ noTypes: true });
+  assert.equal(none(set), true);
+  const full = checkEntry({ achiever: 1, explorer: 1, socialiser: 1, killer: 1, pressure: 1, creation: 1 }, set);
+  assert.equal(none(full), false);
+  assert.equal(none(makeEntry("x")), true);
+});

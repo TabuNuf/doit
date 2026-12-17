@@ -114,3 +114,18 @@ test("game-types prints the list, and says so when the file is missing", t => {
   fs.writeFileSync(path.join(docs, "GameTypes.md"), "# Types\n\n- Puzzle: decorating game\n- decorating game: puzzle, cozy\n");
   assert.equal(run("game-types").out, "puzzle: decorating game\ndecorating game: puzzle, cozy\n");
 });
+
+test("game set takes types and scores, show prints them, games --no-types lists the rest", t => {
+  const s = setup(); t.after(s.cleanup);
+  const run = covered(s);
+  fs.writeFileSync(path.join(s.root, "marketing", "Docs", "GameTypes.md"), "- roguelike: platformer\n- platformer: roguelike\n");
+  assert.equal(run("game", "set", "Hades", "types=roguelike", "pressure=2").code, 0);
+  assert.match(run("game", "show", "Hades").out, /types roguelike\npressure 2/);
+  assert.equal(run("game", "set", "Hades", "pressure=4").code, 1);
+  assert.equal(run("game", "set", "Hades", "types=racing").code, 1);
+  const none = run("games", "--no-types").out;
+  assert.match(none, /Hades/);
+  assert.match(none, /Celeste/);
+  run("game", "set", "Hades", "achiever=1", "explorer=1", "socialiser=1", "killer=1", "creation=1");
+  assert.doesNotMatch(run("games", "--no-types").out, /Hades/);
+});

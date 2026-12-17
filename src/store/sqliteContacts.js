@@ -1,7 +1,7 @@
 // SqliteContacts: the ContactSource port on `marketing.db` in the app's data folder.
 // The database handle and its schema come from `MarketingDb`. A festival's event is a row in `events`.
 
-import { entryKey } from "../domain/gameEntries.js";
+import { entryKey, SCORES } from "../domain/gameEntries.js";
 
 const split = v => (v ? v.split(",") : []);
 const toEvent = r => ({
@@ -25,7 +25,7 @@ export class SqliteContacts {
     const channels = by("SELECT contact_id, kind, url, followers, active, dead FROM channels ORDER BY position");
     const fit = by("SELECT contact_id, game, reason FROM fit ORDER BY game");
     const games = by("SELECT contact_id, title, scales, kind, date, source, genres FROM games ORDER BY date DESC, title");
-    const entries = new Map(this.db.prepare("SELECT key, scales, genres FROM game_entries").all().map(e => [e.key, e]));
+    const entries = new Map(this.db.prepare(`SELECT key, scales, genres, types, ${SCORES.join(", ")} FROM game_entries`).all().map(e => [e.key, e]));
     const touches = by("SELECT contact_id, date, kind, game, note FROM touches ORDER BY date DESC, id DESC");
     const events = new Map(this.db.prepare("SELECT * FROM events").all().map(r => [r.contact_id, toEvent(r)]));
     return this.db.prepare("SELECT * FROM contacts ORDER BY id").all().map(r => ({
@@ -34,7 +34,7 @@ export class SqliteContacts {
       reddit: r.reddit, scales: split(r.scales), scaleNote: r.scale_note, checked: r.checked,
       channels: (channels.get(r.id) ?? []).map(({ kind, url, followers, active, dead }) => ({ kind, url, followers, active, dead })),
       fit: (fit.get(r.id) ?? []).map(({ game, reason }) => ({ game, reason })),
-      games: (games.get(r.id) ?? []).map(g => { const e = entries.get(entryKey(g.title)) ?? g; return { title: g.title, scales: split(e.scales), kind: g.kind, date: g.date, source: g.source, genres: split(e.genres) }; }),
+      games: (games.get(r.id) ?? []).map(g => { const e = entries.get(entryKey(g.title)) ?? g; return { title: g.title, scales: split(e.scales), kind: g.kind, date: g.date, source: g.source, genres: split(e.genres), types: split(e.types), ...Object.fromEntries(SCORES.map(s => [s, e[s] ?? null])) }; }),
       touches: (touches.get(r.id) ?? []).map(({ date, kind, game, note }) => ({ date, kind, game, note })),
       event: events.get(r.id) ?? null,
     }));
