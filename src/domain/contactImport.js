@@ -42,8 +42,8 @@ const ALIASES = {
   bb2: ["bb2"],
 };
 const FIELD_OF = Object.fromEntries(Object.entries(ALIASES).flatMap(([f, names]) => names.map(n => [n, f])));
-// Channel columns: header (lower case) to channel kind.
-const KIND_OF = { linktree: "linktree", youtube: "youtube", twitch: "twitch", steam: "steam", discord: "discord", bluesky: "bluesky", x: "x", instagram: "instagram", facebook: "facebook", kick: "kick", tiktok: "tiktok", reddit: "reddit", patreon: "patreon", rumble: "rumble", www: "website" };
+// Channel columns: header (lower case) to channel kind. Not every kind of CHANNEL_KINDS: the sheet has no podcast column, and its WWW column is the website kind.
+export const KIND_OF = { linktree: "linktree", youtube: "youtube", twitch: "twitch", steam: "steam", discord: "discord", bluesky: "bluesky", x: "x", instagram: "instagram", facebook: "facebook", kick: "kick", tiktok: "tiktok", reddit: "reddit", patreon: "patreon", rumble: "rumble", www: "website" };
 // A bare @handle on these columns becomes a profile link.
 const HANDLE_URL = { bluesky: h => `https://bsky.app/profile/${h}`, x: h => `https://x.com/${h}`, instagram: h => `https://instagram.com/${h}`, twitch: h => `https://twitch.tv/${h}`, youtube: h => `https://youtube.com/@${h}` };
 /** The game the sheet's BB1 and BB2 mailings were for (a project id). */

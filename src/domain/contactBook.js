@@ -21,8 +21,8 @@ const day = d => {
 /** The input fields of a stored contact: what `makeContact` takes, without the facts the book adds. */
 const plain = ({ fit, games, touches, due, id, last, active, relevant, why, nowRelevant, ...fields }) => fields;
 
-/** Channel kinds that name one person; a shared Discord server or a website does not. */
-const PERSONAL = new Set(["youtube", "twitch", "kick", "tiktok", "bluesky", "x", "instagram", "facebook", "reddit", "patreon", "rumble", "linktree", "steam"]);
+/** Channel kinds that name one person; a shared Discord server or a website does not. Shorter than CHANNEL_KINDS: it leaves out discord, podcast and website. */
+export const PERSONAL = new Set(["youtube", "twitch", "kick", "tiktok", "bluesky", "x", "instagram", "facebook", "reddit", "patreon", "rumble", "linktree", "steam"]);
 
 const linkKey = url => String(url).trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/+$/, "");
 
