@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { makeServer, makeContacts } from "../src/root.js";
+import { makeServer, makeContacts, makeFestivals } from "../src/root.js";
 import { setup, addProfiles } from "./helpers.js";
 
 async function serve(t) {
@@ -22,7 +22,7 @@ async function serve(t) {
 test("a campaign for an application is created from the page and listed under it", async t => {
   const { campaignForm, campaignRequest, campaignsFor, campaignsPane } = await import("../web/campaignsPane.js");
   const { s, api } = await serve(t);
-  makeContacts({ home: s.home, now: () => s.clock.t }).upsertFestival("Steam Next Fest", 2027, { event: { deadline: "2026-12-01", where: "steam" } });
+  makeFestivals({ home: s.home, now: () => s.clock.t }).upsertFestival("Steam Next Fest", 2027, { event: { deadline: "2026-12-01", where: "steam" } });
   const profiles = (await api("/api/profiles")).body;
   const events = (await api("/api/festivals")).body;
   const form = campaignForm(profiles, "doit", events);

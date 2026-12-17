@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { ContactBook } from "../src/domain/contactBook.js";
+import { FestivalBook } from "../src/domain/festivalBook.js";
 import { Outreach } from "../src/domain/outreach.js";
 import { parseEpic, parseTaskFile, formatTaskFile } from "../src/store/markdown.js";
 import { setup } from "./helpers.js";
@@ -15,7 +16,7 @@ function world(t) {
   const s = setup(); t.after(s.cleanup);
   const book = new ContactBook(new MemoryContacts(), shelf, () => new Date("2026-11-20T09:00:00"));
   book.add({ name: "Ada Plays", types: ["influencer"], reach: 20000 });
-  const outreach = new Outreach(s.board, book, () => s.clock.t);
+  const outreach = new Outreach(s.board, book, () => s.clock.t, undefined, new FestivalBook(book.source, book.shelf, book.now));
   s.board.subscribe(f => outreach.taskDone(f));
   const epic = s.board.addEpic("game", "Next Fest", { status: "Active", game: "bunny-bunker", event: "2027-02-01" });
   return { ...s, book, epic };

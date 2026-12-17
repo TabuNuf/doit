@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { Board } from "./domain/board.js";
 import { ContactBook } from "./domain/contactBook.js";
+import { FestivalBook } from "./domain/festivalBook.js";
 import { GameCatalog } from "./domain/gameCatalog.js";
 import { Mailroom } from "./domain/mailroom.js";
 import { ActivityLog } from "./domain/activity.js";
@@ -51,6 +52,11 @@ export function makeContacts({ home = dataDir(), now, db = new MarketingDb(home)
   return new ContactBook(new SqliteContacts(db), new ProfileShelf(new SettingsFile(home)), now);
 }
 
+/** The festival book over the same `marketing.db` and profiles as the contacts. */
+export function makeFestivals({ home = dataDir(), now, db = new MarketingDb(home) } = {}) {
+  return new FestivalBook(new SqliteContacts(db), new ProfileShelf(new SettingsFile(home)), now);
+}
+
 /** The mailroom over the same `db` and `book` as the contacts (one marketing.db handle per process).
  *  `ports` overrides account, sender, mailbox or random, for tests. */
 export function makeMailroom({ home = dataDir(), now, db, book, ports = {} }) {
@@ -66,18 +72,18 @@ export function makeGames({ db, book }) {
   return new GameCatalog(new SqliteGames(db), book);
 }
 
-/** The contact book, the mailroom and the games catalog, sharing one `marketing.db`. */
+/** The contact book, the festival book, the mailroom and the games catalog, sharing one `marketing.db`. */
 export function makeMarketing(options = {}) {
   const home = options.home ?? dataDir();
   const db = new MarketingDb(home);
   const book = makeContacts({ ...options, home, db });
-  return { book, mailroom: makeMailroom({ ...options, home, db, book }), games: makeGames({ db, book }) };
+  return { book, festivals: makeFestivals({ ...options, home, db }), mailroom: makeMailroom({ ...options, home, db, book }), games: makeGames({ db, book }) };
 }
 
-/** Outreach over the board and the book, listening for the board's done facts. */
-export function makeOutreach({ board, book, now, home = dataDir() }) {
+/** Outreach over the board, the book and the festivals, listening for the board's done facts. */
+export function makeOutreach({ board, book, festivals, now, home = dataDir() }) {
   const settings = new SettingsFile(home);
-  const outreach = new Outreach(board, book, now, () => marketingProjectOf(settings.read()));
+  const outreach = new Outreach(board, book, now, () => marketingProjectOf(settings.read()), festivals);
   board.subscribe(fact => outreach.taskDone(fact));
   return outreach;
 }
@@ -86,9 +92,9 @@ export function makeCli(options = {}) {
   const log = makeActivity(options);
   const board = makeBoard({ ...options, log });
   const readText = file => fs.readFileSync(file, "utf8");
-  const { book, mailroom, games } = makeMarketing(options);
-  const outreach = makeOutreach({ board, book, now: options.now, home: options.home });
-  return new Cli(board, options.out || process.stdout, options.err || process.stderr, new ClaudeView(board, log, options.now, outreach), book, readText, mailroom, outreach, games);
+  const { book, festivals, mailroom, games } = makeMarketing(options);
+  const outreach = makeOutreach({ board, book, festivals, now: options.now, home: options.home });
+  return new Cli(board, options.out || process.stdout, options.err || process.stderr, new ClaudeView(board, log, options.now, outreach), book, readText, mailroom, outreach, games, festivals);
 }
 
 export function makeServer(options = {}) {
@@ -97,7 +103,7 @@ export function makeServer(options = {}) {
   const board = makeBoard({ ...options, log });
   const home = options.home ?? dataDir();
   const changes = new ChangeWatcher(new SettingsFile(home), new EpicWorktrees(), home);
-  const { book, mailroom, games } = makeMarketing({ ...options, home });
-  const outreach = makeOutreach({ board, book, now: options.now, home });
-  return new HttpServer(board, webDir, options.commit ?? null, makeDocs({ home, board }), new ClaudeView(board, log, options.now, outreach), changes, book, mailroom, outreach, games);
+  const { book, festivals, mailroom, games } = makeMarketing({ ...options, home });
+  const outreach = makeOutreach({ board, book, festivals, now: options.now, home });
+  return new HttpServer(board, webDir, options.commit ?? null, makeDocs({ home, board }), new ClaudeView(board, log, options.now, outreach), changes, book, mailroom, outreach, games, festivals);
 }

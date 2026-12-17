@@ -1,7 +1,7 @@
 // The Festivals pane from a fixture, and the route's rules.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { makeServer, makeContacts } from "../src/root.js";
+import { makeServer, makeContacts, makeFestivals } from "../src/root.js";
 import { setup, addProfiles } from "./helpers.js";
 
 const festival = (id, { event, ...over } = {}) => ({ id, name: `Fest ${id}`, event: { year: 2027, deadline: "2026-12-01", cost: "free", where: "steam", state: "watching", ...event }, daysLeft: 10, match: { match: true, criteriaUnknown: false }, ...over });
@@ -36,7 +36,7 @@ test("GET /api/festivals matches a game by deadline and leaves out events past t
   const s = setup(); t.after(s.cleanup);
   addProfiles(s);
   const book = makeContacts({ home: s.home, now: () => s.clock.t });
-  const up = (name, event) => book.upsertFestival(name, 2027, { event });
+  const up = (name, event) => makeFestivals({ home: s.home, now: () => s.clock.t }).upsertFestival(name, 2027, { event });
   up("Later Fest", { deadline: "2027-02-01", criteria: { genres: ["co-op"] } });
   up("Soon Fest", { deadline: "2026-11-25", cost: "free" });
   up("Gone Fest", { deadline: "2026-11-01", criteria: { genres: ["co-op"] } });

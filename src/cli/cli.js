@@ -11,13 +11,13 @@ import { parse } from "./parse.js";
 
 export class Cli {
   /** `contacts` is the ContactBook and `readText(path)` reads a file; the contact commands need both.
-   *  `mailroom` is the Mailroom behind the mail commands. `run` returns the exit code, or a promise of it for `mail sweep`. */
-  constructor(board, out, err, claude = null, contacts = null, readText = null, mailroom = null, outreach = null, games = null) {
+   *  `mailroom` is the Mailroom behind the mail commands, `festivals` the FestivalBook behind the festival commands. `run` returns the exit code, or a promise of it for `mail sweep`. */
+  constructor(board, out, err, claude = null, contacts = null, readText = null, mailroom = null, outreach = null, games = null, festivals = null) {
     this.book = contacts;
     this.board = board;
     this.claude = claude;
     this.contactCommands = contacts && new ContactsCli(contacts, s => this.print(s), readText);
-    this.festivalCommands = contacts && new FestivalsCli(contacts, s => this.print(s));
+    this.festivalCommands = festivals && new FestivalsCli(festivals, s => this.print(s));
     this.mailCommands = mailroom && new MailCli(mailroom, s => this.print(s));
     this.campaignCommands = outreach && new CampaignCli(outreach, s => this.print(s));
     this.gameCommands = games && new GamesCli(games, s => this.print(s));

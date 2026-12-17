@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { makeServer, makeContacts } from "../src/root.js";
+import { makeServer, makeContacts, makeFestivals } from "../src/root.js";
 import { setup, addProfiles } from "./helpers.js";
 
 async function serve(t) {
@@ -81,8 +81,8 @@ test("except= leaves festivals and conferences out of the contacts, and type= sp
   const { s, api } = await serve(t);
   const book = makeContacts({ home: s.home, now: () => s.clock.t });
   book.add({ name: "Ada Plays", types: ["influencer"] });
-  book.upsertFestival("Next Fest", 2027, { types: ["festival"], event: { deadline: "2026-12-20" } });
-  book.upsertFestival("GDC", 2027, { types: ["conference"], event: { deadline: "2026-12-10" } });
+  makeFestivals({ home: s.home, now: () => s.clock.t }).upsertFestival("Next Fest", 2027, { types: ["festival"], event: { deadline: "2026-12-20" } });
+  makeFestivals({ home: s.home, now: () => s.clock.t }).upsertFestival("GDC", 2027, { types: ["conference"], event: { deadline: "2026-12-10" } });
   assert.deepEqual((await api("/api/contacts?except=festival,conference")).body.map(c => c.name), ["Ada Plays"]);
   assert.equal((await api("/api/contacts?except=nonsense")).status, 400);
   assert.deepEqual((await api("/api/festivals?type=festival")).body.map(c => c.name), ["Next Fest"]);

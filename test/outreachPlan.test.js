@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { planWeek, pickContacts, outreachLines } from "../src/domain/outreachPlan.js";
 import { ContactBook } from "../src/domain/contactBook.js";
+import { FestivalBook } from "../src/domain/festivalBook.js";
 import { Outreach } from "../src/domain/outreach.js";
 import { ClaudeView } from "../src/domain/claude.js";
 import { setup } from "./helpers.js";
@@ -70,7 +71,7 @@ const shelf = { list: () => [{ game: "bunny-bunker" }, { game: "good-box" }], ha
 function world(t) {
   const s = setup(); t.after(s.cleanup);
   const book = new ContactBook(new MemoryContacts(), shelf, () => new Date("2026-11-20T09:00:00"));
-  const outreach = new Outreach(s.board, book);
+  const outreach = new Outreach(s.board, book, undefined, undefined, new FestivalBook(book.source, book.shelf, book.now));
   s.board.subscribe(f => outreach.taskDone(f));
   return { ...s, book, outreach };
 }

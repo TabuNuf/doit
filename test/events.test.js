@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { makeContact, ContactError } from "../src/domain/contacts.js";
 import { checkEvent, daysLeft } from "../src/domain/events.js";
+import { FestivalBook } from "../src/domain/festivalBook.js";
 
 test("an event gets defaults and clean lists", () => {
   const e = checkEvent({ year: "2027", deadline: "2027-01-10", where: "Steam", criteria: { genres: "Puzzle, puzzle, Co-op", stages: ["Demo"] } });
@@ -35,11 +36,13 @@ test("days left counts whole days and is negative when past", () => {
 test("a festival carries platform: true for a store event, false for an online one", async () => {
   const { ContactBook } = await import("../src/domain/contactBook.js");
   const { MemoryContacts } = await import("./memoryContacts.js");
-  const book = new ContactBook(new MemoryContacts(), { list: () => [], has: () => false }, () => new Date("2026-11-21T10:00:00"));
-  const store = book.upsertFestival("Next Fest", 2027, { event: { where: "steam" } }).contact;
-  const online = book.upsertFestival("Web Jam", 2027, { event: { where: "online" } }).contact;
+  const source = new MemoryContacts(), shelf = { list: () => [], has: () => false }, now = () => new Date("2026-11-21T10:00:00");
+  const book = new ContactBook(source, shelf, now), fests = new FestivalBook(source, shelf, now);
+  const store = fests.upsertFestival("Next Fest", 2027, { event: { where: "steam" } }).contact;
+  const online = fests.upsertFestival("Web Jam", 2027, { event: { where: "online" } }).contact;
+  assert.equal(store.platform, true);
   assert.equal(book.get(store.id).platform, true);
   assert.equal(book.get(online.id).platform, false);
-  const rows = Object.fromEntries(book.festivals({ open: true }).map(f => [f.name, f.platform]));
+  const rows = Object.fromEntries(fests.festivals({ open: true }).map(f => [f.name, f.platform]));
   assert.deepEqual(rows, { "Next Fest": true, "Web Jam": false });
 });

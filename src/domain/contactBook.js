@@ -5,33 +5,22 @@
 //   setFit(id, game, reason), removeFit(id, game), setGame(id, game) (by title), removeGame(id, title), addTouch(id, {date, kind, game, note, ref}) (a touch whose non-empty ref is already logged is not added again);
 //   a contact carries id, fit [{game, reason}], touches [{date, kind, game, note}] newest first.
 // The ProfileShelf it is given: list() -> profiles, has(game) -> bool.
+// Festivals and conferences, stored as contacts with an event, are FestivalBook's (festivalBook.js).
 
-import { makeContact, contactFilter, nowRelevant, byReach, isDue, relevance, whyText, checkGame, checkDate, line, checkTouchKind, checkProfile, lastContact, lastActive, genresOf, ContactError } from "./contacts.js";
+import { makeContact, contactFilter, byReach, checkGame, checkDate, checkTouchKind, checkProfile, genresOf, ContactError } from "./contacts.js";
 import { mapStreamers, mergeNotes } from "./contactImport.js";
-import { EventMatch } from "./eventMatch.js";
 import { takeIndieFit } from "./scaleNotes.js";
 import { channelKind } from "./contactImport.js";
-import { daysLeft, checkWatchState, checkYear, isPlatformEvent } from "./events.js";
-
-const day = d => {
-  const p = n => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-};
-
-/** The input fields of a stored contact: what `makeContact` takes, without the facts the book adds. */
-const plain = ({ fit, games, touches, due, id, last, active, relevant, why, nowRelevant, ...fields }) => fields;
+import { day, plain, linkKey, contactId, contactFacts } from "./contactFacts.js";
 
 /** Channel kinds that name one person; a shared Discord server or a website does not. Shorter than CHANNEL_KINDS: it leaves out discord, podcast and website. */
 export const PERSONAL = new Set(["youtube", "twitch", "kick", "tiktok", "bluesky", "x", "instagram", "facebook", "reddit", "patreon", "rumble", "linktree", "steam"]);
-
-const linkKey = url => String(url).trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/+$/, "");
 
 export class ContactBook {
   constructor(source, shelf, now = () => new Date()) {
     this.source = source;
     this.shelf = shelf;
     this.now = now;
-    this.matcher = new EventMatch();
   }
 
   today() { return day(this.now()); }
@@ -51,11 +40,8 @@ export class ContactBook {
     return this.#facts(c, this.today(), this.shelf.list());
   }
 
-  /** The contact with the facts the book adds: due, last, active relevant, why (the paths, see `relevance`) and nowRelevant (parked yet relevant), and for an event `platform` (a store event); a festival is never relevant. */
-  #facts(c, today, profiles) {
-    const paths = c.event ? [] : relevance(c, profiles);
-    return { ...c, ...(c.event ? { platform: isPlatformEvent(c.event) } : {}), due: isDue(c, today), last: lastContact(c.touches), active: lastActive(c.touches), relevant: paths.length > 0, why: whyText(paths), nowRelevant: nowRelevant(c, profiles) };
-  }
+  /** The contact with the facts the book adds (see `contactFacts`). */
+  #facts(c, today, profiles) { return contactFacts(c, today, profiles); }
 
   /** Every genre in use, for the Genre filter. */
   genres() { return genresOf(this.source.all()); }
@@ -158,59 +144,6 @@ export class ContactBook {
   /** A profile template in a project's own Marketing folder; `kind` defaults to the project's kind, else game. */
   addProfile(project, kind) { return this.shelf.createFor(project, kind); }
 
-  /** Festivals and conferences by deadline (those with none last), each with `daysLeft`.
-   *  `state` keeps one watching state; by default the past ones are left out.
-   *  `fits` (a game) keeps the events whose criteria match that game's profile, each with `match`, and drops those past their deadline.
-   *  `type` keeps the events of that type (festival or conference).
-   *  `platform` true keeps the store events (where steam, epic, gog or itch), false every other one.
-   *  `open` drops events past their deadline without a game (a game always does). `deadlineWithin` (days) keeps deadlines from today to that many days ahead. */
-  festivals({ fits, deadlineWithin, state, type, platform, open = false } = {}) {
-    const today = this.today();
-    const profile = fits ? this.shelf.list().find(p => p.game === String(fits).trim()) : null;
-    if (fits && !profile) throw new ContactError(`No profile for game "${fits}"`);
-    const within = deadlineWithin === undefined || deadlineWithin === "" ? null : Number(deadlineWithin);
-    if (within !== null && (!Number.isInteger(within) || within < 0)) throw new ContactError(`Days must be a whole number, 0 or more: ${deadlineWithin}`);
-    const want = state ? checkWatchState(state) : null;
-    return this.source.all().filter(c => c.event)
-      .map(c => ({ ...c, platform: isPlatformEvent(c.event), due: isDue(c, today), daysLeft: daysLeft(c.event.deadline, today), match: profile ? this.matcher.check(profile, c) : null }))
-      .filter(c => (want ? c.event.state === want : c.event.state !== "past")
-        && (!type || c.types.includes(type))
-        && (platform === undefined || isPlatformEvent(c.event) === platform)
-        && (!profile || c.match.match)
-        && (!(profile || open) || c.daysLeft === null || c.daysLeft >= 0)
-        && (within === null || (c.daysLeft !== null && c.daysLeft >= 0 && c.daysLeft <= within)))
-      .sort((a, b) => (a.event.deadline || "9999").localeCompare(b.event.deadline || "9999") || a.name.localeCompare(b.name));
-  }
-
-  /** The festival or conference of that name and year gets the fields given (event fields in `event`, criteria lists per key), or is added.
-   *  Returns {contact, created}. Fields not given stay, so a rerun that knows less does not erase. */
-  upsertFestival(name, year, { types, topic, notes, url, event = {} } = {}) {
-    const key = line(name).toLowerCase();
-    const y = checkYear(year);
-    const known = this.source.all().find(c => c.event && c.event.year === y && c.name.toLowerCase() === key);
-    const given = o => Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => v !== undefined));
-    const merged = { ...known?.event, ...given(event), year: y, criteria: { ...known?.event.criteria, ...given(event.criteria) } };
-    const channels = known?.channels ?? [];
-    const more = url && !channels.some(c => linkKey(c.url) === linkKey(url)) ? [{ kind: "website", url }] : [];
-    if (!known) {
-      const c = this.add({ name, types: types ?? ["festival"], topic, notes, channels: more, event: merged });
-      return { contact: c, created: true };
-    }
-    const { id } = known;
-    this.source.update(id, makeContact({
-      ...plain(known), types: types ?? known.types, topic: topic ?? known.topic, notes: notes ?? known.notes,
-      channels: [...channels, ...more], event: merged,
-    }));
-    return { contact: this.get(id), created: false };
-  }
-
-  /** The watching state of a festival or conference. */
-  setFestivalState(id, state) {
-    const c = this.get(id);
-    if (!c.event) throw new ContactError(`Contact ${c.id} is not a festival or conference with an event`);
-    return this.update(c.id, { event: { ...c.event, state: checkWatchState(state) } });
-  }
-
   /** The New Streamers sheet as CSV text, imported as `import` does. */
   importCsv(text) { return this.import(mapStreamers(text)); }
 
@@ -270,9 +203,5 @@ export class ContactBook {
     this.source.addTouch(id, { date: day || this.today(), kind: checkTouchKind(kind), game, note, ref: "" });
   }
 
-  #id(id) {
-    const n = Number(id);
-    if (!Number.isInteger(n) || n < 1) throw new ContactError(`Not a contact id: ${id}`);
-    return n;
-  }
+  #id(id) { return contactId(id); }
 }

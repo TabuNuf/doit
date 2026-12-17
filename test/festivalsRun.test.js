@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { makeActivity, makeContacts } from "../src/root.js";
+import { makeActivity, makeContacts, makeFestivals } from "../src/root.js";
 import { setup } from "./helpers.js";
 import { cliFor } from "./contactsCli.test.js";
 
@@ -29,8 +29,8 @@ test("the upsert in the prompt uses only flags the CLI takes, and a command buil
   assert.equal(run(...args).out, "Added festival 1: Sample Fest 2027\n");
   assert.equal(run(...args).out, "Updated festival 1: Sample Fest 2027\n");
   const book = makeContacts({ home: s.home, now: () => s.clock.t });
-  assert.equal(book.festivals().length, 1);
-  assert.deepEqual(book.festivals()[0].event.criteria, { genres: ["co-op", "puzzle"], stages: ["demo"], platforms: ["steam"] });
+  assert.equal(makeFestivals({ home: s.home, now: () => s.clock.t }).festivals().length, 1);
+  assert.deepEqual(makeFestivals({ home: s.home, now: () => s.clock.t }).festivals()[0].event.criteria, { genres: ["co-op", "puzzle"], stages: ["demo"], platforms: ["steam"] });
   assert.equal(run("festival", "upsert", "Talk Con", "--year", "2027", "--type", "conference", "--topic", "game dev").code, 0);
   assert.ok(command("festival set").endsWith("festival set <id> state=past"));
   assert.equal(run("festival", "set", "1", "state=past").code, 0);

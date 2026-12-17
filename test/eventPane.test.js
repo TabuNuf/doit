@@ -1,14 +1,14 @@
 // T-021.12: store events under Events, other festivals under Festivals, and the event fields in the pane.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { makeServer, makeContacts } from "../src/root.js";
+import { makeServer, makeContacts, makeFestivals } from "../src/root.js";
 import { MarketingDb } from "../src/store/marketingDb.js";
 import { setup } from "./helpers.js";
 
 async function serve(t) {
   const s = setup(); t.after(s.cleanup);
   const book = makeContacts({ home: s.home, now: () => s.clock.t });
-  const up = (name, event, types) => book.upsertFestival(name, 2027, { types, event }).contact.id;
+  const up = (name, event, types) => makeFestivals({ home: s.home, now: () => s.clock.t }).upsertFestival(name, 2027, { types, event }).contact.id;
   const ids = {
     next: up("Steam Next Fest", { deadline: "2026-12-01", where: "steam", cost: "free", state: "watching" }),
     itch: up("Itch Jam Sale", { deadline: "2026-12-05", where: "itch" }),

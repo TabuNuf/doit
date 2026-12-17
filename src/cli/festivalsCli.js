@@ -1,4 +1,4 @@
-// The festival commands of the doit CLI, over the ContactBook.
+// The festival commands of the doit CLI, over the FestivalBook.
 
 import { commaList } from "../domain/rules.js";
 

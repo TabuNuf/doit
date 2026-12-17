@@ -1,7 +1,7 @@
 // T-025.7: the campaign routes: brief edit, suggestions, add one contact.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { makeServer, makeContacts } from "../src/root.js";
+import { makeServer, makeContacts, makeFestivals } from "../src/root.js";
 import { setup, addProfiles } from "./helpers.js";
 
 const M = "polyspice-marketing";
@@ -42,7 +42,7 @@ test("suggest returns contacts and festivals; contact adds one task and refuses 
   const book = makeContacts({ home: s.home, now: () => s.clock.t });
   const a = book.add({ name: "Ada", types: ["influencer"], reach: 900 });
   book.setFit(a.id, "bunny-bunker", "co-op");
-  book.upsertFestival("Steam Next Fest", 2027, { event: { deadline: "2026-12-01" }, topic: "co-op" });
+  makeFestivals({ home: s.home, now: () => s.clock.t }).upsertFestival("Steam Next Fest", 2027, { event: { deadline: "2026-12-01" }, topic: "co-op" });
   const epic = (await api("/api/campaigns", "POST", { projects: ["bunny-bunker"], name: "Push" })).body.id;
 
   const found = await api(`/api/campaigns/${M}/${epic}/suggest`);

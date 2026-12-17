@@ -14,8 +14,8 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; ch
 export class HttpServer {
   /** `commit` is the git commit the process started from (null when unknown); GET /api/version reports it.
    *  `changes` is a port, `subscribe(listener) -> unsubscribe` (and optionally `close()`), that fires when files change.
-   *  `contacts` is the ContactBook behind `/api/contacts` and `/api/profiles`; `mailroom` is the Mailroom behind `/api/drafts` and `/api/mail`. `outreach` is the Outreach behind `/api/outreach` and the campaign routes. `games` is the GameCatalog behind `/api/games`. A handler may be async. */
-  constructor(board, webDir, commit = null, docs = null, claude = null, changes = null, contacts = null, mailroom = null, outreach = null, games = null) {
+   *  `contacts` is the ContactBook behind `/api/contacts` and `/api/profiles`; `mailroom` is the Mailroom behind `/api/drafts` and `/api/mail`. `outreach` is the Outreach behind `/api/outreach` and the campaign routes. `games` is the GameCatalog behind `/api/games`, `festivals` the FestivalBook behind `/api/festivals`. A handler may be async. */
+  constructor(board, webDir, commit = null, docs = null, claude = null, changes = null, contacts = null, mailroom = null, outreach = null, games = null, festivals = null) {
     this.changes = changes;
     this.streams = new Map();
     this.board = board;
@@ -43,7 +43,7 @@ export class HttpServer {
       ["GET", /^\/api\/claude$/, q => this.claude.panes(q.get("project") || "all")],
       ["PUT", /^\/api\/settings$/, (q, b) => { this.board.setKeepDays(b.keepCompletedDays); return this.board.settings(); }],
       ...(contacts ? contactRoutes(contacts) : []),
-      ...(contacts ? festivalRoutes(contacts) : []),
+      ...(festivals ? festivalRoutes(festivals) : []),
       ...(mailroom ? mailRoutes(mailroom) : []),
       ...(outreach ? outreachRoutes(outreach) : []),
       ...(games ? gameRoutes(games) : []),

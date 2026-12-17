@@ -1,4 +1,4 @@
-// Outreach: the campaign facade. Over the Board and the ContactBook; the Board knows no contacts,
+// Outreach: the campaign facade. Over the Board, the ContactBook and the FestivalBook; the Board knows no contacts,
 // so the root subscribes taskDone to the board's done facts.
 
 import { planWeek, pickContacts } from "./outreachPlan.js";
@@ -10,10 +10,12 @@ const cap = k => k[0].toUpperCase() + k.slice(1);
 const briefOf = o => Object.fromEntries(BRIEF_KEYS.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 
 export class Outreach {
-  /** `campaignHome()` names the marketing project, where campaigns started from the page live; the root reads it from the settings. */
-  constructor(board, book, now = () => new Date(), campaignHome) {
+  /** `campaignHome()` names the marketing project, where campaigns started from the page live; the root reads it from the settings.
+   *  `festivals` is the FestivalBook behind the festival deadlines and suggestions. */
+  constructor(board, book, now = () => new Date(), campaignHome, festivals) {
     this.board = board;
     this.book = book;
+    this.festivals = festivals;
     this.now = now;
     this.campaignHome = campaignHome;
   }
@@ -23,7 +25,7 @@ export class Outreach {
     const { tasks } = this.board.view({ project: "all" });
     const festivals = new Map();
     for (const { game } of this.book.profiles()) {
-      for (const f of this.book.festivals({ fits: game, open: true })) {
+      for (const f of this.festivals.festivals({ fits: game, open: true })) {
         const known = festivals.get(f.id) ?? { ...f, games: [] };
         known.games.push(game);
         festivals.set(f.id, known);
@@ -77,7 +79,7 @@ export class Outreach {
     }).sort((a, b) => b.similar.length - a.similar.length);
     const found = new Map();
     for (const game of games) {
-      for (const f of this.book.festivals({ fits: game, open: true })) {
+      for (const f of this.festivals.festivals({ fits: game, open: true })) {
         const known = found.get(f.id) ?? { id: f.id, name: f.name, year: f.event.year, starts: f.event.starts ?? "", deadline: f.event.deadline ?? "", games: [] };
         known.games.push(game);
         found.set(f.id, known);

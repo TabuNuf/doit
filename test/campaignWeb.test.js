@@ -1,7 +1,7 @@
 // Outreach routes, the This week pane, Add contacts on a campaign epic and the contact name on a task.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { makeServer, makeContacts, makeBoard } from "../src/root.js";
+import { makeServer, makeContacts, makeFestivals, makeBoard } from "../src/root.js";
 import { setup, addProfiles } from "./helpers.js";
 
 const M = "polyspice-marketing";
@@ -14,7 +14,7 @@ async function serve(t) {
   book.add({ name: "Bit Blog", types: ["press"], reach: 9000 });
   book.setFit(1, "bunny-bunker", "cozy");
   book.setFit(2, "bunny-bunker", "co-op");
-  book.upsertFestival("Next Fest", 2027, { event: { deadline: "2026-12-01", criteria: { genres: ["co-op"] } } });
+  makeFestivals({ home: s.home, now: () => s.clock.t }).upsertFestival("Next Fest", 2027, { event: { deadline: "2026-12-01", criteria: { genres: ["co-op"] } } });
   const server = makeServer({ home: s.home, now: () => s.clock.t });
   const port = await server.listen(0);
   t.after(() => server.close());
