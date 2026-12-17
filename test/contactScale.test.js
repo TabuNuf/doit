@@ -8,7 +8,6 @@ import { cliFor } from "./contactsCli.test.js";
 import { makeContacts } from "../src/root.js";
 import { checkScales, scaleLabel, isRelevant, contactFilter, makeContact, countLabel, checkGame, relevance, whyText, COVERED_GAMES_MIN, ContactError } from "../src/domain/contacts.js";
 import { pickContacts } from "../src/domain/outreachPlan.js";
-import { takeIndieFit } from "../src/domain/scaleNotes.js";
 import { channelKind } from "../src/domain/contactImport.js";
 
 /** A CLI with two game projects: `bb` (scale indie) and `gb` (no scale), each with a profile file. */
@@ -160,32 +159,6 @@ test("an old channels table (kind and url only) keeps its rows when migrated", t
   assert.deepEqual(c.channels, [{ kind: "youtube", url: "https://youtube.com/@old", followers: null, active: "", dead: "" }, { kind: "website", url: "https://old.example", followers: null, active: "", dead: "" }]);
   assert.deepEqual([c.reddit, c.scales, c.scaleNote, c.checked], ["", [], "", ""]);
   book.source.close();
-});
-
-test("takeIndieFit reads the first line and keeps every other line", () => {
-  const notes = "\nIndie fit: no (AAA-mainstream). 0 of 7 game items indie, 13 items no game; no key route found. Checked 2026-11-26.\n\nCheck 2026-11-26:\n- x";
-  assert.deepEqual(takeIndieFit(notes), { scales: ["aaa"], scaleNote: "0 of 7 game items indie, 13 items no game; no key route found.", checked: "2026-11-26", notes: "Check 2026-11-26:\n- x" });
-  assert.deepEqual(takeIndieFit("Indie fit: yes (indie-friendly). 9 of 20. Checked 2026-01-02.").scales, ["indie"]);
-  assert.deepEqual(takeIndieFit("Indie fit: mixed. 4 of 20.").scales, ["indie", "aaa"]);
-  assert.equal(takeIndieFit("Notes first\nIndie fit: no (AAA-mainstream)."), null, "only the first line counts");
-  assert.equal(takeIndieFit("Indie fit: unsure."), null);
-});
-
-test("contacts migrate-scale: a dry run changes nothing, --apply sets the fields, retypes channels and keeps other notes", t => {
-  const { run } = world(t);
-  run("contact", "add", "Asmon", "--type", "influencer", "--channels", "website=https://kick.com/asmongold,website=https://www.reddit.com/r/Asmongold,website=https://blog.example",
-    "--notes", "Indie fit: no (AAA-mainstream). 0 of 7 indie. Checked 2026-11-26.\nOther line.");
-  run("contact", "add", "Plain", "--type", "press", "--notes", "Hello");
-  const dry = run("contacts", "migrate-scale").out;
-  assert.match(dry, /^1  Asmon  scales aaa  checked 2026-11-26  retyped kick https:\/\/kick.com\/asmongold; reddit https:\/\/www.reddit.com\/r\/Asmongold/m);
-  assert.match(dry, /1 contact with an Indie fit line; nothing changed/);
-  assert.match(run("contact", "show", "1").out, /Indie fit:/);
-  assert.match(run("contacts", "migrate-scale", "--apply").out, /1 contact with an Indie fit line migrated/);
-  const c = JSON.parse(run("contact", "show", "1", "--json").out);
-  assert.deepEqual([c.scales, c.scaleNote, c.checked, c.notes, c.reddit], [["aaa"], "0 of 7 indie.", "2026-11-26", "Other line.", "https://www.reddit.com/r/Asmongold"]);
-  assert.deepEqual(c.channels.map(x => x.kind), ["kick", "reddit", "website"]);
-  assert.equal(JSON.parse(run("contact", "show", "2", "--json").out).notes, "Hello");
-  assert.match(run("contacts", "migrate-scale").out, /^0 contacts with an Indie fit line/);
 });
 
 const GAME = (title, scale = "solo", extra = {}) => ["contact", "game", "add", "1", title, "--scale", scale, "--kind", "reviewed", "--date", "2026-11-01", "--source", "https://youtu.be/" + title.replace(/\W/g, ""), ...Object.entries(extra).flatMap(([k, v]) => ["--" + k, v])];

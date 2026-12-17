@@ -11,8 +11,6 @@ import { makeContact, contactFilter, byReach, checkGame, checkDate, checkTouchKi
 import { mapStreamers, mergeNotes } from "./contactImport.js";
 import { withGroup, groupKeeps } from "./contactGroups.js";
 import { checkTier } from "./rating.js";
-import { takeIndieFit } from "./scaleNotes.js";
-import { channelKind } from "./contactImport.js";
 import { day, plain, linkKey, contactId, contactFacts, getFacts } from "./contactFacts.js";
 
 /** Channel kinds that name one person; a shared Discord server or a website does not. Shorter than CHANNEL_KINDS: it leaves out discord, podcast and website. */
@@ -64,22 +62,6 @@ export class ContactBook {
     const given = { ...channel, followers: channel.followers ?? known?.followers ?? null, active: channel.active || known?.active || "", dead: dead === "dead" ? this.today() : dead };
     const channels = known ? c.channels.map(x => (x === known ? { ...known, ...given } : x)) : [...c.channels, given];
     return this.update(c.id, { channels });
-  }
-
-  /** The `Indie fit:` first line of a contact's notes moved into scales, scale note and checked date, a website channel of a known host retyped (kick, reddit, rumble...)
-   *  and a reddit link copied to the reddit field. Other note lines stay. `apply` false only reports. Returns [{id, name, scales, scaleNote, checked, retyped}]. */
-  migrateScale(apply = false) {
-    const out = [];
-    for (const c of this.source.all()) {
-      const got = takeIndieFit(c.notes);
-      if (!got) continue;
-      const channels = c.channels.map(ch => (ch.kind === "website" && channelKind(ch.url) !== "website" ? { ...ch, kind: channelKind(ch.url) } : ch));
-      const retyped = channels.filter((ch, i) => ch.kind !== c.channels[i].kind).map(ch => `${ch.kind} ${ch.url}`);
-      const reddit = c.reddit || channels.find(ch => ch.kind === "reddit")?.url || "";
-      out.push({ id: c.id, name: c.name, scales: got.scales, scaleNote: got.scaleNote, checked: got.checked, retyped });
-      if (apply) this.source.update(c.id, makeContact({ ...plain(c), notes: got.notes, scales: got.scales, scaleNote: got.scaleNote, checked: got.checked, channels, reddit }));
-    }
-    return out;
   }
 
   /** Adds a covered game (see `checkGame`) or updates the one with that title. */
