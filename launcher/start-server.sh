@@ -1,10 +1,10 @@
 #!/bin/sh
-# Called by the Doit launcher applet (launcher/Doit.applescript). Updates the
+# Called by the Doit Mac app (desktop/serverProcess.js). Updates the
 # code with a fast-forward `git pull` when it safely can, starts `node bin/server.js` in the background, and prints the
-# server's process id for the applet to stop it with later.
+# server's process id for the app to stop it with later.
 #
 # Everything goes to server.log in the data folder, overwritten on each
-# launch. The applet shows the end of that file if startup fails.
+# launch. The app shows the end of that file if startup fails.
 #
 # Exit codes: 0 started (pid on stdout), 2 Node.js not found.
 set -u

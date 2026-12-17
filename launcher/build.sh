@@ -1,26 +1,51 @@
 #!/bin/sh
-# Builds "Doit.app" next to this script, a stay-open AppleScript
-# applet with this project folder's path written into it. Run it again if
-# you move the project folder. The .app is gitignored.
+# Builds "Doit.app" next to this script from the Electron that npm installed: a copy of
+# Electron.app that imports this project's desktop/main.js, so a commit or a pull needs
+# no rebuild. Run it again if you move the project folder or update Electron. The .app is
+# gitignored.
 set -eu
 
 here="$(cd "$(dirname "$0")" && pwd)"
 project="$(cd "$here/.." && pwd)"
-src="$here/Doit.applescript"
+electron="$project/node_modules/electron/dist/Electron.app"
 out="$here/Doit.app"
-tmp="$(mktemp -t doit-launcher)"
 
-# Escape the path for an AppleScript string literal (backslash and quote),
-# then substitute it for __PROJECT_DIR__.
-perl -pe 'BEGIN { $d = shift; $d =~ s/([\\"])/\\$1/g } s/__PROJECT_DIR__/$d/g' "$project" "$src" > "$tmp"
+if [ ! -d "$electron" ]; then
+  echo "Electron is not installed. Run: npm install (in $project)" >&2
+  exit 1
+fi
 
-chmod +x "$here/start-server.sh"
+chmod +x "$here"/*.sh
 rm -rf "$out"
-osacompile -s -o "$out" "$tmp"
-rm -f "$tmp"
+cp -R "$electron" "$out"
+
+# The app's code: a stub that imports the checkout's desktop/main.js, with the project's
+# path written in (escaped for a JS string literal).
+app="$out/Contents/Resources/app"
+mkdir -p "$app"
+cat > "$app/package.json" <<'JSON'
+{
+  "name": "doit-app",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "index.js"
+}
+JSON
+perl -e '$d = shift; $d =~ s/([\\"])/\\$1/g; print "import \"$d/desktop/main.js\";\n"' "$project" > "$app/index.js"
+
+# Name and identity, so the Dock and the menu bar say Doit.
+plist="$out/Contents/Info.plist"
+set_key() {
+  /usr/libexec/PlistBuddy -c "Set :$1 $2" "$plist" 2>/dev/null ||
+    /usr/libexec/PlistBuddy -c "Add :$1 string $2" "$plist"
+}
+set_key CFBundleName Doit
+set_key CFBundleDisplayName Doit
+set_key CFBundleIdentifier com.polyspice.doit
 
 # App icon: render icon.svg with Quick Look, scale it into an iconset and
-# replace the applet's default icon.
+# replace Electron's own icon.
 work="$(mktemp -d -t doit-icon)"
 qlmanage -t -s 1024 -o "$work" "$here/icon.svg" >/dev/null 2>&1
 png="$work/icon.svg.png"
@@ -30,13 +55,10 @@ for s in 16 32 128 256 512; do
   sips -z "$s" "$s" "$png" --out "$set/icon_${s}x${s}.png" >/dev/null
   sips -z "$((s * 2))" "$((s * 2))" "$png" --out "$set/icon_${s}x${s}@2x.png" >/dev/null
 done
-iconutil -c icns "$set" -o "$out/Contents/Resources/applet.icns"
+iconutil -c icns "$set" -o "$out/Contents/Resources/electron.icns"
 rm -rf "$work"
-# osacompile also writes Assets.car with the default script icon, and CFBundleIconName
-# makes macOS prefer it over applet.icns; drop both so the logo shows.
-rm -f "$out/Contents/Resources/Assets.car"
-/usr/libexec/PlistBuddy -c "Delete :CFBundleIconName" "$out/Contents/Info.plist" 2>/dev/null || true
-# The new icon breaks osacompile's ad-hoc signature, so sign again.
-codesign --force --sign - "$out" 2>/dev/null
+
+# Changing the bundle breaks Electron's signature; sign it again ad hoc.
+codesign --force --deep --sign - "$out" 2>/dev/null
 touch "$out"
 echo "Built: $out"

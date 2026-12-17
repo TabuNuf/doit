@@ -2,7 +2,7 @@
 # Restarts the board's server on the commit checked out here, so a new commit shows without
 # a manual restart. Does nothing when no server runs, when it runs from another folder (a
 # worktree's commit must not replace the main checkout's server), or when it is already current.
-# The launcher applet adopts the new process (Doit.applescript, idle).
+# The Mac app adopts the new process (desktop/serverProcess.js, tick).
 cd "$(dirname "$0")/.." || exit 1
 here=$(pwd -P)
 PORT="${DOIT_PORT:-4317}"

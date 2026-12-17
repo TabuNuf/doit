@@ -60,10 +60,12 @@ test("check-server.sh and stop-server.sh work with an event stream open", async 
   req.destroy();
 });
 
-// osacompile's Assets.car and CFBundleIconName would win over applet.icns and hide the logo.
-test("build.sh removes the applet's asset catalog and icon name", async () => {
+// The app's icon file is Electron's electron.icns; build.sh replaces it with the logo and names the app Doit.
+test("build.sh replaces Electron's icon and names the app Doit", async () => {
   const fs = await import("node:fs");
   const text = fs.readFileSync(path.join(ROOT, "launcher", "build.sh"), "utf8");
-  assert.match(text, /rm -f "\$out\/Contents\/Resources\/Assets\.car"/);
-  assert.match(text, /Delete :CFBundleIconName/);
+  assert.match(text, /-o "\$out\/Contents\/Resources\/electron\.icns"/);
+  assert.match(text, /set_key CFBundleName Doit/);
+  assert.match(text, /set_key CFBundleIdentifier com\.polyspice\.doit/);
+  assert.match(text, /codesign --force --deep --sign -/);
 });

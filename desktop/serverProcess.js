@@ -1,4 +1,4 @@
-// The server's life seen from the app, copied from launcher/Doit.applescript.
+// The server's life seen from the app, first written for the AppleScript applet it replaced.
 // Ports are injected: run(script) -> { code, stdout }, listenerPid(), alive(pid),
 // kill(pid, signal), sleep(ms). Tests pass fakes; main.js passes the real ones.
 const POLL_MS = 250;

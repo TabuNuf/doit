@@ -48,7 +48,7 @@ What Doit learns goes in `Docs/ProjectStandards.md`: at an epic's close, when a 
 ## App
 
 - Build: none (plain Node ES modules). Test by category: Development `npm test`, Audit `npm run test:audit`, Performance: none yet.
-- Run locally: `npm start`, at `http://localhost:4317`. Tabu starts it with `launcher/Doit.app` (build it with `launcher/build.sh`).
+- Run locally: `npm start`, at `http://localhost:4317`. Tabu starts it with `launcher/Doit.app`, the Electron app (build it with `launcher/build.sh` after `npm install`; `npm run desktop` runs it without the bundle).
 - After any Bash call that runs git, a PostToolUse hook (`Tools/Claude/restart_after_commit.py`) restarts a running server on the new commit via `launcher/restart-server.sh`. No manual restart.
 - Modules live in `src/<module>/`; the composition root is `src/root.js`. Module order and boundaries in `Docs/Architecture.md`.
 - Epics are built on main. A worktree only for a second epic beside it, after Tabu's yes, and never two: `git worktree add ../doit-wt/<nnn>-<short-name> -b epic/<nnn>-<short-name>` until the project has its own tool (`Docs/Standard/Core/01-Tasks.md`, Branches and Parallel work).
