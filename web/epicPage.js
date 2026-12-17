@@ -15,8 +15,25 @@ const mine = (e, tasks) => (tasks || []).filter(t => t.project === e.project && 
 /** "after .n" for a task an open task of its epic blocks (the board view's `pages`), else "". */
 const afterOf = t => { const b = S.data?.pages?.[t.project]?.after?.[t.id]; return b ? ` after .${num({ id: b })}` : ""; };
 
-/** A fact's value as inline markdown (code, bold, links), each epic id turned into a button that opens that epic. */
-const factValue = (e, v) => inline(v).replace(/EPIC-\d+/g, id => `<button class="link" data-open-epic="${esc(e.project)}/${id}">${id}</button>`);
+/** The ids of the project's epics the board knows, open, parked and closed. */
+function knownEpics(e) {
+  const d = S.data || {};
+  return new Set([e, ...(d.epics || []), ...(d.parkedEpics || []), ...(d.closedEpics || [])].filter(x => x.project === e.project).map(x => x.id));
+}
+
+/** A fact's value as inline markdown. A known epic id in plain text becomes a button that opens that epic;
+ *  ids inside tags, links or code stay text, and so do ids the board does not know. */
+function factValue(e, v, known = knownEpics(e)) {
+  let skip = 0;
+  return inline(v).split(/(<[^>]*>)/).map(part => {
+    if (part.startsWith("<")) {
+      const m = /^<(\/?)(a|code)\b/i.exec(part);
+      if (m) skip += m[1] ? -1 : 1;
+      return part;
+    }
+    return skip > 0 ? part : part.replace(/EPIC-\d+/g, id => known.has(id) ? `<button class="link" data-open-epic="${esc(e.project)}/${id}">${id}</button>` : id);
+  }).join("");
+}
 
 function header(e, d, tasks) {
   const open = tasks.filter(isOpen), done = tasks.length - open.length;
@@ -37,9 +54,9 @@ function inShort(d) {
 }
 
 function grid(e, d) {
-  const rows = d.facts.filter(f => f.value);
+  const known = knownEpics(e), rows = d.facts.filter(f => f.value);
   if (!rows.length) return "";
-  return `<dl class="ep-facts">${rows.map(f => `<dt>${esc(f.key)}</dt><dd>${factValue(e, f.value)}</dd>`).join("")}</dl>`;
+  return `<dl class="ep-facts">${rows.map(f => `<dt>${esc(f.key)}</dt><dd>${factValue(e, f.value, known)}</dd>`).join("")}</dl>`;
 }
 
 /** One `##` section as the page shows it; tasks and findings come from the parsed doc and the board. */

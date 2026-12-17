@@ -22,6 +22,7 @@ test("the header shows status, progress and both counts", () => {
 });
 
 test("In short, Why it exists and one grid row per fact", () => {
+  S.data = { tasks: [], epics: [{ project: "g", id: "EPIC-136" }] };
   const h = epicPage(epic("new-shape.md"), []);
   assert.match(h, /A box keeps a goal/);
   assert.match(h, /Why it exists<\/b> in the level 14/);
@@ -106,4 +107,17 @@ test("Open file shows from the epic's own path, with the docs tree not loaded", 
   S.epicView = epic("new-shape.md");
   assert.doesNotMatch(epicViewPane(""), /Open file/);
   S.epicView = null;
+});
+
+test("an epic id in a fact becomes a button only as plain text of a known epic", () => {
+  S.data = { tasks: [], epics: [{ project: "g", id: "EPIC-136" }], parkedEpics: [{ project: "g", id: "EPIC-140" }] };
+  const page = value => epicPage({ project: "g", id: "EPIC-9", status: "Planned", text: `# EPIC-9: X\n\nStatus: Planned\nOrder: ${value}\n` }, []);
+  assert.match(page("after EPIC-136 and EPIC-140"), /data-open-epic="g\/EPIC-136">EPIC-136<\/button> and <button class="link" data-open-epic="g\/EPIC-140"/);
+  assert.doesNotMatch(page("after EPIC-777"), /<button class="link"/);
+  const link = page("see [the epic](https://x.test/EPIC-136) then EPIC-136");
+  assert.match(link, /href="https:\/\/x.test\/EPIC-136"/);
+  assert.equal((link.match(/<button class="link"/g) || []).length, 1);
+  const code = page("run `EPIC-136` after EPIC-140");
+  assert.match(code, /<code>EPIC-136<\/code>/);
+  assert.equal((code.match(/<button class="link"/g) || []).length, 1);
 });
