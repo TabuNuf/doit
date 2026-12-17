@@ -4,7 +4,6 @@
 import { esc, fmtDate, compactCount } from "./state.js";
 
 export const OCCASIONS = ["release", "demo", "festival", "update", "sale", "announcement", "other"];
-const STORE = ["steam", "epic", "gog", "itch"];
 const gamesOf = e => e.games ?? (e.game ? [e.game] : []);
 
 const opt = (v, l, sel) => `<option value="${esc(v)}" ${sel === v ? "selected" : ""}>${esc(l)}</option>`;
@@ -37,17 +36,16 @@ export function contactSuggestion(c, sel) {
 }
 
 /** One fitting festival or event: a click opens it in its own tab. */
-export function festivalSuggestion(f, events) {
-  const full = (events || []).find(x => String(x.id) === String(f.id));
-  const tab = full && STORE.includes(full.event.where) ? "events" : "festivals";
+export function festivalSuggestion(f) {
+  const tab = f.platform ? "events" : "festivals";
   return `<button class="mk-row" data-contact="${esc(f.id)}" data-mk-to="${tab}"><span class="title">${esc(f.name)} ${esc(f.year)}</span>
     <span class="pills">${f.deadline ? `<span class="pill mono">deadline ${esc(fmtDate(f.deadline))}</span>` : `<span class="pill ai">no deadline</span>`}</span></button>`;
 }
 
-function suggestions(s, sel, events) {
+function suggestions(s, sel) {
   if (!s) return `<div class="empty">Loading…</div>`;
   const cs = s.contacts.length ? s.contacts.map(c => contactSuggestion(c, sel)).join("") : `<div class="empty">No more contacts fit this campaign. Contacts fit a game when you give them a fit on their pane.</div>`;
-  const fs = s.festivals.length ? s.festivals.map(f => festivalSuggestion(f, events)).join("") : `<div class="empty">No open festival or event fits this campaign.</div>`;
+  const fs = s.festivals.length ? s.festivals.map(f => festivalSuggestion(f)).join("") : `<div class="empty">No open festival or event fits this campaign.</div>`;
   return `<div class="sect">Contacts that fit<span class="c">${s.contacts.length}</span></div>${cs}<div class="sect">Festivals and events that fit<span class="c">${s.festivals.length}</span></div>${fs}`;
 }
 
@@ -70,7 +68,7 @@ export function briefPane(e, profiles, events, s, sel, form = "") {
       ${field("message", "Message", v("message"), true)}${field("ask", "Ask", v("ask"))}
       ${field("channels", "Channels", v("channels"))}${field("budget", "Budget", v("budget"))}
     </dl>
-    <div class="sect">Suggestions</div>${suggestions(s, sel, events)}`);
+    <div class="sect">Suggestions</div>${suggestions(s, sel)}`);
 }
 
 const BRIEF = ["occasion", "goal", "change", "measure", "audience", "message", "ask", "channels", "starts", "ends", "budget"];

@@ -6,7 +6,7 @@ Design: Architecture.md
 
 ## Tasks
 
-- [ ] T-022.1 Festival rows carry platform; the page stops listing stores (done when: marketingView.js reads the contact's platform fact, no file in web/ tests where against steam, epic, gog and itch, and npm test passes)
+- [x] T-022.1 Festival rows carry platform; the page stops listing stores (done when: marketingView.js reads the contact's platform fact, no file in web/ tests where against steam, epic, gog and itch, and npm test passes)
 - [x] T-022.2 checkProfile moves from events.js to contacts.js (done when: events.js holds only event fields; npm test passes)
 - [x] T-022.3 Domain comma lists use commaList (done when: grep finds no split(",") in events.js or contacts.js; npm test passes)
 - [x] T-022.4 The default marketing project id is written once (done when: "polyspice-marketing" appears once in src/; npm test passes)

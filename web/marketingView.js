@@ -71,7 +71,7 @@ export function marketingPanes() {
   const m = S.mk;
   // A festival or event picked in another tab keeps its own fields here too, never a contact's.
   const detail = () => m.detail && m.detail.event
-    ? eventPane(m.detail, ["steam", "epic", "gog", "itch"].includes(m.detail.event.where) ? "Event" : "Festival")
+    ? eventPane(m.detail, m.detail.platform ? "Event" : "Festival")
     : detailPane(m.detail, m.profiles, m.touchOpen, today(), m.history, m.fitOpen);
   if (m.pane === "games") return gamesPanes();
   if (m.pane === "overview") return overviewPanes(m.week, m.sel);

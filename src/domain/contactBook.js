@@ -51,10 +51,10 @@ export class ContactBook {
     return this.#facts(c, this.today(), this.shelf.list());
   }
 
-  /** The contact with the facts the book adds: due, last, active relevant, why (the paths, see `relevance`) and nowRelevant (parked yet relevant); a festival is never relevant. */
+  /** The contact with the facts the book adds: due, last, active relevant, why (the paths, see `relevance`) and nowRelevant (parked yet relevant), and for an event `platform` (a store event); a festival is never relevant. */
   #facts(c, today, profiles) {
     const paths = c.event ? [] : relevance(c, profiles);
-    return { ...c, due: isDue(c, today), last: lastContact(c.touches), active: lastActive(c.touches), relevant: paths.length > 0, why: whyText(paths), nowRelevant: nowRelevant(c, profiles) };
+    return { ...c, ...(c.event ? { platform: isPlatformEvent(c.event) } : {}), due: isDue(c, today), last: lastContact(c.touches), active: lastActive(c.touches), relevant: paths.length > 0, why: whyText(paths), nowRelevant: nowRelevant(c, profiles) };
   }
 
   /** Every genre in use, for the Genre filter. */
@@ -172,7 +172,7 @@ export class ContactBook {
     if (within !== null && (!Number.isInteger(within) || within < 0)) throw new ContactError(`Days must be a whole number, 0 or more: ${deadlineWithin}`);
     const want = state ? checkWatchState(state) : null;
     return this.source.all().filter(c => c.event)
-      .map(c => ({ ...c, due: isDue(c, today), daysLeft: daysLeft(c.event.deadline, today), match: profile ? this.matcher.check(profile, c) : null }))
+      .map(c => ({ ...c, platform: isPlatformEvent(c.event), due: isDue(c, today), daysLeft: daysLeft(c.event.deadline, today), match: profile ? this.matcher.check(profile, c) : null }))
       .filter(c => (want ? c.event.state === want : c.event.state !== "past")
         && (!type || c.types.includes(type))
         && (platform === undefined || isPlatformEvent(c.event) === platform)

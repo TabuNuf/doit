@@ -31,3 +31,15 @@ test("days left counts whole days and is negative when past", () => {
   assert.equal(daysLeft("2026-11-20", "2026-11-21"), -1);
   assert.equal(daysLeft("", "2026-11-21"), null);
 });
+
+test("a festival carries platform: true for a store event, false for an online one", async () => {
+  const { ContactBook } = await import("../src/domain/contactBook.js");
+  const { MemoryContacts } = await import("./memoryContacts.js");
+  const book = new ContactBook(new MemoryContacts(), { list: () => [], has: () => false }, () => new Date("2026-11-21T10:00:00"));
+  const store = book.upsertFestival("Next Fest", 2027, { event: { where: "steam" } }).contact;
+  const online = book.upsertFestival("Web Jam", 2027, { event: { where: "online" } }).contact;
+  assert.equal(book.get(store.id).platform, true);
+  assert.equal(book.get(online.id).platform, false);
+  const rows = Object.fromEntries(book.festivals({ open: true }).map(f => [f.name, f.platform]));
+  assert.deepEqual(rows, { "Next Fest": true, "Web Jam": false });
+});

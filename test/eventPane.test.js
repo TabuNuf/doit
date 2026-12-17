@@ -75,7 +75,7 @@ test("a festival picked in Events keeps its event fields when another tab shows 
   const { S } = await import("../web/state.js");
   const { marketingPanes } = await import("../web/marketingView.js");
   S.mk.pane = "campaigns"; S.mk.campaigns = []; S.mk.profiles = []; S.mk.game = "";
-  S.mk.detail = { id: 9, name: "Steam Next Fest", types: ["festival"], channels: [], touches: [], fits: [], event: { year: 2027, deadline: "2027-01-10", where: "steam", state: "watching", criteria: { genres: [], stages: [], platforms: [] } } };
+  S.mk.detail = { id: 9, platform: true, name: "Steam Next Fest", types: ["festival"], channels: [], touches: [], fits: [], event: { year: 2027, deadline: "2027-01-10", where: "steam", state: "watching", criteria: { genres: [], stages: [], platforms: [] } } };
   const html = marketingPanes();
   assert.match(html, /aria-label="Event"|>Event</);
   assert.doesNotMatch(html, /Reach|Email|Last contact/);
