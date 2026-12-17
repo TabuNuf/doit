@@ -287,7 +287,7 @@ The app is built on Electron, the project's first npm dependency (a devDependenc
 
 ## Storage (proposed)
 
-Proposed 2026-12-17 and not decided. Nothing is built from this section until Tabu settles its open questions; until then section Data is what holds.
+Proposed 2026-12-17; its questions are settled, and it is not yet planned as an epic. Until it is built, section Data is what holds.
 
 **Why.** Reading files is not what costs: all 186 archived task files read in 16 ms, and `doit list` over every project takes 0.19 s (measured 2026-12-17). What costs is that task state lives in two places that drift (an epic's checklist tick and the task file's state), that each board change becomes a `Board:` commit or an archive move (a delete and an add) in the project's git, and that no change spanning two files is atomic.
 
@@ -317,10 +317,7 @@ Proposed 2026-12-17 and not decided. Nothing is built from this section until Ta
 - Losing per-branch task state: low, low; it serves only a second epic in a worktree.
 - A corrupt database or a bad schema change: unlikely, high impact; the export caps the loss at the last change.
 
-**Settled.** One machine, edited only by Tabu and Claude; one `board.db` for every project, beside the settings (Tabu, 2026-12-17).
-
-**Open question.**
-- Is losing per-branch task state acceptable, or should rows carry the branch?
+**Settled.** One machine, edited only by Tabu and Claude; one `board.db` for every project, beside the settings; per-branch task state is given up, so a task closed in a worktree epic shows done before its branch merges, and stays done if the branch is thrown away (Tabu, 2026-12-17).
 
 ## Changelog
 
@@ -374,3 +371,4 @@ Proposed 2026-12-17 and not decided. Nothing is built from this section until Ta
 - 2026-12-17, EPIC-033: the rating's open points settled as proposed (T-033.1): the rating alone decides who a list offers, the weekly list ignores Next contact, the limits start at strong 7, good 4, eight and six weeks, the type list is `GameTypes.md` in the marketing project, personas and beats live in `Profile.md` and show read only; the type and persona point steps written out (section Marketing, step 7).
 - 2026-12-17: proposed, not decided: task and epic state in SQLite (`board.db`) with a one-way text export committed in each project, epic prose and every doc staying Markdown; three open questions for Tabu (section Storage (proposed)). Section Data holds until it is decided.
 - 2026-12-17: storage proposal, two of three questions settled: one machine, edited only by Tabu and Claude, one `board.db` for every project. The export now serves history, backup and restore only. Per-branch task state stays open (section Storage (proposed)).
+- 2026-12-17: storage proposal, last question settled: per-branch task state is given up; a worktree epic's tasks live in the shared `board.db` (section Storage (proposed)).
