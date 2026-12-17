@@ -25,8 +25,10 @@ async function readDoc(path) {
 }
 
 /** Choosing a task, an epic or another project brings the task layout back from the document layout. */
+export const leavesLayout = d => Boolean(d.id || d.cyc || d.reopen || d.openEpic || d.p || "clearEpic" in d);
+
 export function docsLeave(d) {
-  if (d.id || d.cyc || d.reopen || d.openEpic || d.p || "clearEpic" in d) S.docs.active = false;
+  if (leavesLayout(d)) S.docs.active = false;
 }
 
 /** Handles a click on a Docs control; true when the click was one. */
