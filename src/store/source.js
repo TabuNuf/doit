@@ -3,65 +3,29 @@
 // on its branch has its epic file and task files read and written in that worktree.
 
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { ProjectFiles } from "./projectFiles.js";
+import { ProjectList } from "./projectList.js";
 import { taskParts } from "../domain/task.js";
 import { parseEpic, replaceLine, appendLine, parseTaskFile, formatTaskFile, setStatus, setClosed, setArchived, setHeader } from "./markdown.js";
 
 export class FileSource {
   constructor(settingsFile, worktrees) {
-    this.settingsFile = settingsFile;
+    this.list = new ProjectList(settingsFile);
     this.worktrees = worktrees;
   }
 
-  projects() { return this.settingsFile.read().projects; }
+  projects() { return this.list.projects(); }
+  settings() { return this.list.settings(); }
+  saveSettings(partial) { this.list.saveSettings(partial); }
+  setStarred(projectId, starred) { return this.list.setStarred(projectId, starred); }
+  setKind(projectId, kind) { return this.list.setKind(projectId, kind); }
+  setMarketed(projectId, marketed) { return this.list.setMarketed(projectId, marketed); }
 
-  settings() {
-    const { projects, ...rest } = this.settingsFile.read();
-    return rest;
-  }
-
-  saveSettings(partial) {
-    this.settingsFile.write({ ...this.settingsFile.read(), ...partial });
-  }
-
-  addProject({ name, path: folder, docs }) {
-    const root = path.resolve(folder.replace(/^~(?=$|\/)/, os.homedir()));
-    const data = this.settingsFile.read();
-    if (data.projects.some(p => p.path === root && p.docs === docs)) throw new Error(`${root} is already a project`);
-    const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "project";
-    let id = base, i = 2;
-    while (data.projects.some(p => p.id === id)) id = `${base}-${i++}`;
-    const files = new ProjectFiles(root, docs);
+  addProject(input) {
+    const project = this.list.addProject(input);
+    const files = new ProjectFiles(project.path, project.docs);
     if (files.scaffold()) files.createEpic("Bugs (rolling)", "Active");
-    const project = { id, name, path: root, docs };
-    data.projects.push(project);
-    this.settingsFile.write(data);
-    return project;
-  }
-
-  /** Sets or clears a project's star (pinned to the top bar). */
-  setStarred(projectId, starred) {
-    return this.#changeProject(projectId, p => { if (starred) p.starred = true; else delete p.starred; });
-  }
-
-  /** Sets a project's kind (game, application, podcast), or clears it with "". */
-  setKind(projectId, kind) {
-    return this.#changeProject(projectId, p => { if (kind) p.kind = kind; else delete p.kind; });
-  }
-
-  /** Marks a project marketed (the default, stored as no key) or not marketed (`marketed: false`); its kind stays. */
-  setMarketed(projectId, marketed) {
-    return this.#changeProject(projectId, p => { if (marketed) delete p.marketed; else p.marketed = false; });
-  }
-
-  #changeProject(projectId, change) {
-    const data = this.settingsFile.read();
-    const project = data.projects.find(p => p.id === projectId);
-    if (!project) throw new Error(`No project ${projectId}`);
-    change(project);
-    this.settingsFile.write(data);
     return project;
   }
 

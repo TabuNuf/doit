@@ -1,0 +1,184 @@
+// SqliteBoard: the Board's source port on board.db, with the methods and return shapes of FileSource.
+// An epic is a row (status, place, dates, its text without checklist and header lines) and its tasks are rows
+// in `position` order; a checklist line is built from the row, `ticked` from the state. No worktree reading.
+
+import { parseEpic, setStatus, setClosed, setArchived, setHeader, epicTemplate } from "./markdown.js";
+import { taskParts } from "../domain/task.js";
+import { stamp } from "../domain/rules.js";
+
+const FIELDS = ["state", "owner", "type", "rank", "deadline", "created", "updated", "completed", "source", "archived", "blocks", "contact", "agent", "model", "effort"];
+const PLACE_ORDER = { open: 0, parked: 1, completed: 2 };
+const ticked = state => state === "done" || state === "archived";
+
+export class SqliteBoard {
+  constructor(boardDb, projectList) {
+    this.boardDb = boardDb;
+    this.list = projectList;
+  }
+
+  projects() { return this.list.projects(); }
+  settings() { return this.list.settings(); }
+  saveSettings(partial) { this.list.saveSettings(partial); }
+  setStarred(projectId, starred) { return this.list.setStarred(projectId, starred); }
+  setKind(projectId, kind) { return this.list.setKind(projectId, kind); }
+  setMarketed(projectId, marketed) { return this.list.setMarketed(projectId, marketed); }
+
+  /** Registers the project and gives it the Bugs (rolling) epic. The import of a folder's epic files comes with BoardImport (T-035.5). */
+  addProject(input) {
+    const project = this.list.addProject(input);
+    this.createEpic(project.id, "Bugs (rolling)", "Active");
+    return project;
+  }
+
+  load(projectId, { archived }) {
+    this.#requireProject(projectId);
+    const db = this.boardDb.db;
+    const rows = db.prepare("SELECT * FROM tasks WHERE project = ? ORDER BY epic, position").all(projectId);
+    const byEpic = new Map(), files = new Map(), archivedIds = new Set();
+    for (const r of rows) {
+      if (!byEpic.has(r.epic)) byEpic.set(r.epic, []);
+      byEpic.get(r.epic).push({ id: r.id, n: taskParts(r.id).n, title: r.title, doneWhen: r.done_when, ticked: ticked(r.state) });
+      if (r.state === "archived") archivedIds.add(r.id);
+      if (r.state !== "archived" || archived) files.set(r.id, this.#fields(r));
+    }
+    if (files.size) this.#addComments(db, projectId, files);
+    const epics = db.prepare("SELECT * FROM epics WHERE project = ?").all(projectId)
+      .sort((a, b) => PLACE_ORDER[a.place] - PLACE_ORDER[b.place] || a.id.localeCompare(b.id))
+      .map(r => this.#epic(r, byEpic.get(r.id) || []));
+    return { epics, files, archivedIds };
+  }
+
+  /** The epic's whole document, open, parked or completed; null when there is no such epic. */
+  epicDocument(projectId, epicId) {
+    const row = this.#row(projectId, epicId);
+    if (!row) return null;
+    const text = this.#document(row);
+    const epic = parseEpic(text);
+    return epic && { id: epic.id, name: epic.name, status: row.status, completed: row.place === "completed", parked: row.place === "parked", path: null, text };
+  }
+
+  /** Writes the task row and its comments, and the title and done-when of its checklist line, in one transaction. */
+  writeTask(projectId, task) {
+    this.boardDb.atomic(() => {
+      const db = this.boardDb.db;
+      const epic = this.#row(projectId, task.epic);
+      if (!epic) throw new Error(`No epic ${task.epic} in ${projectId}`);
+      const known = db.prepare("SELECT position FROM tasks WHERE project = ? AND id = ?").get(projectId, task.id);
+      const position = known ? known.position : this.#nextPosition(projectId, task.epic);
+      const values = FIELDS.map(k => task[k] ?? null);
+      db.prepare(`INSERT INTO tasks (project, id, epic, position, title, done_when, ${FIELDS.join(", ")}, description)
+          VALUES (?, ?, ?, ?, ?, ?, ${FIELDS.map(() => "?").join(", ")}, ?)
+        ON CONFLICT (project, id) DO UPDATE SET epic = excluded.epic, title = excluded.title, done_when = excluded.done_when,
+          ${FIELDS.map(k => `${k} = excluded.${k}`).join(", ")}, description = excluded.description`)
+        .run(projectId, task.id, task.epic, position, task.title, task.doneWhen || "", ...values, task.description || "");
+      db.prepare("DELETE FROM comments WHERE project = ? AND task = ?").run(projectId, task.id);
+      const add = db.prepare("INSERT INTO comments (project, task, at, who, text) VALUES (?, ?, ?, ?, ?)");
+      for (const c of task.comments || []) add.run(projectId, task.id, c.at, c.who, c.text);
+    });
+  }
+
+  /** Adds the task's row at the end of the epic's list; the Board writes the task's fields right after. */
+  addLine(projectId, epicId, line) {
+    this.boardDb.atomic(() => {
+      if (!this.#row(projectId, epicId)) throw new Error(`No epic file for ${epicId}`);
+      this.boardDb.db.prepare("INSERT INTO tasks (project, id, epic, position, title, done_when) VALUES (?, ?, ?, ?, ?, ?)")
+        .run(projectId, line.id, epicId, this.#nextPosition(projectId, epicId), line.title, line.doneWhen || "");
+    });
+  }
+
+  /** The completed epics, with their `Closed:` date (null when none). */
+  closedEpics(projectId) {
+    this.#requireProject(projectId);
+    const { epics } = this.load(projectId, { archived: false });
+    return epics.filter(e => e.completed)
+      .map(e => ({ id: e.id, name: e.name, status: e.status, closed: e.closed, archivedOn: e.archivedOn, done: e.lines.filter(l => l.ticked).length, total: e.lines.length }));
+  }
+
+  /** Sets the epic Done and completed, with its `Closed:` date (and `Archived:` when given). */
+  completeEpic(projectId, epicId, closed, archived = null) {
+    this.#change(projectId, epicId, "status = 'Done', place = 'completed', closed = ?, archived = ?", [closed, archived]);
+  }
+
+  /** Sets or, with a null date, removes the archive date of a completed epic. */
+  setEpicArchived(projectId, epicId, date) {
+    this.#change(projectId, epicId, "archived = ?", [date]);
+  }
+
+  parkEpic(projectId, epicId) {
+    this.#change(projectId, epicId, "status = 'Parked', place = 'parked'", []);
+  }
+
+  /** Sets the epic Planned and open, with no close or archive date. */
+  reopenEpic(projectId, epicId) {
+    this.#change(projectId, epicId, "status = 'Planned', place = 'open', closed = NULL, archived = NULL", []);
+  }
+
+  /** Adds, replaces or removes one header line of an open or parked epic; the key Status sets the status column. */
+  setEpicHeader(projectId, epicId, key, value) {
+    this.boardDb.atomic(() => {
+      const row = this.#row(projectId, epicId);
+      if (!row || row.place === "completed") throw new Error(`No epic file for ${epicId}`);
+      if (key === "Status") this.#change(projectId, epicId, "status = ?", [String(value ?? "").trim() || "Planned"]);
+      else this.#change(projectId, epicId, "text = ?", [setHeader(row.text, key, value)]);
+    });
+  }
+
+  createEpic(projectId, name, status, lines = {}) {
+    this.#requireProject(projectId);
+    return this.boardDb.atomic(() => {
+      const db = this.boardDb.db;
+      const { n } = db.prepare("SELECT COALESCE(MAX(CAST(SUBSTR(id, 6) AS INTEGER)), 0) AS n FROM epics WHERE project = ?").get(projectId);
+      const id = "EPIC-" + String(n + 1).padStart(3, "0");
+      const text = epicTemplate(id, name, status, lines).replace(/^Status:.*\n/m, "");
+      db.prepare("INSERT INTO epics (project, id, status, place, text, updated) VALUES (?, ?, ?, ?, ?, ?)")
+        .run(projectId, id, status, status === "Parked" ? "parked" : "open", text, this.#now());
+      return id;
+    });
+  }
+
+  #change(projectId, epicId, set, args) {
+    this.boardDb.atomic(() => {
+      if (!this.#row(projectId, epicId)) throw new Error(`No epic file for ${epicId}`);
+      this.boardDb.db.prepare(`UPDATE epics SET ${set}, updated = ? WHERE project = ? AND id = ?`).run(...args, this.#now(), projectId, epicId);
+    });
+  }
+
+  #row(projectId, epicId) {
+    return this.boardDb.db.prepare("SELECT * FROM epics WHERE project = ? AND id = ?").get(projectId, epicId);
+  }
+
+  #nextPosition(projectId, epicId) {
+    const { n } = this.boardDb.db.prepare("SELECT COALESCE(MAX(position), 0) AS n FROM tasks WHERE project = ? AND epic = ?").get(projectId, epicId);
+    return n + 1;
+  }
+
+  /** The epic as parseEpic gives it from the file, with the row's status, place and dates. */
+  #epic(row, lines) {
+    const epic = parseEpic(this.#document(row));
+    return { ...epic, status: row.status, closed: row.closed, archivedOn: row.archived, completed: row.place === "completed", parked: row.place === "parked", lines };
+  }
+
+  /** The stored text with the Status, Closed and Archived lines put back under the title. */
+  #document(row) {
+    return setArchived(setClosed(setStatus(row.text, row.status), row.closed), row.archived);
+  }
+
+  /** A task row as parseTaskFile gives it: the fields that are set, the description and an empty comments list. */
+  #fields(r) {
+    const out = {};
+    for (const k of FIELDS) if (r[k] !== null && r[k] !== undefined && r[k] !== "") out[k] = r[k];
+    return { ...out, description: r.description, comments: [] };
+  }
+
+  #addComments(db, projectId, files) {
+    for (const c of db.prepare("SELECT * FROM comments WHERE project = ? ORDER BY rowid").all(projectId)) {
+      files.get(c.task)?.comments.push({ at: c.at, who: c.who, text: c.text });
+    }
+  }
+
+  #now() { return stamp(this.boardDb.now()); }
+
+  #requireProject(projectId) {
+    if (!this.projects().some(p => p.id === projectId)) throw new Error(`No project ${projectId}`);
+  }
+}
