@@ -11,7 +11,7 @@ const briefOf = o => Object.fromEntries(BRIEF_KEYS.filter(k => o[k] !== undefine
 
 export class Outreach {
   /** `campaignHome()` names the marketing project, where campaigns started from the page live; the root reads it from the settings. */
-  constructor(board, book, now = () => new Date(), campaignHome = () => "polyspice-marketing") {
+  constructor(board, book, now = () => new Date(), campaignHome) {
     this.board = board;
     this.book = book;
     this.now = now;

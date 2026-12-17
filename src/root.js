@@ -14,7 +14,7 @@ import { Outreach } from "./domain/outreach.js";
 import { DocsFiles } from "./store/docsFolder.js";
 import { FileSource } from "./store/source.js";
 import { ActivityFile } from "./store/activityFile.js";
-import { SettingsFile } from "./store/settings.js";
+import { SettingsFile, marketingProjectOf } from "./store/settings.js";
 import { MarketingDb } from "./store/marketingDb.js";
 import { SqliteContacts } from "./store/sqliteContacts.js";
 import { SqliteGames } from "./store/sqliteGames.js";
@@ -77,7 +77,7 @@ export function makeMarketing(options = {}) {
 /** Outreach over the board and the book, listening for the board's done facts. */
 export function makeOutreach({ board, book, now, home = dataDir() }) {
   const settings = new SettingsFile(home);
-  const outreach = new Outreach(board, book, now, () => settings.read().marketingProject || "polyspice-marketing");
+  const outreach = new Outreach(board, book, now, () => marketingProjectOf(settings.read()));
   board.subscribe(fact => outreach.taskDone(fact));
   return outreach;
 }

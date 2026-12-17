@@ -4,6 +4,9 @@
 import fs from "node:fs";
 import path from "node:path";
 
+/** The marketing project's id: the setting, or the fallback when it is empty. */
+export const marketingProjectOf = settings => settings.marketingProject || "polyspice-marketing";
+
 export class SettingsFile {
   constructor(dir) {
     this.file = path.join(dir, "settings.json");

@@ -5,9 +5,9 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { marketingProjectOf } from "./settings.js";
 import { ContactError, SCALES } from "../domain/contacts.js";
 
-const DEFAULT_PROJECT = "polyspice-marketing";
 const STAGES = ["in development", "demo", "released"];
 const KINDS = ["game", "application", "podcast"];
 const OWN = path.join("Marketing", "Profile.md");
@@ -110,7 +110,7 @@ export class ProfileShelf {
   /** The Profiles folder of the marketing project; null when that project is not registered (or throws when `must`). */
   #dir(must) {
     const settings = this.settingsFile.read();
-    const id = settings.marketingProject || DEFAULT_PROJECT;
+    const id = marketingProjectOf(settings);
     const p = settings.projects.find(x => x.id === id);
     if (!p) {
       if (must) throw new ContactError(`No project ${id} for profiles; register it or set marketingProject`);

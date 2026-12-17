@@ -3,8 +3,8 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { marketingProjectOf } from "./settings.js";
 
-const DEFAULT_PROJECT = "polyspice-marketing";
 const usable = name => /^[\w][\w .-]*$/.test(name) && !name.includes("..");
 
 export class TemplateShelf {
@@ -25,7 +25,7 @@ export class TemplateShelf {
 
   #dir() {
     const settings = this.settingsFile.read();
-    const p = settings.projects.find(x => x.id === (settings.marketingProject || DEFAULT_PROJECT));
+    const p = settings.projects.find(x => x.id === marketingProjectOf(settings));
     return p ? path.join(p.path, p.docs, "Templates") : null;
   }
 }
