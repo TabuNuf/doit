@@ -6,6 +6,10 @@ import { ChangeWatcher } from "../src/store/changeWatcher.js";
 import { SettingsFile } from "../src/store/settings.js";
 import { EpicWorktrees } from "../src/store/worktrees.js";
 import { setup } from "./helpers.js";
+import fs from "node:fs";
+import os from "node:os";
+import { Board } from "../src/domain/board.js";
+import { makeBoardDb } from "../src/root.js";
 
 test("the API reads and changes tasks, and serves the page", async t => {
   const s = setup(); t.after(s.cleanup);
@@ -125,4 +129,37 @@ test("a write from another site or a foreign host name is refused", async t => {
   assert.equal(sameSite(req("POST", "localhost:4317", "https://evil.example.com")), false);
   assert.equal(sameSite(req("DELETE", "localhost:4317", "null")), false);
   assert.equal(sameSite(req("GET", "evil.example.com:4317")), false);
+});
+
+test("GET and PUT of an epic's text, over a board in board.db", async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "doit-server-text-"));
+  const now = () => new Date("2026-11-20T09:00:00");
+  const b = makeBoardDb({ home: path.join(root, "home"), now });
+  const board = new Board(b.source, now);
+  board.addProject({ name: "Game", path: path.join(root, "game"), docs: "Docs" });
+  const id = board.addEpic("game", "Lobby", "Active");
+  const server = new HttpServer(board, path.join(import.meta.dirname, "..", "web"));
+  const port = await server.listen(0);
+  t.after(async () => { await server.close(); b.db.close(); fs.rmSync(root, { recursive: true, force: true }); });
+  const api = (p, init) => fetch(`http://127.0.0.1:${port}${p}`, init).then(async r => ({ status: r.status, body: await r.json() }));
+  const put = body => api(`/api/epics/game/${id}/text`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+  const got = await api(`/api/epics/game/${id}/text`);
+  assert.equal(got.status, 200);
+  assert.match(got.body.text, new RegExp(`^# ${id}: Lobby`));
+  assert.doesNotMatch(got.body.text, /^Status:/m);
+  const saved = await put({ text: `# ${id}: Lobby\n\nIn short: players meet.\n\n## Findings\n` });
+  assert.equal(saved.status, 200);
+  assert.match(saved.body.text, /In short: players meet\./);
+  const doc = await api(`/api/epics/game/${id}`);
+  assert.match(doc.body.text, /^Status: Active$/m);
+  assert.match(doc.body.text, /In short: players meet\./);
+  assert.match(doc.body.updated, /^2026-11-20 09:00/);
+
+  const refused = await put({ text: `# ${id}: Lobby\n\nStatus: Done\n` });
+  assert.equal(refused.status, 400);
+  assert.match(refused.body.error, /Status line/);
+  assert.equal((await put({})).status, 400);
+  assert.equal((await api("/api/epics/game/EPIC-099/text")).status, 400);
+  assert.match((await api(`/api/epics/game/${id}/text`)).body.text, /players meet/, "a refused save changes nothing");
 });

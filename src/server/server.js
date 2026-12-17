@@ -3,6 +3,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import { epicRoutes } from "./epicRoutes.js";
 import { contactRoutes } from "./contactRoutes.js";
 import { gameRoutes } from "./gameRoutes.js";
 import { festivalRoutes } from "./festivalRoutes.js";
@@ -43,6 +44,7 @@ export class HttpServer {
       ["GET", /^\/api\/docs\/linked$/, q => this.docs.linked(q.get("project"), q.get("path"))],
       ["GET", /^\/api\/claude$/, q => this.claude.panes(q.get("project") || "all")],
       ["PUT", /^\/api\/settings$/, (q, b) => { this.board.setKeepDays(b.keepCompletedDays); return this.board.settings(); }],
+      ...epicRoutes(board),
       ...(contacts ? contactRoutes(contacts) : []),
       ...(festivals ? festivalRoutes(festivals) : []),
       ...(mailroom ? mailRoutes(mailroom) : []),

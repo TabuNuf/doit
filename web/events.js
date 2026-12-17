@@ -5,7 +5,7 @@ import { render } from "./render.js";
 import { nudge, dragKey } from "./ordering.js";
 import { epicDragging } from "./epicMove.js";
 import { loadProjectPage, pageProject } from "./projectPage.js";
-import { openEpic, closeEpic, addContacts } from "./epicView.js";
+import { openEpic, closeEpic, addContacts, epicClick, epicInput } from "./epicView.js";
 import { toggleFold } from "./epicList.js";
 import { docsClick, docsInput, docsLeave, leavesLayout, refreshDocs } from "./docsView.js";
 import { claudeClick, refreshClaude } from "./claudeView.js";
@@ -27,7 +27,7 @@ document.addEventListener("click", ev => {
   docsLeave(d);
   if (leavesLayout(d) || d.view || d.projectPage) S.settings.open = false;
   if (d.view) { S.view = d.view; render(); return d.view === "marketing" ? openMarketing() : refreshView(); }
-  if (docsClick(d) || claudeClick(d) || marketingClick(d) || settingsClick(d)) return;
+  if (epicClick(d) || docsClick(d) || claudeClick(d) || marketingClick(d) || settingsClick(d)) return;
   if ("projmenu" in d) { S.projOpen = !S.projOpen; return render(); }
   if (d.star) { const p = S.data.projects.find(x => x.id === d.star); return act(() => api("PATCH", `/api/projects/${encodeURIComponent(d.star)}`, { starred: !p.starred })); }
   if ("newproj" in d) { S.projOpen = false; S.newProj = true; S.npErr = ""; render(); $("#np-name").focus(); return; }
@@ -95,7 +95,7 @@ document.addEventListener("keydown", ev => {
 });
 
 document.addEventListener("input", ev => {
-  if (docsInput(ev)) return;
+  if (docsInput(ev) || epicInput(ev)) return;
   if (ev.target.id !== "q") return;
   S.q = ev.target.value;
   const pos = ev.target.selectionStart;

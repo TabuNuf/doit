@@ -1,12 +1,12 @@
-// The epic view: one epic's document, read only, shown in the Detail pane while its tasks fill the list.
+// The epic view: one epic's document, edited as text, shown in the Detail pane while its tasks fill the list.
 
-import { S, esc, api, act, toast } from "./state.js";
+import { S, esc, api, act, toast, redraw, fmtDate } from "./state.js";
 import { epicPage } from "./epicPage.js";
 
 /** Filters the list to the epic and shows its document in the Detail pane. */
 export const openEpic = key => act(async () => {
   const [project, id] = key.split("/");
-  S.epic = key; S.sel = null;
+  S.epic = key; S.sel = null; S.epicEdit = null;
   S.epicView = await api("GET", `/api/epics/${encodeURIComponent(project)}/${encodeURIComponent(id)}`);
 });
 
@@ -32,16 +32,52 @@ export const addContacts = key => act(async () => {
 /** True for an open epic whose document has a Game line: a campaign. */
 export const isCampaign = e => !e.completed && /^Game:\s*\S/m.test(e.text || "");
 
-/** The Open file button, from the path the epic document carries. */
-const openFile = e => {
-  return e.path ? `<button class="fsz" data-doc="${esc(e.path)}" data-doc-project="${esc(e.project)}" style="text-transform:none">Open file</button>` : "";
-};
+const urlOf = (project, id) => `/api/epics/${encodeURIComponent(project)}/${encodeURIComponent(id)}`;
+
+/** The text box is open for this epic. */
+const editing = e => S.epicEdit && S.epicEdit.key === `${e.project}/${e.id}`;
+
+/** Edit opens a plain text box over the epic's whole text; Done saves it and shows the page again, as the Docs view does. */
+export function epicClick(d) {
+  if (d.epicEdit) {
+    const [project, id] = d.epicEdit.split("/");
+    api("GET", `${urlOf(project, id)}/text`).then(r => {
+      S.epicEdit = { key: d.epicEdit, draft: r.text };
+      redraw();
+      document.querySelector("#epic-text")?.focus();
+    }, e => toast(e.message));
+    return true;
+  }
+  if (d.epicDone) { saveText(d.epicDone); return true; }
+  return false;
+}
+
+/** Keeps what is typed in the text box, so a redraw does not lose it. */
+export function epicInput(ev) {
+  if (ev.target.id !== "epic-text" || !S.epicEdit) return false;
+  S.epicEdit.draft = ev.target.value;
+  return true;
+}
+
+async function saveText(key) {
+  const [project, id] = key.split("/");
+  try {
+    await api("PUT", `${urlOf(project, id)}/text`, { text: S.epicEdit.draft });
+    S.epicEdit = null;
+    S.epicView = await api("GET", urlOf(project, id));
+    redraw();
+  } catch (e) { toast(e.message); }
+}
+
+const editButton = e => `<button class="fsz" ${editing(e) ? "data-epic-done" : "data-epic-edit"}="${esc(`${e.project}/${e.id}`)}" style="text-transform:none">${editing(e) ? "Done" : "Edit"}</button>`;
+
+const changeNote = e => e.updated ? `<div class="muted doc-change" style="padding:4px 12px">changed ${esc(fmtDate(e.updated))}</div>` : "";
 
 /** The Detail pane holding the open epic's document; `tools` is the header's right-hand controls.
  *  A completed epic brings its own tasks with its document, since the board leaves archived tasks out. */
 export function epicViewPane(tools) {
   const e = S.epicView;
   return `<section class="pane" aria-label="Epic ${esc(e.id)}">
-    <div class="pane-h">Epic · ${esc(e.id)} · ${esc(e.status)}${!e.open ? "" : `<button class="fsz" data-close-epic="${esc(S.epic || `${e.project}/${e.id}`)}" style="text-transform:none">Close epic</button>`}${isCampaign(e) ? `<button class="fsz" data-add-contacts="${esc(S.epic || `${e.project}/${e.id}`)}" style="text-transform:none">Add contacts</button>` : ""}${openFile(e)}${tools}</div>
-    <div class="pane-b" data-scroll="epic:${esc(`${e.project}/${e.id}`)}">${epicPage(e, e.tasks || (S.data ? S.data.tasks : []))}</div></section>`;
+    <div class="pane-h">Epic · ${esc(e.id)} · ${esc(e.status)}${!e.open ? "" : `<button class="fsz" data-close-epic="${esc(S.epic || `${e.project}/${e.id}`)}" style="text-transform:none">Close epic</button>`}${isCampaign(e) ? `<button class="fsz" data-add-contacts="${esc(S.epic || `${e.project}/${e.id}`)}" style="text-transform:none">Add contacts</button>` : ""}${editButton(e)}${tools}</div>
+    <div class="pane-b" data-scroll="epic:${esc(`${e.project}/${e.id}`)}">${changeNote(e)}${editing(e) ? `<textarea id="epic-text" class="doc-edit" aria-label="Epic text" spellcheck="false">${esc(S.epicEdit.draft)}</textarea>` : epicPage(e, e.tasks || (S.data ? S.data.tasks : []))}</div></section>`;
 }

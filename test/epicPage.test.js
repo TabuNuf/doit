@@ -99,14 +99,50 @@ test("a completed epic's page counts and lists the tasks its document brought", 
   S.epicView = null;
 });
 
-test("Open file shows from the epic's own path, with the docs tree not loaded", async () => {
-  const { epicViewPane } = await import("../web/epicView.js");
-  Object.assign(S, { data: { tasks: [], pages: {} }, epic: null, docs: { ...S.docs, trees: {} } });
-  S.epicView = { ...epic("new-shape.md"), path: "Epics/EPIC-001-x.md" };
-  assert.match(epicViewPane(""), /data-doc="Epics\/EPIC-001-x.md"[^>]*>Open file</);
-  S.epicView = epic("new-shape.md");
-  assert.doesNotMatch(epicViewPane(""), /Open file/);
-  S.epicView = null;
+test("the epic page has Edit in place of Open file; Edit opens a text box, Done saves and renders again, a refused save keeps the box", async () => {
+  const { epicViewPane, epicClick, epicInput } = await import("../web/epicView.js");
+  Object.assign(S, { data: { tasks: [], pages: {} }, epic: null, epicEdit: null });
+  S.epicView = { ...epic("new-shape.md"), updated: "2026-11-20 09:00" };
+  let h = epicViewPane("");
+  assert.match(h, /data-epic-edit="g\/EPIC-135"[^>]*>Edit</);
+  assert.doesNotMatch(h, /Open file|data-doc=/);
+  assert.match(h, /changed 20 Nov/);
+  assert.doesNotMatch(h, /<textarea/);
+
+  const calls = [];
+  let refuse = false;
+  globalThis.document = { querySelector: () => ({ textContent: "", hidden: true, focus() {} }) };
+  globalThis.fetch = async (url, o) => {
+    calls.push([o.method, url, o.body]);
+    if (o.method === "GET" && url.endsWith("/text")) return { ok: true, json: async () => ({ text: "# EPIC-135: Steady\n\nIn short: stored.\n" }) };
+    if (o.method === "PUT") return refuse ? { ok: false, statusText: "Bad", json: async () => ({ error: "The text must not hold a Status line" }) } : { ok: true, json: async () => ({}) };
+    return { ok: true, json: async () => ({ ...epic("new-shape.md"), text: "# EPIC-135: Steady\n\nStatus: Planned\nIn short: saved.\n", updated: "2026-11-21 10:00" }) };
+  };
+  try {
+    assert.equal(epicClick({ epicEdit: "g/EPIC-135" }), true);
+    await new Promise(r => setTimeout(r, 0));
+    h = epicViewPane("");
+    assert.match(h, /<textarea id="epic-text"[^>]*>[^<]*In short: stored\./);
+    assert.match(h, /data-epic-done="g\/EPIC-135"[^>]*>Done</);
+    assert.deepEqual(calls[0].slice(0, 2), ["GET", "/api/epics/g/EPIC-135/text"]);
+
+    assert.equal(epicInput({ target: { id: "epic-text", value: "# EPIC-135: Steady\n\nStatus: Done\n" } }), true);
+    refuse = true;
+    epicClick({ epicDone: "g/EPIC-135" });
+    await new Promise(r => setTimeout(r, 0));
+    assert.ok(S.epicEdit, "a refused save keeps the text box open");
+    assert.match(epicViewPane(""), /<textarea id="epic-text"/);
+
+    refuse = false;
+    epicInput({ target: { id: "epic-text", value: "# EPIC-135: Steady\n\nIn short: saved.\n" } });
+    epicClick({ epicDone: "g/EPIC-135" });
+    await new Promise(r => setTimeout(r, 0));
+    assert.equal(S.epicEdit, null);
+    const put = calls.find(c => c[0] === "PUT" && JSON.parse(c[2]).text.includes("saved"));
+    assert.ok(put);
+    assert.doesNotMatch(epicViewPane(""), /<textarea/);
+    assert.match(S.epicView.text, /saved\./);
+  } finally { delete globalThis.fetch; delete globalThis.document; S.epicView = null; S.epicEdit = null; }
 });
 
 test("an epic id in a fact becomes a button only as plain text of a known epic", () => {
