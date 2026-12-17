@@ -1,6 +1,6 @@
 // The project page: header, three cards and the Waiting on you list, read from the board data alone.
 
-import { S, shownTasks, esc, keyOf, proj, api, redraw, progressBar, docsTree } from "./state.js";
+import { S, shownTasks, esc, keyOf, proj, api, redraw, progressBar, docsTree, findDoc } from "./state.js";
 import { whoChip } from "./chips.js";
 
 const page = (project, data) => (data.pages || {})[project] || { waiting: [], active: null, order: [], after: {} };
@@ -33,15 +33,6 @@ function waitingList(p, data) {
   return `<div class="ep-sec"><h2>Waiting on you</h2>${rows || `<div class="muted">Nothing waits on you.</div>`}</div>`;
 }
 
-/** The first file in a docs tree whose path satisfies `pred`, or null. */
-export function findDoc(tree, pred) {
-  for (const n of tree || []) {
-    const hit = n.type === "file" ? (pred(n) ? n : null) : findDoc(n.children, pred);
-    if (hit) return hit;
-  }
-  return null;
-}
-
 const designPath = tree => (findDoc(tree, n => n.path === "Design/GameDesign.md") || findDoc(tree, n => n.path === "Design/Design.md") || {}).path;
 
 /** The first In short line and the Now testing line of a design doc's text. */
@@ -57,13 +48,13 @@ export async function loadProjectPage(id) {
     S.docs.trees[id] = tree;
     const path = designPath(tree);
     const doc = path ? await api("GET", `/api/docs/file?project=${encodeURIComponent(id)}&path=${encodeURIComponent(path)}`) : null;
-    (S.pp ||= {})[id] = parseShort(doc && doc.text);
+    S.pp[id] = parseShort(doc && doc.text);
   } catch { /* the page shows what it has */ }
   redraw();
 }
 
 function shortBlock(p) {
-  const s = (S.pp || {})[p.id];
+  const s = S.pp[p.id];
   if (!s) return "";
   if (!s.inShort) return `<div class="ep-short"><p class="ep-lead muted">No In short line yet. Write "In short: ..." in the project's design doc.</p></div>`;
   return `<div class="ep-short"><p class="ep-lead">${esc(s.inShort)}</p>${s.nowTesting ? `<p class="ep-why"><b>Now testing</b> ${esc(s.nowTesting)}</p>` : ""}</div>`;
@@ -86,7 +77,7 @@ function epicRows(p, data) {
 function parkedRow(p, data) {
   const parked = (data.parkedEpics || []).filter(x => x.project === p.id);
   if (!parked.length) return "";
-  const open = !!(S.ppParkedOpen || {})[p.id];
+  const open = !!S.ppParkedOpen[p.id];
   const head = `<button class="pp-row" data-pp-parked="${esc(p.id)}" aria-expanded="${open}"><span>${open ? "▾" : "▸"}</span><b>Parked</b><span class="muted">${open ? `${parked.length} epics` : esc(parked.map(x => x.name).join(", "))}</span></button>`;
   const rows = open ? parked.map(x => `<button class="pp-row sub" data-open-epic="${esc(`${p.id}/${x.id}`)}"><span class="mono muted">${esc(x.id)}</span><b>${esc(x.name)}</b></button>`).join("") : "";
   return `<div class="ep-sec">${head}${rows}</div>`;

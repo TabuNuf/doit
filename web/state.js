@@ -13,7 +13,7 @@ export const S = {
   view: "board", claude: null, mk: { contacts: null, parked: [], parkedOpen: false, profiles: [], game: "", f: { type: "", reach: "", status: "", genre: "", fits: "", contacted: "" }, genres: [], sel: null, detail: null, history: null, touchOpen: false, fitOpen: false, pane: "campaigns", newCampaign: false, newEvent: "", campaign: null, suggest: null, events: [], fest: null, campaigns: null, drafts: null, status: null, sweep: "", week: null, sort: null }, show: { epics: true, docs: true }, docs: { project: null, trees: {}, active: false, path: null, doc: null, linked: [], open: {}, editing: false, draft: "", linkedClosed: false },
   gm: { list: null, tags: { genres: [], keywords: [] }, f: { genre: "", keyword: "", scale: "", stage: "", store: "", rating: "", reviews: "", covered: "", comp: "", similar: "", noFacts: "" }, sort: null, sel: null, detail: null, compOpen: false },
   settings: { open: false, profiles: [], msg: "" },
-  colMenu: "", sel: null, descEdit: null, font: 15, newProj: false, newTask: false, newEpic: null, projectPage: null, epicView: null, epicFold: {}, epicOpen: {}, data: null, npErr: "",
+  colMenu: "", sel: null, descEdit: null, font: 15, newProj: false, newTask: false, newEpic: null, projectPage: null, pp: {}, ppParkedOpen: {}, epicView: null, epicFold: {}, epicOpen: {}, data: null, npErr: "",
 };
 try { S.mk.sort = JSON.parse(localStorage.getItem("doit.contacts.sort") || "null"); } catch { /* storage off or unreadable */ }
 try { S.gm.sort = JSON.parse(localStorage.getItem("doit.games.sort") || "null"); } catch { /* storage off or unreadable */ }
@@ -43,6 +43,14 @@ export const isOpen = t => tabOf(t.state) === "open";
 export const progressBar = (pct, { select = true, tag = "span" } = {}) => `<${tag} class="bar"><i style="width:${pct}%${select ? ";background:var(--select)" : ""}"></i></${tag}>`;
 /** A project's docs tree from the server. */
 export const docsTree = project => api("GET", `/api/docs/tree?project=${encodeURIComponent(project)}`);
+/** The first file in a docs tree whose path satisfies `pred`, or null. */
+export function findDoc(tree, pred) {
+  for (const n of tree || []) {
+    const hit = n.type === "file" ? (pred(n) ? n : null) : findDoc(n.children, pred);
+    if (hit) return hit;
+  }
+  return null;
+}
 export const secOf = st => st === "backlog" ? "backlog" : "active";
 export const hasFilter = () => !S.f.task || !S.f.bug || S.f.due !== "any";
 

@@ -39,7 +39,7 @@ document.addEventListener("click", ev => {
   if (d.reopen) { S.sel = d.reopen; return patch(task(d.reopen), { state: "todo" }); }
   if (d.p) { S.projOpen = false; S.project = d.p; S.projectPage = null; S.epic = null; S.epicView = null; S.newTask = false; try { localStorage.setItem("doit.project", d.p); } catch { /* */ } return load().then(refreshView); }
   if (d.projectPage) { S.projectPage = d.projectPage; S.sel = null; S.epic = null; S.epicView = null; S.docs.active = false; render(); return loadProjectPage(d.projectPage); }
-  if (d.ppParked) { (S.ppParkedOpen ||= {})[d.ppParked] = !S.ppParkedOpen[d.ppParked]; return render(); }
+  if (d.ppParked) { S.ppParkedOpen[d.ppParked] = !S.ppParkedOpen[d.ppParked]; return render(); }
   if (d.openEpic) {
     // A second click on the epic already shown clears it; with a task open, it brings the epic back.
     if (S.epic === d.openEpic && S.epicView && !S.sel) { S.epic = null; S.epicView = null; return render(); }

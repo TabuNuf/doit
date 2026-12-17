@@ -49,6 +49,7 @@
 .props .kv input[type=text], .props .kv input[list] { width: 35% }
 .props .seg button[aria-pressed="true"] { background: var(--select); color: var(--on-select) }
 .props select, .props input[type=date] { min-width: 150px }
+.props .seg { min-width: 150px }
 .kv dt.off, .kv dt.off + dd { opacity: .55 }
 .kv dt.off { color: var(--muted) }
 [data-addcmt] { background: var(--select); color: var(--on-select) }
