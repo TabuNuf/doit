@@ -285,6 +285,43 @@ The app is built on Electron, the project's first npm dependency (a devDependenc
 - Contacts: `marketing.db` beside the settings (SQLite): names, emails, channel links and notes of marketing contacts. Personal data, kept only in the data folder and in no project's git. Mail drafts are in the same file (table `drafts`: contact, game, template, personal lines, subject, body, state, sent time, Message-ID, error, whether the copy is labeled Marketing); a touch also carries a note (the mail subject) and a ref (the Message-ID, so a mail is never logged twice).
 - Mail account: settings key `mail` (`address`, `name`, `dailyCap`, default 20). The app password is in the macOS Keychain (generic password, service `doit-mail`, account the address), never in a file.
 
+## Storage (proposed)
+
+Proposed 2026-12-17 and not decided. Nothing is built from this section until Tabu settles its open questions; until then section Data is what holds.
+
+**Why.** Reading files is not what costs: all 186 archived task files read in 16 ms, and `doit list` over every project takes 0.19 s (measured 2026-12-17). What costs is that task state lives in two places that drift (an epic's checklist tick and the task file's state), that each board change becomes a `Board:` commit or an archive move (a delete and an add) in the project's git, and that no change spanning two files is atomic.
+
+**The proposal.**
+- **Task and epic state in SQLite.** `board.db` beside the settings, through `node:sqlite`, as `marketing.db` is. It holds every field a task file holds today, plus each epic's id, title, status, rank and closed date. Changes that touch an epic and its tasks are one transaction. The schema refuses what the CLI refuses today (an unknown effort, state or owner).
+- **Epic prose stays Markdown.** The epic file keeps `In short:`, `Why it exists:`, Findings, Test plan, Notes and For the standard. Its task checklist and its status line go; the epic page draws the task table and status from the database.
+- **Docs stay files.** Design, Architecture, the Standard and every other doc are unchanged (section Docs). Claude reads them with its file tools, they change in the same commit as the code they describe, and Tabu reviews them in diffs. A database would cost all three and fix nothing.
+- **A text export in each project's git.** Every change rewrites `Docs/Board/board.jsonl`: one line per epic and open or done task, sorted by id, keys in a fixed order, so a diff shows exactly what changed. Archived tasks go to `Docs/Board/archive.jsonl`. Both are committed with the code, as task files are now. The export is one way: the database is the authority, and Doit reads the export only when the database has no rows for that project or the export is newer than the database's last write for it (a second machine after a pull). It never merges the two.
+- **The CLI is unchanged.** Same commands, flags and output. Claude reads tasks only through the CLI, as now, and never reads the export.
+- **Backup.** The export in git, plus a daily `VACUUM INTO` copy in `backups/` beside the settings, the last seven kept.
+
+**What goes.** `Docs/Epics/Tasks/`, `Docs/Archive/Tasks/` and the epic checklists; the parsing of task files in `markdown.js`; watching task files (the watcher stays for docs and epic prose). A board change becomes a change to one or two export files.
+
+**What is lost.**
+- Task state per branch: an epic in a worktree writes to the shared database like any other (section Epics, worktree).
+- Hand edits of task state: the export is not for editing, and Doit overwrites it on its next change.
+- Reading the board without Doit: someone who clones a project sees the export, not a board.
+
+**Several machines and people.** One person on several machines, one at a time, works: pull, and Doit imports the newer export. Edits on two machines without a pull in between lose the side imported last, unless both were committed, when git shows the conflict in the export. Several people editing at once is not covered; it needs a shared server, a separate decision this proposal does not block.
+
+**Migration.** A one-time import reads every task file and epic checklist into the database, with the checklist rule of 5f88026 (the task file's state wins). The files stay until an export compared against them matches, then go in one commit per project.
+
+**Difficulty and risk.** Shown for the decision, not as its reason.
+- Migration: medium difficulty, low risk; the parser exists and the files stay until the comparison matches.
+- Splitting the epic file between prose and database: medium, medium; the epic page must join them so nothing reads half an epic.
+- The export turning into a second source of truth: low difficulty, high risk if broken; it holds only while the import stays one way and never merges.
+- Losing per-branch task state: low, low; it serves only a second epic in a worktree.
+- A corrupt database or a bad schema change: unlikely, high impact; the export caps the loss at the last change.
+
+**Open questions.**
+- Does Tabu work on more than one machine, and does anyone besides Tabu and Claude need to edit the board? A yes to the second turns this into the server decision.
+- One `board.db` for every project (proposed, as `marketing.db`), or one per project inside each repo's ignored folder?
+- Is losing per-branch task state acceptable, or should rows carry the branch?
+
 ## Changelog
 
 - 2026-11-20, EPIC-001: first version, from the interview (`Brief.md`) and the wireframe.
@@ -335,3 +372,4 @@ The app is built on Electron, the project's first npm dependency (a devDependenc
 - 2026-12-17: Doit.app is now the Electron app, built by `launcher/build.sh`; the AppleScript applet and `launcher/Doit.applescript` are removed (section Running it).
 - 2026-12-17, EPIC-022: two effects of hiding decided: a hidden task blocks no designer task on Waiting on you, and a document's Linked tasks leave hidden tasks out (section Epics).
 - 2026-12-17, EPIC-033: the rating's open points settled as proposed (T-033.1): the rating alone decides who a list offers, the weekly list ignores Next contact, the limits start at strong 7, good 4, eight and six weeks, the type list is `GameTypes.md` in the marketing project, personas and beats live in `Profile.md` and show read only; the type and persona point steps written out (section Marketing, step 7).
+- 2026-12-17: proposed, not decided: task and epic state in SQLite (`board.db`) with a one-way text export committed in each project, epic prose and every doc staying Markdown; three open questions for Tabu (section Storage (proposed)). Section Data holds until it is decided.
