@@ -125,3 +125,12 @@ test("contact set special= sets a one-line reason and an empty value clears it; 
   assert.equal(run("contact", "set", "1", "special=").code, 0);
   assert.doesNotMatch(run("contact", "show", "1").out, /special/);
 });
+
+test("doit profiles prints types, persona names and the next beat; doit profile set takes types", t => {
+  const s = setup(); t.after(s.cleanup);
+  const docs = addProfiles(s);
+  fs.writeFileSync(path.join(docs, "Profiles", "bunny-bunker.md"), "# Bunny Bunker\n\nStage: demo\nTypes: puzzle\nBeat: 2026-01-01 Old\nBeat: 2026-12-24 Demo\n\n## Personas\n\n### Planner\nScores: achiever 5\n");
+  const out = cliFor(s)("profiles").out;
+  assert.match(out, /bunny-bunker .*types puzzle  personas Planner  beat 2026-12-24 Demo  problems: /);
+  assert.equal(cliFor(s)("profile", "set", "nope", "types=puzzle").code, 1);
+});

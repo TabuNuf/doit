@@ -39,9 +39,9 @@ export const HELP = `doit: the task board, from the command line. Every command 
   doit fit <id> <game> <reason>                   the contact fits a game (a profile's file name)
   doit fit <id> <game> --remove                   drop the contact's fit for that game
   doit touch <id> mail|reply|video [--game g] [--date YYYY-MM-DD]
-  doit profiles                                   the game profiles contacts can fit, with each one's scale
+  doit profiles                                   the game profiles contacts can fit, with each one's scale, types, persona names, next beat and any problems found in the file (Types:, Beat: lines and the ## Personas section are written by hand)
   doit profile add <project> [--kind k]           write <docs>/Marketing/Profile.md in the project; the game is its id, the kind the project's
-  doit profile set <project> key=value ...        keys: scale (solo,indie,triple-i,aa,aaa; empty clears) genres platforms stage release needs; the other fields stay
+  doit profile set <project> key=value ...        keys: scale (solo,indie,triple-i,aa,aaa; empty clears) types (one or two game types, a comma list) genres platforms stage release needs; the other fields stay
 
   doit games [--genre g] [--keyword k] [--scale s] [--stage s] [--store s] [--rating n] [--reviews n] [--covered n] [--comp <game>] [--similar <game>] [--no-facts] [--no-types] [--json]   the covered games, most covered first: genres, scale, rating, reviews, estimated sales (~ = from reviews x 30), contacts covering it, stores; --rating/--reviews/--covered = at least; --comp keeps games marked for that game profile; --similar those sharing a genre or keyword with it, most shared first; --no-facts those not yet checked; --no-types those with no type or a missing player-type score
   doit game-types [--json]                        the fixed list of game types with each one's neighbours (GameTypes.md in the marketing project's docs)

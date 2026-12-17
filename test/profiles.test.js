@@ -24,7 +24,7 @@ test("reads two profiles", () => {
   const { home } = marketing();
   const shelf = new ProfileShelf(new SettingsFile(home));
   const [bunny, box] = shelf.list();
-  assert.deepEqual(bunny, { game: "bunny-bunker", name: "Bunny Bunker", kind: "game", genres: ["co-op", "cozy"], platforms: ["Steam", "Switch"], stage: "demo", release: "2027-03-01", scale: [], needs: ["wishlists", "demo players"] });
+  assert.deepEqual(bunny, { game: "bunny-bunker", name: "Bunny Bunker", kind: "game", genres: ["co-op", "cozy"], platforms: ["Steam", "Switch"], stage: "demo", release: "2027-03-01", scale: [], needs: ["wishlists", "demo players"], types: [], beats: [], personas: [], problems: [] });
   assert.equal(box.game, "good-box");
   assert.equal(box.stage, "released");
   assert.deepEqual(box.needs, []);
@@ -107,7 +107,7 @@ test("the project's kind wins over the file's Kind line, and a project with a ki
   settings.write(s);
   const list = new ProfileShelf(settings).list();
   assert.equal(list.find(p => p.game === "box-trainer").kind, "application");
-  assert.deepEqual(list.find(p => p.game === "polyspice-marketing"), { game: "polyspice-marketing", name: "Polyspice Marketing", kind: "podcast", genres: [], platforms: [], stage: "", release: "", needs: [], scale: [], project: "polyspice-marketing", missing: true });
+  assert.deepEqual(list.find(p => p.game === "polyspice-marketing"), { game: "polyspice-marketing", name: "Polyspice Marketing", kind: "podcast", genres: [], platforms: [], stage: "", release: "", needs: [], scale: [], types: [], beats: [], personas: [], problems: [], project: "polyspice-marketing", missing: true });
 });
 
 test("doit profile add takes the project's kind when none is given", async () => {
@@ -124,4 +124,60 @@ test("profile set on a project with a kind and no Profile.md says to add one fir
   const s = settings.read(); s.projects.find(p => p.id === "box-trainer").kind = "game"; settings.write(s);
   const book = makeContacts({ home });
   assert.throws(() => book.setProfile("box-trainer", { scale: "indie" }), /No profile for project "box-trainer"; add one first/);
+});
+
+test("a profile with types, two beats and two personas", async () => {
+  const { parseProfile } = await import("../src/store/profileShelf.js");
+  const p = parseProfile("bb", `# BB
+
+Genres: co-op
+Types: City Builder, colony sim
+Beat: 2027-03-01 Release
+Beat: 2027-01-15 Demo
+
+## Personas
+
+### Planner
+Who: loves long builds
+Types: city builder
+Scores: achiever 3, explorer 1, socialiser 0, killer 0, pressure 3, creation 2
+
+### Chiller
+Who: plays to relax
+Types: colony sim
+Scores: achiever 0, explorer 2, socialiser 1, killer 0, pressure 0, creation 3
+`);
+  assert.deepEqual(p.types, ["city builder", "colony sim"]);
+  assert.deepEqual(p.beats, [{ date: "2027-01-15", name: "Demo" }, { date: "2027-03-01", name: "Release" }]);
+  assert.deepEqual(p.personas.map(x => [x.name, x.who, x.types]), [["Planner", "loves long builds", ["city builder"]], ["Chiller", "plays to relax", ["colony sim"]]]);
+  assert.deepEqual(p.personas[0].scores, { achiever: 3, explorer: 1, socialiser: 0, killer: 0, pressure: 3, creation: 2 });
+  assert.deepEqual(p.problems, []);
+  assert.deepEqual(p.genres, ["co-op"]);
+});
+
+test("a bad score, a missing score and a bad beat date land in problems, nothing throws", async () => {
+  const { parseProfile } = await import("../src/store/profileShelf.js");
+  const p = parseProfile("bb", "# BB\nBeat: 2027-13-40 Oops\n## Personas\n### Odd\nWho: x\nScores: achiever 5, explorer 1\n");
+  assert.equal(p.beats.length, 0);
+  assert.equal(p.problems.length, 1 + 1 + 4);
+  assert.ok(p.problems.some(t => /achiever must be 0 to 3: 5/.test(t)));
+  assert.ok(p.problems.some(t => /socialiser is missing/.test(t)));
+  assert.ok(p.problems.some(t => /Beat date/.test(t)));
+  assert.equal(p.personas[0].scores.achiever, null);
+  assert.equal(p.personas[0].scores.explorer, 1);
+});
+
+test("saving types keeps the personas and their own Types line", () => {
+  const { home } = marketing();
+  const proj = path.join(path.dirname(home), "game");
+  fs.mkdirSync(path.join(proj, "Docs", "Marketing"), { recursive: true });
+  fs.writeFileSync(path.join(proj, "Docs", "Marketing", "Profile.md"), "# G\n\nKind: game\nStage: demo\n\n## Personas\n\n### P\nWho: w\nTypes: puzzle\nScores: achiever 1, explorer 1, socialiser 1, killer 1, pressure 1, creation 1\n");
+  const settings = new SettingsFile(home);
+  const cur = settings.read();
+  settings.write({ ...cur, projects: [...cur.projects, { id: "g", name: "G", path: proj, docs: "Docs", kind: "game" }] });
+  const shelf = new ProfileShelf(settings);
+  const p = shelf.save("g", { genres: [], platforms: [], needs: [], stage: "demo", release: "", types: ["city builder"] });
+  assert.deepEqual(p.types, ["city builder"]);
+  assert.deepEqual(p.personas.map(x => [x.name, x.types]), [["P", ["puzzle"]]]);
+  assert.deepEqual(p.problems, []);
 });

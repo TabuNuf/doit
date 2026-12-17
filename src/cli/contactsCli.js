@@ -10,7 +10,7 @@ const USAGE = {
   show: "doit contact show <id> [--json]",
   add: "doit contact add <name> --type a,b [--email] [--reach <followers>] [--genres a,b] [--about text] [--topic] [--notes] [--status] [--next YYYY-MM-DD] [--channels kind=url|followers|date,...] [--reddit url] [--scales a,b] [--scale_note text] [--checked YYYY-MM-DD]",
   set: "doit contact set <id> key=value ...   keys: name types topic email reach genres about special notes status next channels channel reddit scales scale_note checked (special= clears the mark; channel= sets one channel)",
-  profile: "doit profile add <project> [--kind game|application|podcast] | doit profile set <project> key=value ...   keys: scale genres platforms stage release needs",
+  profile: "doit profile add <project> [--kind game|application|podcast] | doit profile set <project> key=value ...   keys: scale types genres platforms stage release needs",
   game: "doit contact game add <id> <title> --scale a,b --kind played|reviewed|streamed --date YYYY-MM-DD --source <url> [--genre a,b] | doit contact game remove <id> <title>",
   fit: "doit fit <id> <game> <reason> | doit fit <id> <game> --remove",
   touch: "doit touch <id> mail|reply|video [--game g] [--date YYYY-MM-DD]",
@@ -105,7 +105,13 @@ export class ContactsCli {
   profiles() {
     const list = this.book.profiles();
     if (!list.length) return this.print("No profiles.");
-    for (const p of list) this.print(`${p.game}  ${p.name}  ${p.kind}  ${p.stage || "-"}${p.release ? "  " + p.release : ""}  scale ${p.scale?.length ? p.scale.join("+") : "-"}  ${p.genres.join(", ")}`);
+    const today = this.book.today();
+    for (const p of list) {
+      const beat = (p.beats ?? []).find(b => b.date >= today);
+      this.print(`${p.game}  ${p.name}  ${p.kind}  ${p.stage || "-"}${p.release ? "  " + p.release : ""}  scale ${p.scale?.length ? p.scale.join("+") : "-"}  ${p.genres.join(", ")}`
+        + (p.types?.length ? `  types ${p.types.join("+")}` : "") + (p.personas?.length ? `  personas ${p.personas.map(x => x.name).join("+")}` : "") + (beat ? `  beat ${`${beat.date} ${beat.name}`.trim()}` : "")
+        + (p.problems?.length ? `  problems: ${p.problems.join("; ")}` : ""));
+    }
   }
 
   profile(pos, flags) {
@@ -115,7 +121,7 @@ export class ContactsCli {
         const i = kv.indexOf("=");
         if (i < 1) throw new Error(`Expected key=value, got: ${kv}`);
         const k = kv.slice(0, i);
-        if (!["scale", "genres", "platforms", "stage", "release", "needs"].includes(k)) throw new Error(`Unknown profile field "${k}"; use scale genres platforms stage release needs`);
+        if (!["scale", "types", "genres", "platforms", "stage", "release", "needs"].includes(k)) throw new Error(`Unknown profile field "${k}"; use scale types genres platforms stage release needs`);
         changes[k] = kv.slice(i + 1);
       }
       if (!Object.keys(changes).length) throw new Error(`Usage: ${USAGE.profile}`);

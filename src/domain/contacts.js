@@ -82,7 +82,8 @@ export function checkProfile(input = {}) {
   const stage = String(input.stage ?? "").trim().toLowerCase();
   if (!GAME_STAGES.includes(stage)) throw new ContactError(`Unknown stage "${input.stage ?? ""}"; use ${GAME_STAGES.join(", ")}`);
   return { genres: list(input.genres), platforms: list(input.platforms), needs: list(input.needs), stage, release: input.release ? checkDate(input.release, "Release date") : "",
-    scale: input.scale === undefined ? undefined : checkScales(input.scale) };
+    scale: input.scale === undefined ? undefined : checkScales(input.scale),
+    types: input.types === undefined ? undefined : list(input.types).map(t => t.toLowerCase()) };
 }
 
 function checkChannels(list) {

@@ -5,33 +5,74 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { SCORES } from "../domain/gameEntries.js";
 import { marketingProjectOf } from "./settings.js";
-import { ContactError, SCALES, scaleLabel } from "../domain/contacts.js";
+import { ContactError, SCALES, scaleLabel, checkDate } from "../domain/contacts.js";
 
 const STAGES = ["in development", "demo", "released"];
 const KINDS = ["game", "application", "podcast"];
 const OWN = path.join("Marketing", "Profile.md");
 const list = v => String(v ?? "").split(",").map(s => s.trim()).filter(Boolean);
 
-/** A profile from its text: `# Name`, then `Key: value` lines. Unknown keys are ignored. */
+/** `achiever 3, explorer 1, ...` as {score: 0 to 3 or null}; a missing or bad score is null and a text in `problems`. */
+function readScores(text, who, problems) {
+  const got = new Map(String(text).split(",").map(s => s.trim().split(/\s+/)).filter(p => p[0]).map(([k, v]) => [k.toLowerCase(), v]));
+  const out = {};
+  for (const s of SCORES) {
+    const v = got.get(s);
+    const n = v === undefined ? null : Number(v);
+    if (v === undefined) problems.push(`${who}: score ${s} is missing`);
+    else if (!Number.isInteger(n) || n < 0 || n > 3) problems.push(`${who}: score ${s} must be 0 to 3: ${v}`);
+    out[s] = v !== undefined && Number.isInteger(n) && n >= 0 && n <= 3 ? n : null;
+  }
+  return out;
+}
+
+/** One `### name` block's `Who:`, `Types:` and `Scores:` lines. */
+function personaLine(p, line, problems) {
+  const m = line.match(/^(Who|Types|Scores):\s*(.*?)\s*$/i);
+  if (!m) return;
+  const key = m[1].toLowerCase();
+  if (key === "who") p.who = m[2];
+  else if (key === "types") p.types = list(m[2]).map(s => s.toLowerCase());
+  else p.scores = readScores(m[2], `persona ${p.name}`, problems);
+}
+
+/** A profile from its text: `# Name`, then `Key: value` lines, `Beat: YYYY-MM-DD name` lines and a `## Personas` section. Unknown keys are ignored; a bad beat or score goes into `problems`. */
 export function parseProfile(game, text) {
-  const out = { game, name: game, kind: "game", genres: [], platforms: [], stage: "", release: "", needs: [], scale: [] };
+  const out = { game, name: game, kind: "game", genres: [], platforms: [], stage: "", release: "", needs: [], scale: [], types: [], beats: [], personas: [], problems: [] };
+  let inPersonas = false, persona = null;
   for (const line of text.split("\n")) {
+    const sec = line.match(/^##\s+(.+?)\s*$/);
+    if (sec && !line.startsWith("###")) { inPersonas = sec[1].toLowerCase() === "personas"; persona = null; continue; }
+    if (inPersonas) {
+      const b = line.match(/^###\s+(.+?)\s*$/);
+      if (b) out.personas.push(persona = { name: b[1], who: "", types: [], scores: Object.fromEntries(SCORES.map(s => [s, null])) });
+      else if (persona) personaLine(persona, line, out.problems);
+      continue;
+    }
     const h = line.match(/^#\s+(.+?)\s*$/);
     if (h && out.name === game) { out.name = h[1]; continue; }
-    const m = line.match(/^(Genres|Platforms|Stage|Release|Needs|Kind|Scale):\s*(.*?)\s*$/i);
+    const beat = line.match(/^Beat:\s*(\S+)\s*(.*?)\s*$/i);
+    if (beat) {
+      try { out.beats.push({ date: checkDate(beat[1], "Beat date"), name: beat[2] }); } catch { out.problems.push(`Beat date must be YYYY-MM-DD: ${beat[1]}`); }
+      continue;
+    }
+    const m = line.match(/^(Genres|Platforms|Stage|Release|Needs|Kind|Scale|Types):\s*(.*?)\s*$/i);
     if (!m) continue;
     const key = m[1].toLowerCase();
     if (key === "kind") out.kind = KINDS.includes(m[2].toLowerCase()) ? m[2].toLowerCase() : "game";
     else if (key === "stage" || key === "release") out[key] = m[2];
     else if (key === "scale") out.scale = (got => SCALES.filter(x => got.includes(x)))(list(m[2]).map(scaleLabel).filter(Boolean));
+    else if (key === "types") out.types = list(m[2]).map(s => s.toLowerCase());
     else out[key] = list(m[2]);
   }
+  out.beats.sort((a, b) => a.date.localeCompare(b.date));
   return out;
 }
 
 export function profileTemplate(name, kind = "game") {
-  return `# ${name}\n\nKind: ${kind}\nGenres: \nPlatforms: \nStage: in development\nRelease: \nNeeds: \nScale: \n`;
+  return `# ${name}\n\nKind: ${kind}\nGenres: \nPlatforms: \nStage: in development\nRelease: \nNeeds: \nScale: \n\n<!-- Types: one or two from doit game-types, e.g. Types: city builder, colony sim -->\n<!-- Beat: 2027-03-01 Release (one line per beat, repeatable) -->\n<!-- ## Personas, then one block per persona (one to three):\n### Name\nWho: one line on who plays it\nTypes: city builder\nScores: achiever 3, explorer 1, socialiser 0, killer 0, pressure 3, creation 2\n-->\n`;
 }
 
 /** The profile text with each `Key: value` line set (added at the end when missing); every other line stays as it was. */
@@ -83,7 +124,7 @@ export class ProfileShelf {
   }
 
   /** Sets the profile fields of a project that has a kind, creating `<docs>/Marketing/Profile.md` from the template when missing.
-   *  `fields` has genres, platforms, needs (arrays), stage and release, and scale (an array; left as it is when undefined); other content of an existing file stays. */
+   *  `fields` has genres, platforms, needs (arrays), stage and release, and scale and types (arrays; left as they are when undefined); other content of an existing file stays. */
   save(projectId, fields) {
     const p = this.settingsFile.read().projects.find(x => x.id === projectId);
     if (!p) throw new ContactError(`No project ${projectId}`);
@@ -92,7 +133,12 @@ export class ProfileShelf {
     const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : profileTemplate(p.name, p.kind);
     const f = fields;
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, applyProfile(text, { Kind: p.kind, Genres: f.genres.join(", "), Platforms: f.platforms.join(", "), Stage: f.stage, Release: f.release, Needs: f.needs.join(", "), ...(f.scale ? { Scale: f.scale.join(", ") } : {}) }));
+    // Keys are set above the Personas section: a persona has its own `Types:` line.
+    const at = text.search(/^## Personas/im);
+    const [head, tail] = at < 0 ? [text, ""] : [text.slice(0, at), text.slice(at)];
+    const set = { Kind: p.kind, Genres: f.genres.join(", "), Platforms: f.platforms.join(", "), Stage: f.stage, Release: f.release, Needs: f.needs.join(", "), ...(f.scale ? { Scale: f.scale.join(", ") } : {}), ...(f.types ? { Types: f.types.join(", ") } : {}) };
+    const body = applyProfile(head, set);
+    fs.writeFileSync(file, tail ? body.replace(/\n*$/, "\n\n") + tail : body);
     return { ...parseProfile(p.id, fs.readFileSync(file, "utf8")), project: p.id, file };
   }
 
