@@ -2,6 +2,7 @@
 // planEpicMove is pure (epic and tasks in, plan out); the class carries the plan out on the source.
 
 import { epicArchived, stamp } from "./rules.js";
+import { epicIsParked } from "./task.js";
 
 export class EpicMoves {
   /** `write(task, what)` writes a task and tells the activity log; the Board hands it in. */
@@ -54,7 +55,7 @@ export const PLACES = ["open", "parked", "completed", "archived"];
 
 /** Where an epic is now. An epic closed past the retention, or without a close date, counts as archived. */
 export function placeOf(epic, today, keepDays) {
-  if (!epic.completed) return epic.parked ? "parked" : "open";
+  if (!epic.completed) return epicIsParked(epic) ? "parked" : "open";
   return epic.archivedOn || epicArchived(epic.closed, today, keepDays) ? "archived" : "completed";
 }
 

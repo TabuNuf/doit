@@ -344,3 +344,21 @@ test("a hidden task whose file is moved to the archive by hand reads as archived
   assert.deepEqual([moved.state, moved.hidden], ["archived", false]);
   assert.ok(s.board.list({ state: "archived" }).some(x => x.id === "T-016.1"));
 });
+
+test("an epic left in Epics/ with Status Parked by hand is listed, hidden and moved as parked", t => {
+  const s = setup(); t.after(s.cleanup);
+  const id = s.board.addEpic("game", "Hand parked", "Planned");
+  const task = s.board.addTask({ project: "game", epic: id, title: "Wait", state: "todo" });
+  const dir = path.join(s.game, "GameDocs", "Epics");
+  const file = fs.readdirSync(dir).find(f => f.startsWith(id));
+  const text = fs.readFileSync(path.join(dir, file), "utf8");
+  fs.writeFileSync(path.join(dir, file), text.replace(/^Status: Planned$/m, "Status: Parked"));
+  const v = s.board.view({ project: "game" });
+  assert.ok(v.parkedEpics.some(e => e.id === id) && !v.epics.some(e => e.id === id));
+  assert.ok(!v.tasks.some(x => x.id === task.id));
+  assert.equal(s.board.get(`game/${task.id}`).hidden, true);
+  assert.equal(s.board.moveEpic("game", id, "parked").moved, false);
+  s.board.moveEpic("game", id, "open");
+  assert.ok(s.board.view({ project: "game" }).epics.some(e => e.id === id));
+  assert.equal(s.board.get(`game/${task.id}`).hidden, false);
+});

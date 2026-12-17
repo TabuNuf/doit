@@ -42,7 +42,7 @@ Design: Architecture.md
 - [ ] T-022.34 Detail column helpers are written once (done when: The placeholder test, the template sentences, isOpen, the progress bar and the docs tree request each have one home that the others use; npm test passes)
 - [ ] T-022.35 Detail column loose ends: five small corrections (done when: Each of the five is corrected, with a test for the fold key; npm test passes)
 - [ ] T-022.36 No Close epic button on a parked epic's page (done when: A parked epic's page has no Close epic button, and a test holds it beside the completed case; npm test passes)
-- [ ] T-022.37 One function answers whether an epic is open (done when: One function answers it and task.js, epicMoves.js and board.js use it; an epic left in Epics/ with Status Parked by hand is listed and hidden the same way; npm test passes)
+- [x] T-022.37 One function answers whether an epic is open (done when: One function answers it and task.js, epicMoves.js and board.js use it; an epic left in Epics/ with Status Parked by hand is listed and hidden the same way; npm test passes)
 - [ ] T-022.38 One helper gives the tasks a page list may show (done when: The page asks one helper for the tasks a list may show, a test fails when a page list reads the board's tasks past it, and npm test passes)
 - [x] T-022.39 Design.md decides two effects of hiding tasks (done when: Tabu's answer to each of the two is in Design.md, section Epics, with a Changelog line)
 - [ ] T-022.40 Tests hold the two hiding decisions (done when: One test for the waiting list and one for Linked tasks hold what Design.md, section Epics, says; npm test passes)

@@ -102,9 +102,14 @@ export function ticksOf(epic, tasks) {
   return epic.lines.filter(l => ticked.get(l.id) ?? l.ticked).length;
 }
 
-/** An epic is open while its file is in Epics/ with status Planned or Active. */
+/** An epic is open while its file is in Epics/ with status Planned or Active; the one answer every caller asks. */
 export function epicIsOpen(epic) {
-  return !epic.parked && !epic.completed && epic.status !== "Parked" && epic.status !== "Done";
+  return !epic.completed && !epicIsParked(epic) && epic.status !== "Done";
+}
+
+/** Parked: filed in Parked/, or left in Epics/ with Status Parked set by hand. */
+export function epicIsParked(epic) {
+  return !epic.completed && (Boolean(epic.parked) || epic.status === "Parked");
 }
 
 /** An open task of an epic that is not open is hidden from lists and reports; nothing is written to it. */
