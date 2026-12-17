@@ -4,12 +4,20 @@
   "private": true,
   "description": "Local task and documentation board shared by Tabu and Claude",
   "type": "module",
-  "bin": { "doit": "bin/doit.js" },
+  "bin": {
+    "doit": "bin/doit.js"
+  },
   "scripts": {
     "start": "node bin/server.js",
+    "desktop": "electron desktop/main.js",
     "test": "node --test test/*.test.js",
     "test:performance": "node --test test/performance/*.test.js",
     "test:audit": "node --test test/*.test.js test/audit/*.test.js"
   },
-  "engines": { "node": ">=24" }
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "electron": "^45.8.1"
+  }
 }
