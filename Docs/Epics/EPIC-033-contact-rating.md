@@ -52,7 +52,7 @@ What Doit does when the epic is done. `Decided` items come from Tabu; the planne
 - [x] T-033.10 Ratings facade, wired in the root, with doit rating (done when: `npm test` passes, the boundaries test included, and `doit rating bunny-bunker --limit 5` prints five people with tier, parts and persona.)
 - [x] T-033.11 The weekly list picks its contacts by rating (done when: `npm test` passes with tests for the order, the 56-day rule, the beat window on both sides of 42 days and a campaign task staying first.)
 - [x] T-033.12 Campaign suggestions and Add contacts order by rating (done when: `npm test` passes with tests that a strong person with small reach comes before a good one with large reach, in `suggest` and in `addContacts`.)
-- [ ] T-033.13 Contacts tab: Tier column, Show hidden and Not researched (done when: `npm test` passes with pane tests for the Tier column, the switch with its count and the Not researched section.)
+- [x] T-033.13 Contacts tab: Tier column, Show hidden and Not researched (done when: `npm test` passes with pane tests for the Tier column, the switch with its count and the Not researched section.)
 - [ ] T-033.14 Rating in the contact pane, the Overview and the suggestions (done when: `npm test` passes with tests for the Rating block, computed and set by hand, and for the tier on Overview and suggestion rows.)
 - [ ] T-033.15 Games pane and project settings show types, scores, personas and beats (done when: `npm test` passes with tests for the new fields, the two filters and the read-only persona list.)
 - [x] T-033.16 Draft Bunny Bunker's types, personas and beats (done when: `doit profiles` shows Bunny Bunker with its types and two personas and no `problems`, and `doit games --comp bunny-bunker` lists ten or more.)

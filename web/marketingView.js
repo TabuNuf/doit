@@ -7,7 +7,8 @@ import { gameRemove } from "./contactCovered.js";
 import { EMPTY_FILTERS, FILTERS, contactPath, parkedPath, filterPane } from "./contactFilters.js";
 import { fitRequest, unfitRequest } from "./contactGames.js";
 import { channelRemove, channelAdd } from "./contactChannels.js";
-import { clickSort, orderContacts, headerRow, rowCells, specialMark, shownContactCols } from "./contactColumns.js";
+import { clickSort, orderContacts, headerRow, rowCells, specialMark, shownContactCols, defaultSort } from "./contactColumns.js";
+import { groupedPath, loadGroups, hiddenState, groupsClick, notResearchedSection } from "./contactGroupsPane.js";
 import { nextRow } from "./listSort.js";
 import { gridStyle } from "./columnPicker.js";
 import { festivalPath, eventsInfoPane, festivalsPane } from "./festivalsPane.js";
@@ -46,7 +47,7 @@ export function listPane(contacts, sel, draftCount = null, game = null, filtered
   const due = sort ? [] : contacts.filter(c => c.due), rest = sort ? orderContacts(contacts, sort) : contacts.filter(c => !c.due);
   const group = (name, list) => list.length ? `<div class="sec-h">${name}<span class="c">${list.length}</span></div>${rows(list)}` : "";
   const body = contacts.length ? headerRow(sort) + (sort ? rows(rest) : group("Due", due) + group(due.length ? "Others" : "All", rest)) : filtered ? `<div class="empty">No contact matches these filters. <button data-mk-clear>Clear filters</button></div>` : `<div class="empty">No contacts yet.</div>`;
-  return `<section class="pane" aria-label="Contacts"><div class="pane-h">Contacts<span class="c">${contacts.length}</span><button data-mk-pane="drafts" class="pane-close">Drafts${draftCount === null ? "" : ` (${draftCount})`}</button></div><div class="pane-b">${body}${parkedSection(parked, parkedOpen, sel, game)}</div></section>`;
+  return `<section class="pane" aria-label="Contacts"><div class="pane-h">Contacts<span class="c">${contacts.length}</span><button data-mk-pane="drafts" class="pane-close">Drafts${draftCount === null ? "" : ` (${draftCount})`}</button></div><div class="pane-b">${body}${parkedSection(parked, parkedOpen, sel, game)}${notResearchedSection(S.mk, c => contactRow(c, sel, game, cols))}</div></section>`;
 }
 
 /** The Parked section under the list: contacts that suit no game, folded until its header is clicked; each row shows the review date. */
@@ -76,8 +77,8 @@ export function marketingPanes() {
   if (m.pane === "campaigns") return campaignsPane(m.campaigns && campaignsList(m.campaigns), "", m.campaign || "")
     + briefPane(campaignOf(m), m.profiles, m.events, m.suggest, m.sel, m.newCampaign ? campaignForm(m.profiles, m.game, m.events, m.newEvent) : "") + detail();
   if (EVENT_TAB[m.pane]) { const title = m.pane === "events" ? "Events" : "Festivals"; return eventsInfoPane(title, m.game, m.profiles) + festivalsPane(m.fest, m.sel, title) + eventPane(m.detail && m.detail.event ? m.detail : null, title === "Events" ? "Event" : "Festival"); }
-  const middle = m.pane === "drafts" ? draftsPane(m.drafts, m.status, m.sweep) : listPane(m.contacts, m.sel, m.drafts && m.drafts.length, fitGame(m), Object.values(m.f).some(Boolean), m.sort, m.f.status ? [] : m.parked, m.parkedOpen);
-  return filterPane(m.f, m.genres, m.profiles) + middle + detail();
+  const middle = m.pane === "drafts" ? draftsPane(m.drafts, m.status, m.sweep) : listPane(m.contacts, m.sel, m.drafts && m.drafts.length, fitGame(m), Object.values(m.f).some(Boolean), m.sort || defaultSort(m), m.f.status ? [] : m.parked, m.parkedOpen);
+  return filterPane(m.f, m.genres, m.profiles, hiddenState(m)) + middle + detail();
 }
 
 /** The Contacts rows in the order drawn: the main list, then the parked rows when that section is open and no status filter hides it. */
@@ -114,7 +115,8 @@ export async function openMarketing() {
 export async function refreshMarketing() {
   const m = S.mk;
   try {
-    [m.profiles, m.contacts, m.parked, m.drafts, m.status, m.genres] = await Promise.all([api("GET", "/api/profiles"), api("GET", contactPath(m.f)), api("GET", parkedPath()), api("GET", "/api/drafts"), api("GET", "/api/mail/status"), api("GET", "/api/genres")]);
+    [m.profiles, m.contacts, m.parked, m.drafts, m.status, m.genres] = await Promise.all([api("GET", "/api/profiles"), api("GET", groupedPath(m.f)), api("GET", parkedPath()), api("GET", "/api/drafts"), api("GET", "/api/mail/status"), api("GET", "/api/genres")]);
+    await loadGroups(m);
     if (m.pane === "games") await loadGames();
     if (m.pane === "overview") m.week = await api("GET", "/api/outreach").catch(() => null);
     if (EVENT_TAB[m.pane]) m.fest = await api("GET", festivalPath(m.game, EVENT_TAB[m.pane]));
@@ -142,6 +144,7 @@ export function marketingClick(d) {
   if ((m.pane === "games" || d.gmOpen) && gamesClick(d)) return true;
   if (d.taskContact) { S.view = "marketing"; m.pane = "contacts"; m.sel = d.taskContact; m.detail = null; m.touchOpen = false; m.fitOpen = false; redraw(); refreshMarketing(); return true; }
   if (d.contact) { if (d.mkTo) m.pane = d.mkTo; m.sel = d.contact; m.detail = null; m.touchOpen = false; m.fitOpen = false; redraw(); refreshMarketing(); return true; }
+  if (groupsClick(d, m, refreshMarketing, redraw)) return true;
   if ("mkParked" in d) { m.parkedOpen = !m.parkedOpen; redraw(); return true; }
   if (d.mkSort) { m.sort = clickSort(m.sort, d.mkSort); try { localStorage.setItem("doit.contacts.sort", JSON.stringify(m.sort)); } catch { /* storage off */ } redraw(); return true; }
   if (d.mkSettings) { openSettingsFor(d.mkSettings); return true; }

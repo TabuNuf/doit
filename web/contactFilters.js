@@ -2,6 +2,7 @@
 
 import { esc } from "./state.js";
 import { STATUSES } from "./contactDetail.js";
+import { hiddenSwitch } from "./contactGroupsPane.js";
 
 /** The types a person or outlet has; festivals and conferences have their own tabs. */
 export const TYPES = ["influencer", "blogger", "press", "publisher", "tester"];
@@ -26,11 +27,14 @@ export function contactPath(f) {
 /** The request for the Parked section: every parked contact, events left out; the filters do not apply to it. */
 export const parkedPath = () => `/api/contacts?parked=1&except=${EVENT_TYPES}`;
 
+/** The request for the Not researched section: people with no scales and no covered games; the filters do not apply to it. */
+export const unresearchedPath = () => `/api/contacts?unresearched=1&except=${EVENT_TYPES}`;
+
 const opts = (options, value) => options.map(([v, l]) => `<option value="${esc(v)}" ${v === value ? "selected" : ""}>${esc(l)}</option>`).join("");
 const select = (id, label, options, value, extra = "") => `<label for="${id}">${label}<select id="${id}">${opts(options, value)}${extra}</select></label>`;
 
 /** The filter column; Fits and Contacted offer each profile. */
-export function filterPane(f, genres = [], profiles = []) {
+export function filterPane(f, genres = [], profiles = [], hidden = null) {
   const any = l => ["", l];
   const name = p => p.name || p.game;
   const group = (label, prefix) => `<optgroup label="${label}">${opts(profiles.map(p => [prefix + p.game, name(p)]), f.contacted)}</optgroup>`;
@@ -42,5 +46,6 @@ export function filterPane(f, genres = [], profiles = []) {
     ${select("mk-fstatus", "Status", [any("Any status"), ...STATUSES.map(s => [s, s])], f.status)}
     ${select("mk-fits", "Fits", [any("Any"), ...profiles.map(p => [p.game, name(p)])], f.fits)}
     ${select("mk-contacted", "Contacted", [any("Any")], f.contacted, contacted)}
+    ${hidden ? hiddenSwitch(hidden) : ""}
     <button data-mk-clear>Clear filters</button></div></section>`;
 }
