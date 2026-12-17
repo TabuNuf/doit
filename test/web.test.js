@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const WEB = path.join(import.meta.dirname, "..", "web");
-const files = fs.readdirSync(WEB).filter(f => f.endsWith(".js"));
+const files = fs.readdirSync(WEB).filter(f => /\.(js|css)$/.test(f));
 
 test("no web file is over 300 lines", () => {
   for (const f of files) {
