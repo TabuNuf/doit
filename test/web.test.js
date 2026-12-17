@@ -14,6 +14,21 @@ test("no web file is over 300 lines", () => {
   }
 });
 
+// Files that may read `data.tasks` past shownTasks, each with its reason.
+const READS_ALL_TASKS = {
+  "state.js": "defines shownTasks, a lookup by key, and the selected epic's own list",
+  "epicView.js": "the epic page shows its own hidden tasks",
+  "render.js": "contact names are fetched for every task, hidden or not",
+};
+
+test("a page list reads the board's tasks only through shownTasks", () => {
+  for (const f of files) {
+    if (READS_ALL_TASKS[f]) continue;
+    const text = fs.readFileSync(path.join(WEB, f), "utf8");
+    assert.doesNotMatch(text, /\bdata\.tasks\b/, `${f} reads data.tasks; use shownTasks or add it to the allow list`);
+  }
+});
+
 test("the page does no rank arithmetic", () => {
   for (const f of files) {
     const text = fs.readFileSync(path.join(WEB, f), "utf8");

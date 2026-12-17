@@ -1,6 +1,6 @@
 // The project page: header, three cards and the Waiting on you list, read from the board data alone.
 
-import { S, esc, keyOf, proj, api, redraw } from "./state.js";
+import { S, shownTasks, esc, keyOf, proj, api, redraw } from "./state.js";
 import { whoChip } from "./chips.js";
 
 const page = (project, data) => (data.pages || {})[project] || { waiting: [], active: null, order: [], after: {} };
@@ -8,7 +8,7 @@ const page = (project, data) => (data.pages || {})[project] || { waiting: [], ac
 /** The designer's open tasks of a project that no open task blocks, as the board view's `pages` lists them. */
 export function waiting(project, data = S.data) {
   const ids = page(project, data).waiting;
-  return ids.map(id => data.tasks.find(t => t.project === project && t.id === id)).filter(Boolean);
+  return ids.map(id => shownTasks(data).find(t => t.project === project && t.id === id)).filter(Boolean);
 }
 
 /** The Active epic that takes the first card, as the board view decides it. */

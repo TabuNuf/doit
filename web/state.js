@@ -91,20 +91,22 @@ export function toast(msg) {
 export const projects = () => S.data ? S.data.projects : [];
 export const proj = id => projects().find(p => p.id === id) || { id, name: id };
 export const color = id => COLORS[Math.max(0, projects().findIndex(p => p.id === id)) % COLORS.length];
+/** The tasks a list may show: `/api/board` also sends hidden ones (of a parked or completed epic). */
+export const shownTasks = (data = S.data) => data.tasks.filter(t => !t.hidden);
 export const task = key => S.data && S.data.tasks.find(t => keyOf(t) === key);
 
 /** The "due within 7 days" test, shared by the Board's filter and the Claude view's badge. */
 export const dueWithinWeek = t => Boolean(t.deadline) && daysLeft(t.deadline) <= 7;
 
 /** Tabu's open tasks due within 7 days in the loaded project(s): the count on the Claude view's badge. */
-export const dueSoonTasks = () => S.data ? S.data.tasks.filter(t => t.owner === "human" && tabOf(t.state) === "open" && !t.hidden && dueWithinWeek(t)).sort((a, b) => a.deadline.localeCompare(b.deadline)) : [];
+export const dueSoonTasks = () => S.data ? shownTasks().filter(t => t.owner === "human" && tabOf(t.state) === "open" && dueWithinWeek(t)).sort((a, b) => a.deadline.localeCompare(b.deadline)) : [];
 export const dueSoonCount = () => dueSoonTasks().length;
 
 export function visible() {
   const q = S.q.trim().toLowerCase();
   const dueOk = t => S.f.due === "any" || (S.f.due === "has" && t.deadline) || (S.f.due === "none" && !t.deadline) || (S.f.due === "week" && dueWithinWeek(t));
-  return S.data.tasks.filter(t =>
-    (S.epic ? `${t.project}/${t.epic}` === S.epic : !t.hidden) && (S.owner === "all" || t.owner === S.owner) && S.f[t.type] && dueOk(t) &&
+  return (S.epic ? S.data.tasks.filter(t => `${t.project}/${t.epic}` === S.epic) : shownTasks()).filter(t =>
+    (S.owner === "all" || t.owner === S.owner) && S.f[t.type] && dueOk(t) &&
     (!q || t.id.toLowerCase().includes(q) || t.title.toLowerCase().includes(q) || (t.description || "").toLowerCase().includes(q)));
 }
 
