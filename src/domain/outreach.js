@@ -12,7 +12,8 @@ const briefOf = o => Object.fromEntries(BRIEF_KEYS.filter(k => o[k] !== undefine
 export class Outreach {
   /** `campaignHome()` names the marketing project, where campaigns started from the page live; the root reads it from the settings.
    *  `festivals` is the FestivalBook behind the festival deadlines and suggestions. */
-  constructor(board, book, now = () => new Date(), campaignHome, festivals) {
+  constructor(board, book, now = () => new Date(), campaignHome, festivals, ratings) {
+    this.ratings = ratings;
     this.board = board;
     this.book = book;
     this.festivals = festivals;
@@ -31,7 +32,14 @@ export class Outreach {
         festivals.set(f.id, known);
       }
     }
-    return planWeek({ contacts: this.book.list({}), festivals: [...festivals.values()], tasks, today: this.book.today() });
+    const today = this.book.today();
+    const rated = {};
+    const beats = {};
+    for (const p of this.book.profiles().filter(x => !x.missing && x.kind === "game")) {
+      rated[p.game] = this.ratings.forGame(p.game);
+      beats[p.game] = (p.beats ?? []).map(b => b.date).filter(d => d >= today).sort()[0];
+    }
+    return planWeek({ contacts: this.book.list({}), festivals: [...festivals.values()], tasks, today, rated, beats });
   }
 
   /** A campaign epic in `project` for one or more games (profiles, a list or comma-separated; by default the project itself, which needs a kind), optionally tied to a festival id or a date and carrying brief keys (occasion, goal, ...). The Game line lists the games. Returns the epic id. */

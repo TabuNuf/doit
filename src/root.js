@@ -84,9 +84,9 @@ export function makeMarketing(options = {}) {
 }
 
 /** Outreach over the board, the book and the festivals, listening for the board's done facts. */
-export function makeOutreach({ board, book, festivals, now, home = dataDir() }) {
+export function makeOutreach({ board, book, festivals, ratings, now, home = dataDir() }) {
   const settings = new SettingsFile(home);
-  const outreach = new Outreach(board, book, now, () => marketingProjectOf(settings.read()), festivals);
+  const outreach = new Outreach(board, book, now, () => marketingProjectOf(settings.read()), festivals, ratings);
   board.subscribe(fact => outreach.taskDone(fact));
   return outreach;
 }
@@ -96,7 +96,7 @@ export function makeCli(options = {}) {
   const board = makeBoard({ ...options, log });
   const readText = file => fs.readFileSync(file, "utf8");
   const { book, festivals, mailroom, games, ratings } = makeMarketing(options);
-  const outreach = makeOutreach({ board, book, festivals, now: options.now, home: options.home });
+  const outreach = makeOutreach({ board, book, festivals, ratings, now: options.now, home: options.home });
   return new Cli(board, options.out || process.stdout, options.err || process.stderr, new ClaudeView(board, log, options.now, outreach), book, readText, mailroom, outreach, games, festivals, ratings);
 }
 
@@ -107,6 +107,6 @@ export function makeServer(options = {}) {
   const home = options.home ?? dataDir();
   const changes = new ChangeWatcher(new SettingsFile(home), new EpicWorktrees(), home);
   const { book, festivals, mailroom, games, ratings } = makeMarketing({ ...options, home });
-  const outreach = makeOutreach({ board, book, festivals, now: options.now, home });
+  const outreach = makeOutreach({ board, book, festivals, ratings, now: options.now, home });
   return new HttpServer(board, webDir, options.commit ?? null, makeDocs({ home, board }), new ClaudeView(board, log, options.now, outreach), changes, book, mailroom, outreach, games, festivals, ratings);
 }

@@ -16,7 +16,7 @@ function world(t) {
   const s = setup(); t.after(s.cleanup);
   const book = new ContactBook(new MemoryContacts(), shelf, () => new Date("2026-11-20T09:00:00"));
   book.add({ name: "Ada Plays", types: ["influencer"], reach: 20000 });
-  const outreach = new Outreach(s.board, book, () => s.clock.t, undefined, new FestivalBook(book.source, book.shelf, book.now));
+  const outreach = new Outreach(s.board, book, () => s.clock.t, undefined, new FestivalBook(book.source, book.shelf, book.now), { forGame: () => [] });
   s.board.subscribe(f => outreach.taskDone(f));
   const epic = s.board.addEpic("game", "Next Fest", { status: "Active", game: "bunny-bunker", event: "2027-02-01" });
   return { ...s, book, epic };

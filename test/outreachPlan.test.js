@@ -15,15 +15,30 @@ const task = (n, extra = {}) => ({ project: "mk", id: `T-001.${n}`, epic: "EPIC-
 const fest = (id, deadline, extra = {}) => ({ id, name: `F${id}`, event: { year: 2027, deadline, state: "watching" }, games: ["bb"], ...extra });
 const plan = (input, rest = {}) => planWeek({ today: TODAY, ...input, ...rest });
 
-test("contacts: campaign tasks first by rank, then due ones oldest first, none repeated, cut at 5", () => {
-  const contacts = [contact(1), contact(2, { next: "2026-11-10", reach: 5 }), contact(3, { next: "2026-11-10", reach: 900 }), contact(4, { next: "2026-11-01" }),
-    contact(5, { next: "2026-11-20" }), contact(6, { next: "2026-11-21" }), contact(7, { next: "2026-11-02", status: "dormant" }), contact(8, { next: "2026-11-02", fit: [] })];
+const row = (id, tier, extra = {}) => ({ id, name: `C${id}`, reach: 100, replied: false, last: "", rating: { tier, points: 5, parts: { type: 2, persona: 2, comps: 1 }, persona: "Defender" }, ...extra });
+
+test("contacts: campaign tasks first, then rated people by tier, replied, points, reach; cut at 5", () => {
+  const contacts = [contact(1), contact(2)];
   const tasks = [task(2, { contact: 2 }), task(1, { contact: 1 }), task(3, { contact: 2 }), task(4, { contact: 9, state: "done" }), task(5, { contact: 9, game: null })];
-  const { contacts: out } = plan({ contacts, tasks });
-  assert.deepEqual(out.map(c => `${c.id}:${c.why}`), ["1:campaign", "2:campaign", "4:due", "3:due", "5:due"]);
-  assert.equal(out[0].ref, "mk/T-001.1");
-  assert.equal(out[2].game, "bb");
-  assert.equal(plan({ contacts, tasks }, { caps: { contacts: 2, steps: 3 } }).contacts.length, 2);
+  const rated = { bb: [row(2, "strong"), row(3, "good"), row(4, "strong", { reach: 900 }), row(5, "strong", { replied: true, reach: 1 }), row(6, "strong", { rating: { tier: "strong", points: 9, parts: {}, persona: "" } }),
+    row(7, "strong"), row(8, "strong"), row(1, "strong")] };
+  const { contacts: out } = plan({ contacts, tasks, rated, beats: { bb: "2026-12-01" } });
+  assert.deepEqual(out.map(c => `${c.id}:${c.why}`), ["1:campaign", "2:campaign", "5:rated", "6:rated", "4:rated"]);
+  assert.deepEqual([out[2].tier, out[2].persona, out[2].parts.type], ["strong", "Defender", 2]);
+  assert.equal(plan({ contacts, tasks, rated }, { caps: { contacts: 2, steps: 3 } }).contacts.length, 2);
+});
+
+test("contacts: a touch within 56 days leaves a person out, day 56 and older do not", () => {
+  const rated = { bb: [row(1, "strong", { last: "2026-09-25T10:00:00" }), row(2, "strong", { last: "2026-09-26" }), row(3, "strong", { last: "2026-09-01" })] };
+  assert.deepEqual(plan({ rated }).contacts.map(c => c.id), [1, 3]);
+});
+
+test("contacts: only strong far from a beat, good too within 42 days, never long shot", () => {
+  const rated = { bb: [row(1, "strong"), row(2, "good"), row(3, "long shot")] };
+  const ids = beats => plan({ rated, beats }).contacts.map(c => c.id);
+  assert.deepEqual(ids({}), [1]);
+  assert.deepEqual(ids({ bb: "2027-01-02" }), [1], "43 days");
+  assert.deepEqual(ids({ bb: "2027-01-01" }), [1, 2], "42 days");
 });
 
 test("steps: open campaign tasks without a contact, by rank, cut at 3", () => {
@@ -54,8 +69,8 @@ test("an empty week has empty lists and one line", () => {
 });
 
 test("outreachLines: three lines, none for an empty part", () => {
-  const lines = outreachLines(plan({ contacts: [contact(1, { next: "2026-11-01" })], festivals: [fest(1, "2026-11-25")] }));
-  assert.deepEqual(lines, ["Outreach contacts 1: C1 (bb, due)", "Festival deadlines within 14 days 1: F1 2027 (2026-11-25, 5 days)", "Campaign steps: none"]);
+  const lines = outreachLines(plan({ rated: { bb: [row(1, "strong")] }, festivals: [fest(1, "2026-11-25")] }));
+  assert.deepEqual(lines, ["Outreach contacts 1: C1 (bb, strong)", "Festival deadlines within 14 days 1: F1 2027 (2026-11-25, 5 days)", "Campaign steps: none"]);
 });
 
 test("pickContacts: active, fit, not past the event, not taken, largest reach first, limited", () => {
@@ -67,11 +82,12 @@ test("pickContacts: active, fit, not past the event, not taken, largest reach fi
   assert.deepEqual(ids({ limit: 2 }), [5, 6]);
 });
 
-const shelf = { list: () => [{ game: "bunny-bunker" }, { game: "good-box" }], has: g => ["bunny-bunker", "good-box"].includes(g) };
+const shelf = { list: () => [{ game: "bunny-bunker", kind: "game" }, { game: "good-box", kind: "game" }], has: g => ["bunny-bunker", "good-box"].includes(g) };
+const ratings = { rows: {}, forGame(g) { return this.rows[g] ?? []; } };
 function world(t) {
   const s = setup(); t.after(s.cleanup);
   const book = new ContactBook(new MemoryContacts(), shelf, () => new Date("2026-11-20T09:00:00"));
-  const outreach = new Outreach(s.board, book, undefined, undefined, new FestivalBook(book.source, book.shelf, book.now));
+  const outreach = new Outreach(s.board, book, undefined, undefined, new FestivalBook(book.source, book.shelf, book.now), ratings);
   s.board.subscribe(f => outreach.taskDone(f));
   return { ...s, book, outreach };
 }
@@ -115,11 +131,11 @@ test("addContacts refuses an epic that is not an open campaign or a bad limit", 
 test("week gathers festivals per game, and the morning report ends with its lines", t => {
   const w = world(t);
   w.book.add({ name: "Next Fest", types: ["festival"], event: { year: 2027, deadline: "2026-11-27" } });
-  const a = w.book.add({ name: "Ada", types: ["influencer"], next: "2026-11-01" });
-  w.book.setFit(a.id, "good-box", "puzzle");
+  const a = w.book.add({ name: "Ada", types: ["influencer"] });
+  ratings.rows = { "good-box": [row(a.id, "strong", { name: "Ada" })] };
   const week = w.outreach.week();
   assert.deepEqual(week.festivals.map(f => [f.name, f.games]), [["Next Fest", ["bunny-bunker", "good-box"]]]);
-  assert.deepEqual(week.contacts.map(c => [c.name, c.game, c.why]), [["Ada", "good-box", "due"]]);
+  assert.deepEqual(week.contacts.map(c => [c.name, c.game, c.why, c.tier]), [["Ada", "good-box", "rated", "strong"]]);
   const lines = new ClaudeView(w.board, { record() {} }, () => w.clock.t, w.outreach).morning();
   assert.match(lines.at(-3), /^Outreach contacts 1: Ada/);
   assert.match(lines.at(-2), /^Festival deadlines within 14 days 1: Next Fest 2027/);
