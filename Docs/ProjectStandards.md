@@ -98,6 +98,9 @@ How an epic, a task and the design doc are written so the board's Detail column 
   Why: an agent needs the spec in a fixed order, and Tabu checking a task needs to see which part is missing. An empty label is a decision the planner made, and a missing one is a gap nobody saw.
 - Unchanged from the standard: nothing the agent can find by reading the code, under about 150 words, steps for Haiku and Sonnet, goal, limits and approvals for Opus and Fable. Agent, model and effort stay in the board's three fields.
 
+- An epic's architecture task and its build tasks name the same files, classes and functions. The architecture task reads the build specs before it writes Modules and the class diagram; where the builder still has to deviate, it updates the Modules entry and the class diagram in the same commit.
+  Why: in EPIC-034 the architecture task planned `boardWindow.js` and `routeLink` while the specs named `window.js` and `isBoardUrl`; the builder followed the specs and fixed the Modules entries, and the class diagram stayed on the old names until the close audit.
+
 ### One page, two descriptions
 
 - Both kinds of task use the same page on the board, the same fields in the same order. Only the description differs. On a task Tabu owns the page shows agent, model and effort greyed and keeps the stored values; the CLI's plain `show` leaves them out, and `--json` carries them.
@@ -171,4 +174,5 @@ Filled when the epic closes: what moved into this file (the section and the rule
 
 ## Changelog
 
+- 2026-12-17, EPIC-034: A task for Claude: the architecture task and the build specs name the same files and functions.
 - 2026-11-29: file created. Board pages moved here from the commit that had written them into `Docs/Standard/` (`81ba9ad`). The four rules under Code and Pages and server moved here from `Core/03-Design.md` and `App/README.md`, where EPIC-029 to EPIC-032 had added them. Why: Tabu decided that projects no longer change or push the standard.

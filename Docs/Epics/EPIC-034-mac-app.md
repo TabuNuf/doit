@@ -56,9 +56,19 @@ Files a second epic running beside this one must not change.
 
 Decisions and deviations, newest first.
 
+- 2026-12-17: built in Speed mode by two batch-builder runs; deviations are comments on T-034.2 to .7. Names follow the task specs (`window.js`, `isBoardUrl`, `isExternalUrl`, `tick()`), not T-034.1's plan; Architecture.md follows the code. `WindowState` gained `saveSoon` and `saveNow`, `failure.js` gained `failureKind`. The Electron binary needed `node node_modules/electron/install.js` after `npm install`. `test/launcher.test.js` now tests `build.sh` instead of the applet.
 - 2026-12-17: Tabu accepted findings 2 to 8 as proposed.
 - 2026-12-17: planned. This epic only moves Doit into its own app; Tabu's other changes to how Doit works are planned apart.
 
 ## Close audit
 
+Audit tests: 532 pass, 0 fail (2026-12-17). Diff read from `131d2df^` against Architecture.md and Core/03-Design.md.
+
+- Fix now: the class diagram's desktop classes named the planned methods (`watch`, `routeLink`, `windowOptions`), not the built ones. Fixed in the close commit.
+- Fix before release: `ServerProcess.tick()` does not watch a server the app found running, so finding 7's stopped dialog only covers a server it started. T-022.41.
+- Fix before release: `fitToScreens` centres a lost window on the first listed display, not the primary one (finding 6). T-022.42.
+- Deliberate: none. `desktop/` imports only `electron`, `node:` built-ins and itself; only `main.js` touches Electron.
+
 ## For the standard
+
+nothing: the one rule this epic taught (architecture task and build specs share names) is Doit's planning detail, written in `Docs/ProjectStandards.md`.

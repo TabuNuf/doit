@@ -230,13 +230,13 @@ classDiagram
   DocsLibrary --> Board
   DocsLibrary --> DocsFiles : port
   DocsFiles --> SettingsFile
-  class DesktopMain { +whenReady() +quit() }
-  class ServerProcess { +start() +watch(onLost) +stop() }
-  class WindowState { +load(displays) +save(bounds) }
-  class BoardWindow { +windowOptions(bounds, icon) }
-  class Links { +routeLink(url) }
+  class DesktopMain { +whenReady() +showBoard() +showFailure(kind) }
+  class ServerProcess { +start() +tick() +stop() +pid }
+  class WindowState { +load(displays) +save(state) +saveSoon(getState) +saveNow(state) +fitToScreens(bounds, displays) }
+  class BoardWindow { +boardWindowOptions() }
+  class Links { +isBoardUrl(url, port) +isExternalUrl(url) }
   class Menu { +menuTemplate(name) }
-  class Failure { +failureText(kind, log, path) }
+  class Failure { +failureKind(startKind) +failureText(kind, log, path) }
   DesktopMain --> ServerProcess
   DesktopMain --> WindowState
   DesktopMain ..> BoardWindow
