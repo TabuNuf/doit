@@ -3,12 +3,9 @@
 // The source it is given (the store's port) provides:
 //   projects(), addProject({name, path, docs}), setStarred(projectId, bool) (a star pins it to the page's top bar), setKind(projectId, kind), setMarketed(projectId, bool), settings(), saveSettings(partial),
 //   load(projectId, {archived}) -> {epics, files: Map<id, fields>, archivedIds: Set<id>},
-//   epicDocument(projectId, epicId) -> {id, name, status, completed, text} | null,
-//   writeTask(projectId, task), addLine(projectId, epicId, line), createEpic(projectId, name, status, {game, event, brief}) -> epicId (the campaign lines are optional),
-//   closedEpics(projectId) -> [{id, name, status, closed, done, total}] for Epics/Completed/, closed "YYYY-MM-DD" or null,
-//   completeEpic(projectId, epicId, closed, archived), parkEpic(projectId, epicId), reopenEpic(projectId, epicId) (Planned, in Epics/, no Closed/Archived lines),
-//   setEpicHeader(projectId, epicId, key, value) writes (or, empty, removes) one header line: Game, Event or a brief key,
-//   setEpicArchived(projectId, epicId, date|null) on a completed epic; load() epics carry completed, parked, archivedOn, brief
+//   writeTask(projectId, task), addLine(projectId, epicId, line),
+//   closedEpics(projectId) -> [{id, name, status, closed, done, total}] for Epics/Completed/, closed "YYYY-MM-DD" or null;
+//   load() epics carry completed, parked, archivedOn, brief. The epic writes go through EpicDesk (epicDesk.js).
 // `subscribe(listener)`: a listener gets a plain fact when a task with a contact is done (the root hands it to Outreach).
 // `record(ref, what)` is told every change to a task in words (the activity log); the root hands it in.
 
@@ -16,17 +13,19 @@ import { STATES, OWNERS, TYPES, tabOf, sectionOf, parseRef, taskId, makeTask, ma
 import { applyChanges } from "./taskEdit.js";
 import { archiveReason, epicArchived, byRank, stamp, checkKind, checkMarketed, splitGames, DEFAULT_KEEP_DAYS } from "./rules.js";
 import { TaskMover } from "./mover.js";
-import { EpicMoves } from "./epicMoves.js";
+import { EpicDesk } from "./epicDesk.js";
 import { describeChanges } from "./activity.js";
 import { loadTasks } from "./taskLoader.js";
 import { DoneNotifier } from "./doneNotifier.js";
 
 export class Board {
   constructor(source, now = () => new Date(), record = () => {}) {
-    this.source = source; this.now = now; this.record = record;
+    this.source = source;
+    this.now = now;
+    this.record = record;
     this.done = new DoneNotifier((fact, e) => record(fact.ref, `done follow-up failed: ${e.message}`));
     this.mover = new TaskMover();
-    this.moves = new EpicMoves(source, now, (task, what) => this.#write(task, what));
+    this.epics = new EpicDesk(source, now, record, (task, what) => this.#write(task, what));
   }
 
   projects() { return this.source.projects(); }
@@ -50,9 +49,10 @@ export class Board {
     return this.source.addProject({ name: input.name.trim(), path: input.path.trim(), docs: (input.docs || "Docs").trim() });
   }
 
-  /** Archives what is past its deadline or past the completed retention. Returns how many (sweepTasks: the refs). */
+  /** Archives what is past its deadline or past the completed retention. Returns how many. */
   sweep(projectIds) { return this.sweepTasks(projectIds).length; }
 
+  /** The sweep, returning the refs it archived. */
   sweepTasks(projectIds = this.projects().map(p => p.id)) {
     const today = stamp(this.now()).slice(0, 10);
     const keep = this.settings().keepCompletedDays;
@@ -68,25 +68,14 @@ export class Board {
     return swept;
   }
 
-  /** One epic's document as text, parked and completed ones too. */
-  epicDocument(project, epicId) {
-    this.#requireProject(project);
-    const doc = this.source.epicDocument(project, epicId);
-    if (!doc) throw new Error(`No epic ${epicId} in ${project}`);
-    return { project, ...doc };
-  }
+  /** One epic's document as text, for reading. Any epic, parked and completed ones too. */
+  epicDocument(project, epicId) { this.#requireProject(project); return this.epics.document(project, epicId); }
 
   /** Archives the epic's done tasks and completes it; archived also writes its Archived line. Returns how many tasks. */
-  closeEpic(project, epicId, archived = false) {
-    this.#requireProject(project);
-    return this.moves.close(project, epicId, archived, this.#load(project, false));
-  }
+  closeEpic(project, epicId, archived = false) { this.#requireProject(project); return this.epics.close(project, epicId, archived); }
 
   /** Moves an epic to open, parked, completed or archived. Returns {moved, restoredTasks, archivedTasks}. */
-  moveEpic(project, epicId, to) {
-    this.#requireProject(project);
-    return this.moves.move(project, epicId, to, this.#load(project, true), this.settings().keepCompletedDays);
-  }
+  moveEpic(project, epicId, to) { this.#requireProject(project); return this.epics.move(project, epicId, to, this.settings().keepCompletedDays); }
 
   /** Everything the board page shows for one project or "all". */
   view({ project = "all", archived = false, hidden = false } = {}) {
@@ -106,7 +95,7 @@ export class Board {
     return { projects: this.projects(), settings: this.settings(), epics, parkedEpics, closedEpics, tasks };
   }
 
-  /** Tasks matching a filter; state: open (default), active, backlog, done, archived or one state. */
+  /** Tasks matching a filter. state: open (default), active, backlog, done, archived or a single state. */
   list({ project = "all", epic, state = "open", owner } = {}) {
     const archived = state === "archived";
     const { tasks } = this.view({ project, archived, hidden: Boolean(epic) });
@@ -177,20 +166,11 @@ export class Board {
     return task;
   }
 
-  /** `options` is a status, or {status, game, event} for a campaign. */
-  addEpic(project, name, options = "Planned") {
-    const { status = "Planned", game = null, event = null, brief = {} } = typeof options === "string" ? { status: options } : options;
-    this.#requireProject(project);
-    if (!name || !name.trim()) throw new Error("An epic needs a name");
-    check(["Parked", "Planned", "Active"], status, "status");
-    return this.source.createEpic(project, name.trim(), status, { game, event, brief });
-  }
+  /** `options` is a status, or {status, game, event, brief} for a campaign (EpicDesk.add). */
+  addEpic(project, name, options) { this.#requireProject(project); return this.epics.add(project, name, options); }
 
-  /** Writes one header line of an open epic (key as written in the file: Game, Event, Occasion, ...) and logs it. */
-  setEpicHeader(project, epicId, key, value) {
-    this.#requireProject(project); this.source.setEpicHeader(project, epicId, key, value);
-    this.record(`${project}/${epicId}`, value ? `${key}: ${value}` : `${key} removed`);
-  }
+  /** Writes one header line of an open epic and logs it (EpicDesk.setHeader). */
+  setEpicHeader(project, epicId, key, value) { this.#requireProject(project); this.epics.setHeader(project, epicId, key, value); }
 
   #archive(task, reason) {
     task.state = "archived";

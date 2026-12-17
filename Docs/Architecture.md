@@ -25,7 +25,8 @@ Module order, low to high: domain → store → cli, server → root. `desktop/`
 - `domain/rules.js`: the sweep (deadline and retention archiving), whether a closed epic is archived (`epicArchived`) and comma lists (`commaList`) and rank between neighbours (the only place ranks are computed; the page asks `Board.move`). Pure, takes today's date.
 - `domain/mover.js`: `TaskMover`, where a task goes in the Open tab: from the task and its project's tasks it returns the rank and state change. Pure; `Board.move` delegates to it.
 - `domain/activity.js`: `ActivityLog`, the activity log: one line per task change (`YYYY-MM-DD HH:MM  <project/T-id>  <what>`), newest first for reading, lines past 30 days dropped on write; `describeChanges` puts a task update in words. Over an activity-file port. Pure.
-- `domain/epicMoves.js`: `EpicMoves`, closes an epic and moves it between open, parked, completed and archived; `planEpicMove` is pure (epic and tasks in, plan out, or a refusal). `Board.closeEpic` and `Board.moveEpic` delegate to it. `close` throws, before archiving anything, while the task the epic's `check` names is neither done nor archived, so the CLI, the button and the drags are all held. `close` archives only the epic's done tasks; its To-do, In progress and Backlog tasks are left as they are (hidden). A reopen restores the tasks archived with reason `Epic <id> closed`.
+- `domain/epicMoves.js`: `EpicMoves`, closes an epic and moves it between open, parked, completed and archived; `planEpicMove` is pure (epic and tasks in, plan out, or a refusal). `EpicDesk.close` and `EpicDesk.move` delegate to it. `close` throws, before archiving anything, while the task the epic's `check` names is neither done nor archived, so the CLI, the button and the drags are all held. `close` archives only the epic's done tasks; its To-do, In progress and Backlog tasks are left as they are (hidden). A reopen restores the tasks archived with reason `Epic <id> closed`.
+- `domain/epicDesk.js`: `EpicDesk`, the Board's epic writes, split out of `board.js` (T-022.9): `add` (status, or a campaign's game, event and brief), `setHeader` (writes one header line and records it), `document`, `close` and `move` (over `EpicMoves`, loading the project's tasks itself). `Board` keeps `addEpic`, `setEpicHeader`, `epicDocument`, `closeEpic` and `moveEpic` as one-line pass-throughs that check the project first, so the CLI and the server keep their calls. Over the same source port.
 - `domain/board.js`: `Board`, the facade both interfaces use. `view({project, archived, hidden})` leaves hidden tasks out unless `hidden` is true; `list` includes them when `epic` is given; `get` always finds them. Lists, filters, creates, updates, moves (via `TaskMover`), comments, sweeps, closes an epic (archives its completed tasks, then the source sets it Done, writes `Closed: <date>` and files it in `Completed/`), returns the closed epics in `view` as `closedEpics` (each with `closed` and `archived`, an `Archived:` line counting) and parked ones as `parkedEpics`, next to the open `epics` (the CLI's `epics` lists open then parked) and serves an epic's document. An epic carries `game`, `event` (the `Game:` and `Event:` lines of a campaign, null when absent) `brief` (the brief lines, `""` for each absent one) and `after` (the epic its `Order: after EPIC-<nnn>` line names, null without one; also on parked epics); `setEpicHeader(project, epicId, key, value)` writes or removes one header line through the source and records it; `addTask` and `update` accept `contact` (a whole-number id or empty), and `subscribe(listener)` hands each listener a plain fact `{ref, project, epic, title, contact, game, date}` when a task with a contact moves to done. Given a `ProjectSource` (the store's port: `projects()`, `load(project)`, `save...`) a clock and a `record(ref, what)` function from the root that it tells every change it writes (the root points it at the `ActivityLog`, so the CLI and the page are logged alike).
 - `domain/taskEdit.js`: `applyChanges(task, changes, now)`, the field edits of `Board.update` (state, owner, type, deadline, rank, blocks, contact, agent, model, effort, title, doneWhen, description) with their checks; after an edit it sets `hidden` again from `isHidden`, since a state change can hide or show the task. Pure; split out so `board.js` stays under 220 lines.
 - `domain/taskLoader.js`: `loadTasks(source, project, archived)`, joins epics, checklist lines and task files into tasks (the Board's read side, split out to keep `board.js` under 220 lines). Pure over the source port.
@@ -121,6 +122,9 @@ classDiagram
     +moveEpic(project, epic, to)
     +epicDocument(project, epic)
   }
+  class EpicDesk { +add() +setHeader() +document() +close() +move() }
+  Board --> EpicDesk
+  EpicDesk --> EpicMoves
   class ClaudeView { +panes(project) +morning() +note(topic, text) }
   class Outreach { +week() +addCampaign() +startCampaign() +setBrief() +suggest() +addContacts() +addContact() +taskDone(fact) }
   class OutreachPlan { +planWeek() +pickContacts() +outreachLines() }
@@ -164,7 +168,6 @@ classDiagram
   class Cli
   class HttpServer { +commit }
   Board --> TaskMover
-  Board --> EpicMoves
   Board --> TaskEdit
   EpicMoves --> FileSource : port
   Board ..> ActivityLog : record fn from root
