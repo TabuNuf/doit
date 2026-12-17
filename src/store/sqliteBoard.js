@@ -9,8 +9,8 @@ import { BoardMigration } from "../domain/boardMigration.js";
 
 const FIELDS = ["state", "owner", "type", "rank", "deadline", "created", "updated", "completed", "source", "archived", "blocks", "contact", "agent", "model", "effort"];
 const PLACE_ORDER = { open: 0, parked: 1, completed: 2 };
-// An archived task with no reason is a checklist line that was never ticked, in a completed epic with no task file.
-const ticked = (state, reason) => state === "done" || (state === "archived" && Boolean(reason));
+// Done is ticked and open is not; an archived task keeps the tick it had, which its state cannot say.
+const ticked = r => r.state === "done" || (r.state === "archived" && Boolean(r.ticked));
 
 export class SqliteBoard {
   /** `boardImport` (BoardImport) is optional: with it, a project added over a folder that has epic files is imported. */
@@ -69,7 +69,7 @@ export class SqliteBoard {
     const byEpic = new Map(), files = new Map(), archivedIds = new Set();
     for (const r of rows) {
       if (!byEpic.has(r.epic)) byEpic.set(r.epic, []);
-      byEpic.get(r.epic).push({ id: r.id, n: taskParts(r.id).n, title: r.title, doneWhen: r.done_when, ticked: ticked(r.state, r.archived) });
+      byEpic.get(r.epic).push({ id: r.id, n: taskParts(r.id).n, title: r.title, doneWhen: r.done_when, ticked: ticked(r) });
       if (r.state === "archived") archivedIds.add(r.id);
       if (r.state !== "archived" || archived) files.set(r.id, this.#fields(r));
     }
@@ -98,11 +98,11 @@ export class SqliteBoard {
       const known = db.prepare("SELECT position FROM tasks WHERE project = ? AND id = ?").get(projectId, task.id);
       const position = known ? known.position : this.#nextPosition(projectId, task.epic);
       const values = FIELDS.map(k => task[k] ?? null);
-      db.prepare(`INSERT INTO tasks (project, id, epic, position, title, done_when, ${FIELDS.join(", ")}, description)
-          VALUES (?, ?, ?, ?, ?, ?, ${FIELDS.map(() => "?").join(", ")}, ?)
+      db.prepare(`INSERT INTO tasks (project, id, epic, position, title, done_when, ${FIELDS.join(", ")}, description, ticked)
+          VALUES (?, ?, ?, ?, ?, ?, ${FIELDS.map(() => "?").join(", ")}, ?, ?)
         ON CONFLICT (project, id) DO UPDATE SET epic = excluded.epic, title = excluded.title, done_when = excluded.done_when,
-          ${FIELDS.map(k => `${k} = excluded.${k}`).join(", ")}, description = excluded.description`)
-        .run(projectId, task.id, task.epic, position, task.title, task.doneWhen || "", ...values, task.description || "");
+          ${FIELDS.map(k => `${k} = excluded.${k}`).join(", ")}, description = excluded.description, ticked = excluded.ticked`)
+        .run(projectId, task.id, task.epic, position, task.title, task.doneWhen || "", ...values, task.description || "", task.ticked ? 1 : 0);
       db.prepare("DELETE FROM comments WHERE project = ? AND task = ?").run(projectId, task.id);
       const add = db.prepare("INSERT INTO comments (project, task, at, who, text) VALUES (?, ?, ?, ?, ?)");
       for (const c of task.comments || []) add.run(projectId, task.id, c.at, c.who, c.text);

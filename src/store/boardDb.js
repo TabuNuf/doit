@@ -7,10 +7,13 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { STATES, OWNERS, TYPES, EFFORTS } from "../domain/task.js";
 
-const VERSION = 1;
+const VERSION = 2;
 const KEEP_BACKUPS = 14;
 
 const list = values => values.map(v => `'${v}'`).join(", ");
+
+// v2: the checklist tick of an archived task, which its state cannot say (archived done or not done).
+const V2 = "ALTER TABLE tasks ADD COLUMN ticked INTEGER NOT NULL DEFAULT 0;";
 
 const SCHEMA_V1 = `
   CREATE TABLE epics (
@@ -127,6 +130,7 @@ export class BoardDb {
     if (v === VERSION) return;
     this.#transaction(() => {
       if (v < 1) this.handle.exec(SCHEMA_V1);
+      if (v < 2) this.handle.exec(V2);
       this.handle.exec(`PRAGMA user_version = ${VERSION}`);
     });
   }

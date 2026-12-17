@@ -45,7 +45,7 @@ test("a new project gets the Bugs epic; epics are numbered from the highest id",
   assert.throws(() => s.board.addEpic("game", "  "), /needs a name/);
 });
 
-test("load: lines by position, ticked from state, files only for tasks that are not archived", t => {
+test("load: lines by position, ticked from state (an open task archived keeps no tick), files only for tasks that are not archived", t => {
   const s = setup(); t.after(s.cleanup);
   const { lobby } = filled(s);
   s.board.update("game/T-002.1", { state: "done" });
@@ -53,7 +53,7 @@ test("load: lines by position, ticked from state, files only for tasks that are 
   const open = s.source.load("game", { archived: false });
   const epic = open.epics.find(e => e.id === lobby);
   assert.deepEqual(epic.lines.map(l => `${l.id} ${l.n} ${l.ticked} ${l.title}|${l.doneWhen}`),
-    ["T-002.1 1 true Create and join lobby|two clients join", "T-002.2 2 true Host migration|second player becomes host"]);
+    ["T-002.1 1 true Create and join lobby|two clients join", "T-002.2 2 false Host migration|second player becomes host"]);
   assert.deepEqual([...open.files.keys()], ["T-002.1", "T-003.1"]);
   assert.deepEqual([...open.archivedIds], ["T-002.2"]);
   assert.equal(open.files.get("T-002.1").state, "done");

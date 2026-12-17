@@ -9,7 +9,7 @@ import { parseEpic, parseTaskFile } from "./markdown.js";
 import { stamp } from "../domain/rules.js";
 
 const EPIC_FILE = /^EPIC-\d+.*\.md$/;
-const CHECKLIST = /^- \[[ xX]\] T-\d+\.\d+ .*$/;
+const CHECKLIST = /^- \[[ xX]\] (T-\d+\.\d+) .*$/;
 
 export class BoardImport {
   constructor(settingsFile) {
@@ -27,7 +27,7 @@ export class BoardImport {
     for (const { file, completed, parked } of this.#epicFiles(dirs)) {
       const text = fs.readFileSync(file, "utf8");
       const epic = parseEpic(text);
-      if (epic) epics.push({ ...epic, completed, parked, text: bodyOf(text), updated: stamp(fs.statSync(file).mtime) });
+      if (epic) epics.push({ ...epic, lines: firstOfEach(epic.lines), completed, parked, text: bodyOf(text), updated: stamp(fs.statSync(file).mtime) });
     }
     const files = new Map(), archivedIds = new Set();
     for (const id of names(dirs.tasks)) files.set(id, parseTaskFile(fs.readFileSync(path.join(dirs.tasks, id + ".md"), "utf8")));
@@ -60,9 +60,22 @@ export class BoardImport {
 
 /** The epic text as the database keeps it: no checklist lines (the tasks are rows) and no Status, Closed or Archived line. */
 function bodyOf(text) {
-  let out = text.split("\n").filter(r => !CHECKLIST.test(r)).join("\n");
+  const seen = new Set();
+  // A second line with the same task id is kept as text: it is a note, and the task is the first line.
+  let out = text.split("\n").filter(r => {
+    const id = CHECKLIST.exec(r)?.[1];
+    if (!id || seen.has(id)) return true;
+    seen.add(id);
+    return false;
+  }).join("\n");
   for (const key of ["Status", "Closed", "Archived"]) out = out.replace(new RegExp(`^${key}:.*\\n?`, "m"), "");
   return out.replace(/(^## Tasks\n)([\s\S]*?)(?=^## |(?![\s\S]))/m, (m, head, body) => head + (body.trim() ? body : "\n"));
+}
+
+/** One line per task id: the first, as the board has always shown it. */
+function firstOfEach(lines) {
+  const seen = new Set();
+  return lines.filter(l => !seen.has(l.id) && seen.add(l.id));
 }
 
 function listDir(dir) {

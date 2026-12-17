@@ -18,7 +18,7 @@ export class BoardCli {
       const diff = this.migration.check(need(arg, "project"));
       if (!diff.length) return this.print(`${arg}: board.db matches the files`);
       for (const d of diff) this.print(d);
-      throw new Error(`${diff.length} differences between the files and board.db`);
+      throw new Error(`${arg}: ${diff.length} differences between the files and board.db`);
     }
     if (sub === "restore") {
       this.migration.restore(need(arg, "backup file"));

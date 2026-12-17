@@ -14,7 +14,7 @@ test("a fresh file has the schema; nothing is created until first use", t => {
   assert.ok(!fs.existsSync(path.join(dir, "board.db")));
   const tables = db.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all().map(r => r.name);
   assert.deepEqual(tables, ["comments", "epics", "tasks"]);
-  assert.equal(db.db.prepare("PRAGMA user_version").get().user_version, 1);
+  assert.equal(db.db.prepare("PRAGMA user_version").get().user_version, 2);
   db.close();
 });
 
