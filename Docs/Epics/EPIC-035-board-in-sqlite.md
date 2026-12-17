@@ -3,7 +3,7 @@
 In short: every epic and task of every project lives in one `board.db` beside the settings, and no project holds board files any more.
 Why it exists: Tabu found the files slow and cumbersome (2026-12-17); measured, reading is fast, but a checklist tick and a task file drift apart, every change is a commit in the project, and no change across two files is atomic. Replaces the epic files, task files and archive folders in all 15 projects.
 
-Status: Planned
+Status: Active
 Design: Design.md, section Storage (planned)
 Source: Tabu, 2026-12-17, in the storage proposal and its three settled questions
 
