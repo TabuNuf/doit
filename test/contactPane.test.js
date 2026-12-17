@@ -108,3 +108,9 @@ test("the covered block links a game by the key the server sent", () => {
   const html = coveredBlock({ id: 1, why: "", games: [{ title: "Moon  Cafe", key: "moon cafe", scales: ["solo"], kind: "played", date: "2026-11-01", source: "", genres: [] }] });
   assert.match(html, /data-gm-open="moon cafe"/);
 });
+
+test("the pane shows Last active, and a dash for a contact with none", () => {
+  const c = { id: 3, name: "Bo", types: ["press"], topic: "", email: "", reach: null, genres: [], about: "", notes: "", status: "active", next: "", due: false, channels: [], fit: [], touches: [] };
+  assert.match(detailPane({ ...c, active: "2026-11-05" }, [], false, "2026-11-21"), /<dt>Last active<\/dt><dd>2026-11-05<\/dd>/);
+  assert.match(detailPane(c, [], false, "2026-11-21"), /<dt>Last active<\/dt><dd>-<\/dd>/);
+});

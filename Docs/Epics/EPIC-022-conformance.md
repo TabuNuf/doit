@@ -16,7 +16,7 @@ Design: Architecture.md
 - [x] T-022.8 One comma-list helper in rules.js, used by splitGames and the CLI (done when: commaList is the only comma split in rules.js, contactsCli.js and festivalsCli.js; npm test passes)
 - [x] T-022.9 Split Board: it sits at its 220-line guard (done when: board.js is under 200 lines with its doc comments restored, one part moved to its own module, and npm test passes with the structure test)
 - [x] T-022.10 One effort list: web/assignment.js keeps its own copy of the domain's EFFORTS (done when: npm test passes and grep finds the five effort names in one source file only)
-- [ ] T-022.11 Contact pane shows Last active (done when: The contact pane shows the newest reply or video date, with a test; or Tabu drops the line from Design.md and the fact from ContactBook)
+- [x] T-022.11 Contact pane shows Last active (done when: The contact pane shows the newest reply or video date, with a test; or Tabu drops the line from Design.md and the fact from ContactBook)
 - [x] T-022.12 The parked-and-relevant rule lives once in contacts.js (done when: One function in contacts.js answers nowRelevant, ContactBook #facts and contactFilter both call it, and npm test passes)
 - [x] T-022.13 Split ContactBook: the festival methods get their own class (done when: The festival methods live in their own class, the class diagram matches, and npm test passes)
 - [x] T-022.14 One sort and one arrow-key step for the Contacts and Games lists (done when: One web module holds the header-click sort, the ordering and the next-row step; the Contacts and Games lists use it; npm test passes)

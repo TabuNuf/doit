@@ -40,6 +40,7 @@ export function detailPane(c, profiles, touchOpen, now, log = null, fitOpen = fa
       <dt>Next contact</dt><dd><input type="date" id="mk-next" value="${esc(c.next)}" aria-label="Next contact date">${c.due ? ` <span class="pill due late">due</span>` : ""}</dd>
       <dt>Reach</dt><dd><input type="number" id="mk-reach-n" min="0" step="1" value="${esc(c.reach ?? "")}" aria-label="Reach in followers" placeholder="-"></dd>
       <dt>Last contact</dt><dd>${lastContactOf(c, log) || "No contact yet"}</dd>
+      <dt>Last active</dt><dd>${esc(c.active || "-")}</dd>
       <dt>Special</dt><dd><input type="text" id="mk-special" value="${esc(c.special ?? "")}" aria-label="Special relationship: a one-line reason" placeholder="A friend, a past collaborator"></dd>
       <dt>Email</dt><dd>${c.email ? esc(c.email) : "-"}</dd>
       <dt>Scales</dt><dd><input type="text" id="mk-scales" value="${esc((c.scales ?? []).join(", "))}" aria-label="Scales the creator covers: solo, indie, triple-i, aa, aaa" placeholder="indie, aa"></dd>
