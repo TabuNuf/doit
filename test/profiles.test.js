@@ -118,3 +118,10 @@ test("doit profile add takes the project's kind when none is given", async () =>
   await makeCli({ home, out: io, err: io }).run(["profile", "add", "box-trainer"]);
   assert.match(fs.readFileSync(path.join(game, "Docs", "Marketing", "Profile.md"), "utf8"), /Kind: application/);
 });
+
+test("profile set on a project with a kind and no Profile.md says to add one first", () => {
+  const { home, settings } = withProject(null);
+  const s = settings.read(); s.projects.find(p => p.id === "box-trainer").kind = "game"; settings.write(s);
+  const book = makeContacts({ home });
+  assert.throws(() => book.setProfile("box-trainer", { scale: "indie" }), /No profile for project "box-trainer"; add one first/);
+});

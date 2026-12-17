@@ -151,7 +151,7 @@ export class ContactBook {
   /** Changes named fields of a project's profile (genres, platforms, needs, stage, release, scale); the others stay. */
   setProfile(project, changes) {
     const now = this.shelf.list().find(p => p.project === project);
-    if (!now) throw new ContactError(`No profile for project "${project}"; add one first`);
+    if (!now || now.missing) throw new ContactError(`No profile for project "${project}"; add one first`);
     return this.saveProfile(project, { ...now, ...changes });
   }
 
