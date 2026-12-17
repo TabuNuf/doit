@@ -285,39 +285,37 @@ The app is built on Electron, the project's first npm dependency (a devDependenc
 - Contacts: `marketing.db` beside the settings (SQLite): names, emails, channel links and notes of marketing contacts. Personal data, kept only in the data folder and in no project's git. Mail drafts are in the same file (table `drafts`: contact, game, template, personal lines, subject, body, state, sent time, Message-ID, error, whether the copy is labeled Marketing); a touch also carries a note (the mail subject) and a ref (the Message-ID, so a mail is never logged twice).
 - Mail account: settings key `mail` (`address`, `name`, `dailyCap`, default 20). The app password is in the macOS Keychain (generic password, service `doit-mail`, account the address), never in a file.
 
-## Storage (proposed)
+## Storage (planned)
 
-Proposed 2026-12-17; its questions are settled, and it is not yet planned as an epic. Until it is built, section Data is what holds.
+Decided 2026-12-17 and planned in EPIC-035. Until it is built, section Data is what holds.
 
 **Why.** Reading files is not what costs: all 186 archived task files read in 16 ms, and `doit list` over every project takes 0.19 s (measured 2026-12-17). What costs is that task state lives in two places that drift (an epic's checklist tick and the task file's state), that each board change becomes a `Board:` commit or an archive move (a delete and an add) in the project's git, and that no change spanning two files is atomic.
 
-**The proposal.**
-- **Task and epic state in SQLite.** `board.db` beside the settings, through `node:sqlite`, as `marketing.db` is. It holds every field a task file holds today, plus each epic's id, title, status, rank and closed date. Changes that touch an epic and its tasks are one transaction. The schema refuses what the CLI refuses today (an unknown effort, state or owner).
-- **Epic prose stays Markdown.** The epic file keeps `In short:`, `Why it exists:`, Findings, Test plan, Notes and For the standard. Its task checklist and its status line go; the epic page draws the task table and status from the database.
-- **Docs stay files.** Design, Architecture, the Standard and every other doc are unchanged (section Docs). Claude reads them with its file tools, they change in the same commit as the code they describe, and Tabu reviews them in diffs. A database would cost all three and fix nothing.
-- **A text export in each project's git.** Every change rewrites `Docs/Board/board.jsonl`: one line per epic and open or done task, sorted by id, keys in a fixed order, so a diff shows exactly what changed. Archived tasks go to `Docs/Board/archive.jsonl`. Both are committed with the code, as task files are now, and give history and a backup. The export is one way: the database is the authority, and Doit reads the export only to restore a project that has no rows in the database. It never merges the two.
-- **The CLI is unchanged.** Same commands, flags and output. Claude reads tasks only through the CLI, as now, and never reads the export.
-- **Backup.** The export in git, plus a daily `VACUUM INTO` copy in `backups/` beside the settings, the last seven kept.
-
-**What goes.** `Docs/Epics/Tasks/`, `Docs/Archive/Tasks/` and the epic checklists; the parsing of task files in `markdown.js`; watching task files (the watcher stays for docs and epic prose). A board change becomes a change to one or two export files.
+**What changes.**
+- **Everything on the board lives in `board.db`.** One SQLite file beside the settings, through `node:sqlite` as `marketing.db` is, for every project. It holds every epic (open, parked, completed and archived) with its status, its place, its `Closed:` and `Archived:` dates and its whole text, and every task (open and archived) with every field a task file holds today and its comments. A task's tick is its state, never stored apart. Changes that touch an epic and its tasks are one transaction. The schema refuses what the CLI refuses today (an unknown effort, state or owner).
+- **No board files in any project.** `Docs/Epics/` (epic files, `Tasks/`, `Parked/`, `Completed/`) and `Docs/Archive/Tasks/` are removed from every registered project. A file in `Epics/` that is not an epic (a brief, a `.notes.md`) stays where it is, as a document. Nothing about the board is written into a project's git: no export, no `Board:` commits.
+- **An epic's text is a markdown document in the database.** Everything an epic file holds today but its checklist and its Status, Closed and Archived lines: `In short:`, `Why it exists:`, the facts, Findings, Test plan, Notes, Close audit, For the standard. The board reads Order, Check in play, Game, Event and the brief keys from it as it reads them from the file now.
+- **Epic text through the CLI and the page.** `doit epic show <project> <EPIC-nnn> [--section <name>]` prints the text or one `##` section; `doit epic write <project> <EPIC-nnn> [--section <name>]` replaces the text or one section with what it reads on standard input; `doit epic append <project> <EPIC-nnn> <section> <text>` adds a line at a section's end. The epic page gets **Edit**, a text box over the whole text, as a document has. Claude reads and writes epics only this way.
+- **The task CLI is unchanged.** Same commands, flags and output.
+- **Docs stay files.** Design, Architecture, the Standard and every other doc are unchanged (section Docs), except that the tree no longer has `Epics/` with epic files.
+- **Backups on this Mac.** On the first write of a day, Doit copies the database with `VACUUM INTO` to `backups/board-YYYY-MM-DD.db` beside the settings and keeps the last 14. `doit board restore <file>` puts a copy back, after copying the current file aside. The data folder is under `~/Library`, so Time Machine covers it when it runs.
+- **One machine, Tabu and Claude.** The board runs on one Mac and only Tabu and Claude edit it, so there is no sync and no server.
+- **Worktree epics.** A second epic in a worktree reads and writes the same database as any other: a task closed there shows done before its branch merges, and stays done if the branch is thrown away. The board no longer reads worktrees.
 
 **What is lost.**
-- Task state per branch: an epic in a worktree writes to the shared database like any other (section Epics, worktree).
-- Hand edits of task state: the export is not for editing, and Doit overwrites it on its next change.
-- Reading the board without Doit: someone who clones a project sees the export, not a board.
+- History and blame of tasks and epics: git no longer has them. A task keeps `created`, `updated` and its comments; an epic keeps its last change time.
+- A backup off this Mac, unless Time Machine runs. A lost Mac without one loses every board.
+- Reading or editing epics and tasks without Doit, in an editor or on GitHub.
 
-**One machine, Tabu and Claude.** Settled 2026-12-17: the board runs on one machine and only Tabu and Claude edit it, so there is no sync between machines and no server. Should that change, a second machine would import the newer export after a pull, and other people editing would need a shared server; neither is built.
+**Migration.** `doit board import <project>` reads the project's epic files and task files, open, parked, completed and archived, with the checklist rule of 5f88026 (the task file's state wins), into the database. `doit board check <project>` loads the project from the files and from the database and lists every difference. Once every project checks clean, the files are removed in one commit per project's repo. A project added later that still has epic files is imported when it is added, so the importer stays.
 
-**Migration.** A one-time import reads every task file and epic checklist into the database, with the checklist rule of 5f88026 (the task file's state wins). The files stay until an export compared against them matches, then go in one commit per project.
+**The standard.** The standard writes an epic as a file (`Core/04-Epics.md`, `Core/01-Tasks.md`). Doit records that as a deviation; whether ClaudeStandards changes for every project is Tabu's call.
 
 **Difficulty and risk.** Shown for the decision, not as its reason.
-- Migration: medium difficulty, low risk; the parser exists and the files stay until the comparison matches.
-- Splitting the epic file between prose and database: medium, medium; the epic page must join them so nothing reads half an epic.
-- The export turning into a second source of truth: low difficulty, high risk if broken; it holds only while the import stays one way and never merges.
-- Losing per-branch task state: low, low; it serves only a second epic in a worktree.
-- A corrupt database or a bad schema change: unlikely, high impact; the export caps the loss at the last change.
-
-**Settled.** One machine, edited only by Tabu and Claude; one `board.db` for every project, beside the settings; per-branch task state is given up, so a task closed in a worktree epic shows done before its branch merges, and stays done if the branch is thrown away (Tabu, 2026-12-17).
+- Migration of 15 projects: medium difficulty, medium risk; the check runs per project, and the files go only after it is clean.
+- Epic text out of git: medium, medium; the planner's habit of editing epic files with file tools ends, so the CLI's section commands must cover what the close and the planning do.
+- Losing the database: unlikely, high impact; daily copies and Time Machine are the only protection.
+- Other projects' rules and sessions still naming `Docs/Epics/`: low difficulty, medium risk until ClaudeStandards and their CLAUDE.md files follow.
 
 ## Changelog
 
@@ -372,3 +370,4 @@ Proposed 2026-12-17; its questions are settled, and it is not yet planned as an 
 - 2026-12-17: proposed, not decided: task and epic state in SQLite (`board.db`) with a one-way text export committed in each project, epic prose and every doc staying Markdown; three open questions for Tabu (section Storage (proposed)). Section Data holds until it is decided.
 - 2026-12-17: storage proposal, two of three questions settled: one machine, edited only by Tabu and Claude, one `board.db` for every project. The export now serves history, backup and restore only. Per-branch task state stays open (section Storage (proposed)).
 - 2026-12-17: storage proposal, last question settled: per-branch task state is given up; a worktree epic's tasks live in the shared `board.db` (section Storage (proposed)).
+- 2026-12-17: storage decided and planned in EPIC-035: board.db holds every epic, its text included, and every task; no board files and no export in any project; backups are daily copies on this Mac. Replaces the proposal's export and epic files (section Storage (planned)).
