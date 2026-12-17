@@ -3,12 +3,12 @@
 import { esc } from "./state.js";
 import { STORE_KINDS, GM_STAGES, GM_SCALES } from "./gameLists.js";
 
-export const GM_FILTERS = { "gm-genre": "genre", "gm-keyword": "keyword", "gm-scale": "scale", "gm-stage": "stage", "gm-store": "store", "gm-rating": "rating", "gm-reviews": "reviews", "gm-covered": "covered", "gm-comp": "comp", "gm-similar": "similar" };
+export const GM_FILTERS = { "gm-genre": "genre", "gm-keyword": "keyword", "gm-scale": "scale", "gm-stage": "stage", "gm-store": "store", "gm-rating": "rating", "gm-reviews": "reviews", "gm-covered": "covered", "gm-comp": "comp", "gm-similar": "similar", "gm-type": "type" };
 const RATING = [["", "Any"], ["50", "50%"], ["70", "70%"], ["80", "80%"], ["90", "90%"]];
 const REVIEWS = [["", "Any"], ["100", "100"], ["1000", "1 000"], ["10000", "10 000"], ["100000", "100 000"]];
 const COVERED = [["", "Any"], ["1", "1"], ["2", "2"], ["3", "3"], ["5", "5"]];
 
-export const EMPTY_GM_FILTERS = { genre: "", keyword: "", scale: "", stage: "", store: "", rating: "", reviews: "", covered: "", comp: "", similar: "", noFacts: "" };
+export const EMPTY_GM_FILTERS = { genre: "", keyword: "", scale: "", stage: "", store: "", rating: "", reviews: "", covered: "", comp: "", similar: "", noFacts: "", type: "", noTypes: "" };
 /** The element id of each filter. */
 
 /** The list request for the chosen filters. */
@@ -24,7 +24,7 @@ const select = (id, label, options, value) => `<label for="${id}">${label}<selec
 const same = list => list.map(v => [v, v]);
 
 /** The filter column; Comp and Similar offer each game profile. */
-export function filterPane(f, tags = { genres: [], keywords: [] }, profiles = []) {
+export function filterPane(f, tags = { genres: [], keywords: [] }, profiles = [], types = []) {
   const any = l => ["", l];
   const games = [any("Any"), ...profiles.map(p => [p.game, p.name || p.game])];
   return `<section class="pane" aria-label="Game filters"><div class="pane-h">Filters</div><div class="pane-b form mk-filters">
@@ -38,6 +38,8 @@ export function filterPane(f, tags = { genres: [], keywords: [] }, profiles = []
     ${select("gm-covered", "Covered by at least", COVERED, f.covered)}
     ${select("gm-comp", "Comparable to", games, f.comp)}
     ${select("gm-similar", "Similar to", games, f.similar)}
+    ${select("gm-type", "Type", [any("Any type"), ...types.map(t => [t.type, t.type])], f.type)}
     <label for="gm-nofacts" style="display:flex;flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="gm-nofacts" ${f.noFacts ? "checked" : ""}> Not researched</label>
+    <label for="gm-notypes" style="display:flex;flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="gm-notypes" ${f.noTypes ? "checked" : ""}> Not typed</label>
     <button data-gm-clear>Clear filters</button></div></section>`;
 }

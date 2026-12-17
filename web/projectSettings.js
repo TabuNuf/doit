@@ -21,19 +21,30 @@ export function kindPane(p) {
     <div class="muted">${p.marketed === false ? `${esc(p.name)} keeps its kind but is not marketed for now: Marketing leaves it out of its picker, + Campaign, Overview and fit.` : why}</div>` : `<div class="muted">${why}</div>`}</div></section>`;
 }
 
+/** The personas, the beats and any problems found in the file, read only; they are edited in the file. */
+function readOnlyBlocks(f) {
+  const personas = (f.personas ?? []).map(x => `<li><strong>${esc(x.name)}</strong> ${esc(x.who ?? "")}<div class="muted">${esc(list(x.types))}${x.scores ? ` · ${Object.entries(x.scores).filter(([, v]) => v !== null).map(([k, v]) => `${esc(k)} ${esc(v)}`).join(", ")}` : ""}</div></li>`).join("");
+  const beats = (f.beats ?? []).map(b => `<li>${esc(b.date)} ${esc(b.name)}</li>`).join("");
+  const problems = (f.problems ?? []).map(x => `<li>${esc(x)}</li>`).join("");
+  const part = (h, rows) => rows ? `<div class="sect">${h}</div><ul class="ps-ro">${rows}</ul>` : "";
+  return `${part("Personas", personas)}${part("Beats", beats)}${part("Problems", problems)}${personas || beats || problems ? "" : `<div class="muted">No personas or beats yet.</div>`}<div class="muted">Edit them in Marketing/Profile.md</div>`;
+}
+
 /** The right column: the marketing profile form; `profile` is the project's entry of /api/profiles (or undefined). */
 export function profilePane(p, profile, msg = "") {
   const wrap = body => `<section class="pane" aria-label="Marketing profile"><div class="pane-h">Marketing profile</div><div class="pane-b detail">${body}</div></section>`;
   if (p.kind && p.marketed === false) return wrap(`<div class="muted">${esc(p.name)} is not marketed, so it has no marketing profile. Tick Marketed to set one.</div>`);
   if (!p.kind) return wrap(`<div class="muted">A project with no kind has no marketing profile. Pick a kind to set one.</div>`);
-  const f = profile && !profile.missing ? profile : { genres: [], platforms: [], needs: [], stage: "in development", release: "" };
+  const f = profile && !profile.missing ? profile : { genres: [], platforms: [], needs: [], types: [], stage: "in development", release: "" };
   const note = profile && !profile.missing ? "Saving updates Marketing/Profile.md and keeps anything else written in it." : "There is no Marketing/Profile.md yet. Saving creates it from the template.";
   return wrap(`<form class="form ps-form" id="ps-form" aria-label="Marketing profile of ${esc(p.name)}">
     <label for="ps-genres">Genres<input id="ps-genres" value="${esc(list(f.genres))}" placeholder="co-op, cozy"></label>
     <label for="ps-platforms">Platforms<input id="ps-platforms" value="${esc(list(f.platforms))}" placeholder="Steam, Switch"></label>
     <label for="ps-stage">Stage<select id="ps-stage">${GAME_STAGES.map(s => opt(s, s, f.stage)).join("")}</select></label>
     <label for="ps-release">Release date<input type="date" id="ps-release" value="${esc(f.release)}"></label>
+    <label for="ps-types">Types<input id="ps-types" value="${esc(list(f.types))}" placeholder="colony sim, city builder"></label>
     <label for="ps-needs">Needs now<input id="ps-needs" value="${esc(list(f.needs))}" placeholder="wishlists, press coverage"></label>
+    ${readOnlyBlocks(f)}
     <button type="submit">Save profile</button>
     <div class="muted ps-note">${note}</div>${msg ? `<div class="ps-note" role="status">${esc(msg)}</div>` : ""}</form>`);
 }
@@ -44,9 +55,9 @@ export const settingsPanes = (p, profile, msg) => kindPane(p) + profilePane(p, p
 /** The requests the two controls send: the kind on the project, the profile fields under it. */
 export const kindRequest = (project, kind) => ({ method: "PATCH", path: `/api/projects/${encodeURIComponent(project)}`, body: { kind } });
 export const marketedRequest = (project, marketed) => ({ method: "PATCH", path: `/api/projects/${encodeURIComponent(project)}`, body: { marketed } });
-export const profileRequest = (project, v) => ({ method: "PUT", path: `/api/projects/${encodeURIComponent(project)}/profile`, body: { genres: v.genres, platforms: v.platforms, stage: v.stage, release: v.release, needs: v.needs } });
+export const profileRequest = (project, v) => ({ method: "PUT", path: `/api/projects/${encodeURIComponent(project)}/profile`, body: { genres: v.genres, platforms: v.platforms, stage: v.stage, release: v.release, needs: v.needs, types: v.types } });
 
-const read = () => ({ genres: $("#ps-genres").value, platforms: $("#ps-platforms").value, stage: $("#ps-stage").value, release: $("#ps-release").value, needs: $("#ps-needs").value });
+const read = () => ({ genres: $("#ps-genres").value, platforms: $("#ps-platforms").value, stage: $("#ps-stage").value, release: $("#ps-release").value, needs: $("#ps-needs").value, types: $("#ps-types").value });
 
 async function refreshProfiles() {
   try { S.settings.profiles = await api("GET", "/api/profiles"); } catch (e) { toast(e.message); }

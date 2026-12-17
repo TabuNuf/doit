@@ -27,13 +27,13 @@ export function gameListPane(list, sel, sort = null, filtered = false, comp = ""
 
 export function gamesPanes() {
   const g = S.gm;
-  return filterPane(g.f, g.tags, S.mk.profiles) + gameListPane(g.list, g.sel, g.sort, Object.values(g.f).some(Boolean), g.f.comp) + gameDetailPane(g.detail, g.compOpen);
+  return filterPane(g.f, g.tags, S.mk.profiles, g.types) + gameListPane(g.list, g.sel, g.sort, Object.values(g.f).some(Boolean), g.f.comp) + gameDetailPane(g.detail, g.compOpen, g.types);
 }
 
 /** Loads the filtered list, the tags in use and the selected game; no redraw. */
 export async function loadGames() {
   const g = S.gm;
-  [g.list, g.tags] = await Promise.all([api("GET", gamePath(g.f)), api("GET", "/api/game-tags")]);
+  [g.list, g.tags, g.types] = await Promise.all([api("GET", gamePath(g.f)), api("GET", "/api/game-tags"), api("GET", "/api/game-types")]);
   g.detail = g.sel ? await api("GET", `/api/games/${encodeURIComponent(g.sel)}`).catch(() => null) : null;
   if (!g.detail) { g.sel = null; g.compOpen = false; }
 }
@@ -83,6 +83,7 @@ export function gamesChange(ev) {
     return true;
   }
   if (el.id === "gm-nofacts") S.gm.f.noFacts = el.checked ? "1" : "";
+  else if (el.id === "gm-notypes") S.gm.f.noTypes = el.checked ? "1" : "";
   else if (GM_FILTERS[el.id]) S.gm.f[GM_FILTERS[el.id]] = el.value;
   else return el.id.startsWith("gm-");
   refreshGames();

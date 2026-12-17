@@ -13,6 +13,7 @@ const SUCCESS = [["price", "Price", "num", "19.99"], ["launchPrice", "Launch pri
 const RATINGS = [["rating", "Rating %", "num"], ["ratingLabel", "Rating label", "line", "Very Positive"], ["metacritic", "Metacritic", "num"], ["opencritic", "OpenCritic", "num"]];
 const HOW = [["team", "Team", "line"], ["devTime", "Dev time", "line"], ["festivals", "Festivals", "line"], ["earlyAccess", "Early access", "line"], ["demo", "Demo", "demo"], ["languages", "Languages", "num", "number of languages"], ["worked", "What worked", "text"]];
 const NOTES = [["notes", "Notes", "text"], ["sources", "Sources", "list", "https://..."], ["checked", "Checked", "date"]];
+const SCORES = ["achiever", "explorer", "socialiser", "killer", "pressure", "creation"];
 const ALL = [IDENTITY, WHAT, SUCCESS, RATINGS, HOW, NOTES].flat();
 
 const id = f => `gm-f-${f}`;
@@ -48,12 +49,20 @@ const group = (heading, fields, e) => {
   return `<div class="sect">${heading}</div>${rows ? `<dl class="kv">${rows}</dl>` : ""}${fields.filter(f => f[2] === "text").map(f => control(e, f)).join("")}`;
 };
 
+/** What the rating reads: up to two types from the fixed list and six player-type scores, 0 to 3 or empty. */
+function typesBlock(e, types) {
+  const have = e.types ?? [];
+  const pick = n => `<select id="gm-f-type${n}" aria-label="Type ${n}">${opt("", "-", have[n - 1] ?? "")}${[...types.map(t => t.type), ...have.filter(t => !types.some(x => x.type === t))].map(t => opt(t, t, have[n - 1] ?? "")).join("")}</select>`;
+  const score = k => `<dt>${k}</dt><dd><select id="gm-f-${k}" aria-label="Score ${k}">${opt("", "-", String(e[k] ?? ""))}${[0, 1, 2, 3].map(n => opt(String(n), String(n), String(e[k] ?? ""))).join("")}</select></dd>`;
+  return `<div class="sect">Types and scores</div><dl class="kv"><dt>Types</dt><dd>${pick(1)} ${pick(2)}</dd>${SCORES.map(score).join("")}</dl>`;
+}
+
 /** The right pane for the selected game (null: none picked). */
-export function gameDetailPane(e, compOpen = false) {
+export function gameDetailPane(e, compOpen = false, types = []) {
   const wrap = body => `<section class="pane" aria-label="Game"><div class="pane-h">${e ? esc(e.title) : "Game"}</div><div class="pane-b detail">${body}</div></section>`;
   if (!e) return wrap(`<div class="empty">Pick a game.</div>`);
   return wrap(group("Identity", IDENTITY, e) + linksBlock("Stores", "stores", e.stores) + linksBlock("Trackers", "trackers", e.trackers)
-    + group("What it is", WHAT, e) + group("Success", SUCCESS, e) + group("Ratings", RATINGS, e) + group("How it got there", HOW, e)
+    + group("What it is", WHAT, e) + typesBlock(e, types) + group("Success", SUCCESS, e) + group("Ratings", RATINGS, e) + group("How it got there", HOW, e)
     + `<div class="sect">Coverage</div><div class="muted">${e.coverage.count} contact${e.coverage.count === 1 ? "" : "s"}, reach ${esc(e.coverage.reach)}${e.coverage.newest ? `, newest ${esc(e.coverage.newest)}` : ""}</div>`
     + coveredByBlock(e.coveredBy ?? []) + compareBlock(e.compare ?? [], compOpen)
     + group("Notes and sources", NOTES, e));
@@ -61,6 +70,16 @@ export function gameDetailPane(e, compOpen = false) {
 
 /** The request an edited field sends, or null when it holds nothing new. `el` is {id, value}. */
 export function gameEditRequest(el, e) {
+  const path0 = `/api/games/${encodeURIComponent(e.key)}`;
+  const slot = /^gm-f-type([12])$/.exec(el.id);
+  if (slot) {
+    const next = [...(e.types ?? [])];
+    next[Number(slot[1]) - 1] = el.value;
+    const types = next.filter(Boolean);
+    return types.join(",") === (e.types ?? []).join(",") ? null : { method: "PATCH", path: path0, body: { types } };
+  }
+  const score = SCORES.find(k => id(k) === el.id);
+  if (score) return el.value === String(e[score] ?? "") ? null : { method: "PATCH", path: path0, body: { [score]: el.value } };
   const def = ALL.find(d => id(d[0]) === el.id);
   if (!def) return null;
   const [f, , kind] = def;

@@ -184,7 +184,7 @@ export function compare(entry, profile) {
 const flag = v => v === true || /^(1|true|yes)$/i.test(String(v ?? "").trim());
 const least = (v, what) => (empty(v) ? null : what === "rating" ? percent(typeof v === "string" ? Number(v.trim().replace(/%$/, "")) : v, "rating") : count(v, what));
 
-/** The entry-only filters as a predicate: {genre, keyword, scale, stage, store, rating (at least), reviews (at least), noFacts, noTypes: no type or a score missing}; all given must match. */
+/** The entry-only filters as a predicate: {genre, keyword, scale, stage, store, rating (at least), reviews (at least), noFacts, type: one of its types, noTypes: no type or a score missing}; all given must match. */
 export function entryFilter(filter = {}) {
   const has = (list, v) => list.some(x => x.toLowerCase() === v);
   const genre = empty(filter.genre) ? null : line(filter.genre).toLowerCase();
@@ -197,6 +197,7 @@ export function entryFilter(filter = {}) {
   const reviews = least(filter.reviews, "reviews");
   const noFacts = flag(filter.noFacts);
   const noTypes = flag(filter.noTypes);
+  const type = empty(filter.type) ? null : line(filter.type).toLowerCase();
   return e => (!genre || has(e.genres, genre))
     && (!keyword || has(e.keywords, keyword))
     && (!scale || e.scales.includes(scale))
@@ -205,5 +206,6 @@ export function entryFilter(filter = {}) {
     && (rating === null || (e.rating !== null && e.rating >= rating))
     && (reviews === null || (e.reviews !== null && e.reviews >= reviews))
     && (!noFacts || !e.checked)
+    && (!type || e.types.includes(type))
     && (!noTypes || !e.types.length || SCORES.some(s => e[s] === null));
 }
