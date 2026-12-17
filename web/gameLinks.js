@@ -2,9 +2,8 @@
 
 import { esc } from "./state.js";
 import { channelHref } from "./contactChannels.js";
+import { STORE_KINDS, TRACKER_KINDS } from "./gameLists.js";
 
-export const STORE_KINDS = ["steam", "epic", "gog", "itch", "playstation", "xbox", "switch", "appstore", "googleplay", "humble", "other"];
-export const TRACKER_KINDS = ["gamalytic", "steamdb", "vgchartz", "steamspy", "steamcharts", "metacritic", "opencritic", "howlongtobeat", "igdb", "other"];
 const KINDS = { stores: STORE_KINDS, trackers: TRACKER_KINDS };
 /** The PATCH key that changes one link; the plural key would replace them all. */
 const ONE = { stores: "store", trackers: "tracker" };

@@ -1,9 +1,9 @@
 // The game pane: every field of an entry as a control under its heading, and the request an edit sends. Pure.
 
 import { esc, compactCount } from "./state.js";
-import { linksBlock, coveredByBlock, TRACKER_KINDS } from "./gameLinks.js";
+import { linksBlock, coveredByBlock } from "./gameLinks.js";
 import { compareBlock } from "./gameCompare.js";
-import { GM_STAGES } from "./gameFilters.js";
+import { GM_STAGES, TRACKER_KINDS } from "./gameLists.js";
 
 // [field, label, kind, hint]: kinds line, date, list, num, text (a text area), stage, demo, source.
 const IDENTITY = [["developer", "Developer", "line"], ["publisher", "Publisher", "line"], ["release", "Release", "date"], ["stage", "Stage", "stage"], ["platforms", "Platforms", "list", "PC, Switch"]];

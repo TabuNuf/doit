@@ -1,17 +1,15 @@
 // The Games tab's filters: the list request and the filter column. Pure.
 
 import { esc } from "./state.js";
+import { STORE_KINDS, GM_STAGES, GM_SCALES } from "./gameLists.js";
 
-export const GM_STORES = ["steam", "epic", "gog", "itch", "playstation", "xbox", "switch", "appstore", "googleplay", "humble", "other"];
-export const GM_STAGES = ["unreleased", "demo", "early-access", "released"];
-export const GM_SCALES = ["solo", "indie", "triple-i", "aa", "aaa"];
+export const GM_FILTERS = { "gm-genre": "genre", "gm-keyword": "keyword", "gm-scale": "scale", "gm-stage": "stage", "gm-store": "store", "gm-rating": "rating", "gm-reviews": "reviews", "gm-covered": "covered", "gm-comp": "comp", "gm-similar": "similar" };
 const RATING = [["", "Any"], ["50", "50%"], ["70", "70%"], ["80", "80%"], ["90", "90%"]];
 const REVIEWS = [["", "Any"], ["100", "100"], ["1000", "1 000"], ["10000", "10 000"], ["100000", "100 000"]];
 const COVERED = [["", "Any"], ["1", "1"], ["2", "2"], ["3", "3"], ["5", "5"]];
 
 export const EMPTY_GM_FILTERS = { genre: "", keyword: "", scale: "", stage: "", store: "", rating: "", reviews: "", covered: "", comp: "", similar: "", noFacts: "" };
 /** The element id of each filter. */
-export const GM_FILTERS = { "gm-genre": "genre", "gm-keyword": "keyword", "gm-scale": "scale", "gm-stage": "stage", "gm-store": "store", "gm-rating": "rating", "gm-reviews": "reviews", "gm-covered": "covered", "gm-comp": "comp", "gm-similar": "similar" };
 
 /** The list request for the chosen filters. */
 export function gamePath(f) {
@@ -34,7 +32,7 @@ export function filterPane(f, tags = { genres: [], keywords: [] }, profiles = []
     ${select("gm-keyword", "Keyword", [any("Any keyword"), ...same(tags.keywords)], f.keyword)}
     ${select("gm-scale", "Scale", [any("Any scale"), ...same(GM_SCALES)], f.scale)}
     ${select("gm-stage", "Stage", [any("Any stage"), ...same(GM_STAGES)], f.stage)}
-    ${select("gm-store", "Store", [any("Any store"), ...same(GM_STORES)], f.store)}
+    ${select("gm-store", "Store", [any("Any store"), ...same(STORE_KINDS)], f.store)}
     ${select("gm-rating", "Rating at least", RATING, f.rating)}
     ${select("gm-reviews", "Reviews at least", REVIEWS, f.reviews)}
     ${select("gm-covered", "Covered by at least", COVERED, f.covered)}
