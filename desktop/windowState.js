@@ -6,15 +6,15 @@ const isNum = (n) => typeof n === 'number' && Number.isFinite(n);
 const overlap = (aStart, aLen, bStart, bLen) =>
   Math.min(aStart + aLen, bStart + bLen) - Math.max(aStart, bStart);
 
-// Bounds that no display shows (at least 100x100 px) are centred on the first display.
+// Bounds that no display shows (at least 100x100 px) are centred on the primary display, else the first.
 // Bounds without a place are left to the system. Pure.
-export function fitToScreens(bounds, displays) {
+export function fitToScreens(bounds, displays, primary = null) {
   if (!isNum(bounds.x) || !isNum(bounds.y) || !displays.length) return bounds;
   const seen = displays.some(({ workArea: w }) =>
     overlap(bounds.x, bounds.width, w.x, w.width) >= MIN_OVERLAP &&
     overlap(bounds.y, bounds.height, w.y, w.height) >= MIN_OVERLAP);
   if (seen) return bounds;
-  const w = displays[0].workArea;
+  const w = (primary ?? displays[0]).workArea;
   const width = Math.min(bounds.width, w.width);
   const height = Math.min(bounds.height, w.height);
   return {
@@ -39,7 +39,7 @@ export class WindowState {
   }
 
   // { x, y, width, height, maximized }; the defaults for a missing or broken file.
-  load(displays) {
+  load(displays, primary = null) {
     const fallback = { ...this.#defaults, maximized: false };
     let saved;
     try {
@@ -52,7 +52,7 @@ export class WindowState {
     }
     const bounds = { width: saved.width, height: saved.height };
     if (isNum(saved.x) && isNum(saved.y)) Object.assign(bounds, { x: saved.x, y: saved.y });
-    return { ...fitToScreens(bounds, displays), maximized: saved.maximized === true };
+    return { ...fitToScreens(bounds, displays, primary), maximized: saved.maximized === true };
   }
 
   save(state) {

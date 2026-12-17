@@ -69,7 +69,7 @@ function openOutside(url) {
 }
 
 function showBoard() {
-  const saved = windowState.load(screen.getAllDisplays());
+  const saved = windowState.load(screen.getAllDisplays(), screen.getPrimaryDisplay());
   const { maximized, ...bounds } = saved;
   win = new BrowserWindow({ ...boardWindowOptions(), ...bounds });
   if (maximized) win.maximize();

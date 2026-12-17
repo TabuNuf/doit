@@ -72,3 +72,12 @@ test('saveSoon waits 500 ms and writes the last state once; saveNow cancels it',
   assert.equal(calls[2].live, false);
   assert.equal(JSON.parse(files.text).x, 4);
 });
+
+test('with the primary display listed second, a lost window centres on the primary', () => {
+  const other = { workArea: { x: 1440, y: 0, width: 1920, height: 1080 } };
+  const lost = { x: 9000, y: 9000, width: 800, height: 600 };
+  assert.deepEqual(fitToScreens(lost, [other, screen], screen), { x: 320, y: 150, width: 800, height: 600 });
+  const files = { text: JSON.stringify({ ...lost, maximized: false }) };
+  assert.deepEqual(make(files).load([other, screen], screen), { x: 320, y: 150, width: 800, height: 600, maximized: false });
+  assert.equal(fitToScreens(lost, [other, screen]).x, 1440 + 560);
+});

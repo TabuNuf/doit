@@ -47,7 +47,7 @@ Design: Architecture.md
 - [x] T-022.39 Design.md decides two effects of hiding tasks (done when: Tabu's answer to each of the two is in Design.md, section Epics, with a Changelog line)
 - [x] T-022.40 Tests hold the two hiding decisions (done when: One test for the waiting list and one for Linked tasks hold what Design.md, section Epics, says; npm test passes)
 - [x] T-022.41 Mac app: a server it did not start is watched too (done when: A test stops a server the app found running and gets the stopped state, one replaced within 10 s is adopted and not stopped at quit; npm test passes)
-- [ ] T-022.42 Mac app: a lost window returns to the primary screen (done when: A test with the primary display listed second centres the window on it; npm test passes)
+- [x] T-022.42 Mac app: a lost window returns to the primary screen (done when: A test with the primary display listed second centres the window on it; npm test passes)
 - [ ] T-022.43 Check in play (done when: Every check is confirmed, or its failure is a task in this epic.)
 
 ## Test plan
