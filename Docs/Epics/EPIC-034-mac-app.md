@@ -3,7 +3,7 @@
 In short: Doit opens as its own Mac app, an Electron window over the board, in place of a browser tab started by an AppleScript applet.
 Why it exists: On 2026-12-17 Tabu asked for Doit to be an app of its own on the Mac, built with Electron. It replaces `launcher/Doit.applescript`, which opens the board in the default browser.
 
-Status: Planned
+Status: Active
 Design: Design.md, section Running it
 
 ## Findings

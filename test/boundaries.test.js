@@ -10,19 +10,23 @@ const ALLOWED = {
   store: { tiers: ["domain", "store"], node: ["node:fs", "node:path", "node:os", "node:child_process", "node:tls", "node:sqlite"] },
   cli: { tiers: ["domain", "cli"], node: [] },
   server: { tiers: ["domain", "server"], node: ["node:http", "node:fs", "node:path"] },
+  desktop: { tiers: ["desktop"], node: "any", packages: ["electron"] },
 };
+
+// desktop/ is a top-level folder; the other tiers sit under src/.
+const tierOf = file => file.startsWith("desktop/") ? "desktop" : file.split("/")[1];
 
 export function violations(files) {
   const out = [];
   for (const [file, text] of files) {
-    const tier = file.split("/")[1];
+    const tier = tierOf(file);
     const rule = ALLOWED[tier];
     if (!rule) continue;
     for (const m of text.matchAll(/^\s*import\s[^"']*["']([^"']+)["']/gm)) {
       const spec = m[1];
-      if (spec.startsWith("node:")) { if (!rule.node.includes(spec)) out.push(`${file} imports ${spec}`); continue; }
-      if (!spec.startsWith(".")) { out.push(`${file} imports package ${spec}`); continue; }
-      const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), spec)).split("/")[1];
+      if (spec.startsWith("node:")) { if (rule.node !== "any" && !rule.node.includes(spec)) out.push(`${file} imports ${spec}`); continue; }
+      if (!spec.startsWith(".")) { if (!(rule.packages ?? []).includes(spec)) out.push(`${file} imports package ${spec}`); continue; }
+      const target = tierOf(path.posix.normalize(path.posix.join(path.posix.dirname(file), spec)));
       if (!rule.tiers.includes(target)) out.push(`${file} imports ${spec} (${target})`);
     }
   }
@@ -39,6 +43,7 @@ function sources() {
     }
   };
   walk("src");
+  if (fs.existsSync(path.join(ROOT, "desktop"))) walk("desktop");
   return files;
 }
 
@@ -61,4 +66,12 @@ test("node:tls and node:child_process are allowed in the store only", () => {
   const imports = 'import tls from "node:tls";\nimport { execFile } from "node:child_process";\n';
   assert.deepEqual(violations([["src/store/x.js", imports]]), []);
   assert.equal(violations([["src/domain/x.js", imports], ["src/cli/x.js", imports], ["src/server/x.js", imports]]).length, 6);
+});
+
+test("desktop/ may import electron, node built-ins and itself, never src/ or web/", () => {
+  const ok = 'import { app } from "electron";\nimport fs from "node:fs";\nimport { routeLink } from "./links.js";\n';
+  assert.deepEqual(violations([["desktop/main.js", ok]]), []);
+  const bad = 'import { Board } from "../src/domain/board.js";\nimport { S } from "../web/state.js";\nimport x from "express";\n';
+  assert.equal(violations([["desktop/main.js", bad]]).length, 3);
+  assert.equal(violations([["src/server/x.js", 'import { app } from "electron";\n']]).length, 1);
 });
