@@ -7,7 +7,7 @@ Doit is built from modules wired in one composition root. The general rules are 
 | Tier | Modules | May reference | Never references |
 |---|---|---|---|
 | Domain | `src/domain/` | itself only | `node:fs`, `node:http`, the store, the CLI, the server |
-| Adapters | `src/store/` | the domain, `node:fs`, `node:path`, `node:os`, `node:child_process` (git, for who last changed a document; `security`, to read the mail password from the Keychain), `node:tls` (only here: SMTP and IMAP), `node:sqlite` (only here: `marketing.db`) | the CLI, the server |
+| Adapters | `src/store/` | the domain, `node:fs`, `node:path`, `node:os`, `node:child_process` (git, for who last changed a document; `security`, to read the mail password from the Keychain), `node:tls` (only here: SMTP and IMAP), `node:sqlite` (only here: `marketing.db` and `board.db`) | the CLI, the server |
 | Interface | `src/cli/`, `src/server/`, `web/` | the domain (the `Board`, `DocsLibrary`, `ClaudeView`, `ContactBook`, `FestivalBook`, `GameCatalog`, `Mailroom` and `Outreach` facades and their value types) | the store, each other; `web/` only talks HTTP |
 | Composition root | `src/root.js`, `bin/` | everything | |
 | Desktop shell | `desktop/` (its own composition root, `desktop/main.js`) | itself, `electron`, `node:` built-ins; the server over HTTP and the `launcher/` scripts as processes | `src/`, `web/` |
@@ -118,6 +118,22 @@ Module order, low to high: domain → store → cli, server → root. `desktop/`
 - `web/`: the board page, plain HTML, CSS and JS as ES modules, none over 300 lines: `state.js` (page state, helpers, API calls; `shownTasks` is the one way a list reads the board's tasks without the hidden ones), `contactColumns.js` (the Contacts list columns, header row and header-click sort, kept per browser), `render.js` (views; the list pane adds a note line when the selected epic is parked, completed or archived and its hidden open tasks are listed), `assignment.js` (the Agent, Model and Effort rows of the task page, shown for both owners and greyed for a designer's task; pure HTML), `taskProps.js` (the task page's properties box: every value a control, the same for both owners; pure HTML), `epicView.js` (the epic document view, drawn from the tasks a completed epic's document brings, else the board's; its Close epic button, shown while the document says it is `open`, and Open file, from the document's own `path`), `epicList.js` (the left pane's epic buttons and the Closed and Archived sections), `leftPane.js` (the Board's left pane: the Epics and Docs buttons in its header, kept per browser as `doit.show` and global to all projects; per project the name and gear, an Epics headline over the epics, a rule, and a Docs headline over the doc tree, each part only while its button is on; trees load only while Docs is on), `docsView.js` (Docs on the Board: the per-project trees, the document layout with the document and its Linked tasks; a doc opened from the left pane takes the middle and right columns, a chosen task brings the task layout back), `claudeView.js` (the Claude view: its three panes; a Waiting-on-you card says why it is listed and what to do; a card opens the task on the Board), `festivalsPane.js` (the Festivals tab), `marketingView.js` (the Marketing view: its tabs Campaigns, Contacts, Games, Festivals, Events, Drafts and Overview, which replace the project chips in the top bar while Marketing is shown; filters (type, reach, genre, status, Fits, Contacted), contacts with due ones on top, the Contacts tab lists every contact whatever game is picked and marks the ones that fit the game the Fits filter names; arrow up and down move the selection in the Contacts, Festivals and Events lists; and the send and reload of edits), `contactFilters.js` (the Contacts filter column and list request: type, reach, genre, status, Fits and Contacted per profile; `parkedPath`, the request for the folded Parked section that `marketingView.js` draws under the list and that ignores the filters), `campaignsPane.js`, `campaignBrief.js` and `weekPane.js` (the Campaigns and Overview tabs), `contactDetail.js` (the contact detail pane, with Scales, Scale note, Checked and Reddit, and the requests its edits send, pure), `contactHistory.js` (its History list, Last contact and the list row's last-contact pill), `contactGames.js` (its Games block: `gamesOf(contact, profiles)` gives one entry per game fitted or contacted about, with the fit reason and newest touch date; + Fit form and the fit and unfit requests), `contactCovered.js` (its Covered games block: each game with scale, kind, date and source link, why the contact is relevant, and the remove request; pure), `contactChannels.js` (its Channels block: kind, URL, followers and last-active date edited in place, remove, add, a dead channel greyed with its date; the requests send the whole list), `markdown.js` (markdown to HTML, no packages; an indented list row nests one level under the item above), `epicDoc.js` (`parseEpicDoc(text)`: an epic file's text read into title, In short, Why it exists, Status word and the words after it, facts, loose header text, findings and every `##` section in file order; old shapes fall back to markdown and no text is dropped; pure), `epicPage.js` (the epic page: status chip, progress bar and counts, In short block, facts grid, then each section in file order; a task's "after .n" is read from the board view's `pages`), `epicParts.js` (its lists: findings folded under a count line, the tasks table, the test plan grid and the folded Notes, Close audit and For the standard; opened rows kept in `S.epicOpen`; no DOM access, and the tasks table reads the open dropdown (`S.colMenu`) and the saved column choice), `projectPage.js` (the project page, opened from a project name in the left pane or shown for the one project selected with nothing chosen: header with the design doc's In short line, three cards, Waiting on you, the open epics in build order (waiting, the active epic and the order are the board view's `pages`; the page only draws them), a parked row and document links; `loadProjectPage` fetches the docs tree and the In short line into `S.docs.trees` and `S.pp` and redraws, the rest is pure), `chips.js` (`whoChip(owner, text)`: the You and Claude chips), `headline.js` (a long checklist title split into a heading and a spec for reading; the stored title stays whole), `ordering.js` (drag and keyboard moves), `listSort.js` (`clickSort`, `orderBy` and `nextRow`, the header-click sort and the arrow-key step the Contacts and Games lists share), `gameLists.js` (the Games tab's store and tracker kinds, stages and scales), `resize.js` (column widths), `scrollKeep.js` (each pane's scroll kept across a redraw, matched by its `data-scroll` key, the document, task, epic or project it shows, or else by place and title), `events.js` (listeners and live updates: an `EventSource` on `/api/events` reloads the page, held while the user types, drags or has a menu or form open), `app.js` (wires them); `style.css`, `marketing.css` (the Marketing view's rules, split out to keep each file under the 300-line guard) and `detail.css`.
 - `root.js`: `makeContacts` builds the contact book over `SqliteContacts` and `ProfileShelf` (handed to the CLI, with a file reader, and to the server); `makeFestivals` the festival book over the same `marketing.db` (handed to the CLI, the server and `Outreach`); `makeGames` builds the `GameCatalog` over `SqliteGames` and the contact book, on the same `MarketingDb`, and hands it to the CLI and the server; builds `Outreach` over the board and the contact book, subscribes it to the board's done facts and hands it to the Claude view, the CLI and the server; builds the change watcher (server only), the activity log and points the board's `record` at it, the Claude view over both, the settings file, the worktree finder, the source, the board, the docs files and library, and hands the board to the CLI or the server.
 
+### EPIC-035: the board in `board.db` (planned)
+
+Built by T-035.2 to T-035.8; T-035.10 folds these entries into the list above and drops the ones marked as going.
+
+- `store/boardDb.js` (T-035.2): `BoardDb`, the one handle on `board.db` in the data folder, as `MarketingDb` is for `marketing.db`: opens on first use, `user_version` migrations, `atomic(fn)`, `close()`. Tables `epics` (project, id, status, place, closed, archived, text, updated), `tasks` (project, id, epic, position, title, done_when, the task file's fields, description) and `comments` (project, task, at, who, text), with CHECK constraints on state, owner, type and effort. On the first write of a local day it copies the file with `VACUUM INTO backups/board-YYYY-MM-DD.db` and keeps the newest 14; `restore(file)` copies the current file aside first. Clock injected.
+- `store/projectList.js` (T-035.3): `ProjectList`, the settings half of today's `FileSource`, moved out unchanged: `projects`, `settings`, `saveSettings`, `addProject` (registers only), `setStarred`, `setKind`, `setMarketed`. Over `SettingsFile`.
+- `store/sqliteBoard.js` (T-035.3): `SqliteBoard`, the Board's source port on `BoardDb`, with the same methods and return shapes as `FileSource`, so the domain does not change. `load` returns `{epics, files, archivedIds}` built from rows: each epic is `parseEpic(text)` with the row's status, place and dates, its `lines` from task rows by `position`, `ticked` from the state. `epicDocument` gives the text with the Status, Closed and Archived lines put back and `path: null`. `setEpicHeader` with key Status sets the column. Delegates the project and settings methods to `ProjectList`; `addProject` imports through `BoardImport` when the folder has epic files, else creates the Bugs (rolling) epic. `epicText`, `writeEpicText` (T-035.4) and `importProject(project, epics, tasks, replace)` (T-035.5) besides. No worktree reading.
+- `domain/epicText.js` (T-035.4): pure: `section(text, name)`, `replaceSection(text, name, body)`, `appendToSection(text, name, line)`; an unknown section is an error naming the ones there are. `EpicDesk` gains `text` and `setText` (a text holding a Status line is refused); `Board` keeps one-line delegates, since `board.js` is at its guard.
+- `cli/epicCli.js` (T-035.4): `EpicCli`, `epic show`, `epic write` (text from standard input, which the root supplies as it supplies `readText`) and `epic append`. Its own module because `cli/cli.js` is at its guard; `Cli` hands the three on.
+- `store/boardImport.js` (T-035.5): `BoardImport`, the read side of today's board files, kept for import, check and `project add`: `load(project, {archived})` returns the same `{epics, files, archivedIds}` as `FileSource.load` (each epic also carrying `text`, the file without its checklist and its Status, Closed and Archived lines) from the main checkout only, with its own folder scan; `hasEpicFiles(project)`. Read only. Over `SettingsFile`.
+- `domain/boardMigration.js` (T-035.5): `BoardMigration`, over the files port (`BoardImport`), the board port (`SqliteBoard`) and a backups port (`BoardDb.restore`): `import(project, {replace})` builds tasks with `loadTasks` over the files, archived included (so the rule of 5f88026 holds), and hands them to `importProject`; `check(project)` runs `loadTasks` over both and returns one difference per epic, task and field; `restore(file)`. Pure over its ports.
+- `cli/boardCli.js` (T-035.5): `BoardCli`, `board import <project> [--replace]`, `board check <project>` (exit 1 on any difference) and `board restore <file>`, over `BoardMigration`.
+- `server/epicRoutes.js` (T-035.6): `GET` and `PUT /api/epics/<project>/<EPIC-nnn>/text` over the Board. `web/epicView.js` swaps Open file for Edit and shows "changed <date>" from the epic's `updated`.
+- `root.js` (T-035.7): builds `BoardDb`, `ProjectList`, `BoardImport`, `SqliteBoard` and `BoardMigration`, and the Board over `SqliteBoard`. `ChangeWatcher` (T-035.7) watches the data folder for board changes and each project's docs folder for docs, over `SettingsFile` only.
+- Going in T-035.8: `store/projectFiles.js`, `store/worktrees.js`, `store/source.js` (`FileSource`), the task-file writing in `store/markdown.js` (`formatTaskFile`, `replaceLine`, `appendLine`, `setStatus`, `setClosed`, `setArchived` where nothing else uses them), and `docsFolder.js`'s special cases for `Epics/Tasks/` and `Epics/Completed/`.
+
 ## Class diagram
 
 ```mermaid
@@ -207,22 +223,40 @@ classDiagram
   class TaskEdit { +applyChanges(task, changes, now) }
   class TaskMover { +plan(task, tasks, placement) changes }
   class EpicMoves { +close() +move(project, epic, to) }
-  class FileSource { +projects() +addProject() +settings() +load(id) +writeTask() +addLine() +createEpic() +completeEpic() +parkEpic() +reopenEpic() +setEpicArchived() +setEpicHeader() +closedEpics() +epicDocument() }
-  class ProjectFiles
+  class SqliteBoard { +projects() +addProject() +settings() +load(id) +writeTask() +addLine() +createEpic() +completeEpic() +parkEpic() +reopenEpic() +setEpicArchived() +setEpicHeader() +closedEpics() +epicDocument() +epicText() +writeEpicText() +importProject() }
+  class ProjectList { +projects() +settings() +saveSettings() +addProject() +setStarred() +setKind() +setMarketed() }
+  class BoardDb { +db() +atomic(fn) +restore(file) +close() }
+  class BoardImport { +load(id, archived) +hasEpicFiles(id) }
+  class BoardMigration { +import(project, replace) +check(project) +restore(file) }
+  class EpicText { +section() +replaceSection() +appendToSection() }
+  class EpicCli
+  class BoardCli
+  class EpicRoutes
   class SettingsFile
-  class EpicWorktrees { +find(folder) }
   class ChangeWatcher { +subscribe(listener) +close() }
   class Cli
   class HttpServer { +commit }
   Board --> TaskMover
   Board --> TaskEdit
-  EpicMoves --> FileSource : port
+  EpicMoves --> SqliteBoard : port
+  EpicDesk ..> EpicText
   Board ..> ActivityLog : record fn from root
   ActivityLog --> ActivityFile : port
-  Board --> FileSource : port
-  FileSource --> ProjectFiles
-  FileSource --> SettingsFile
-  FileSource --> EpicWorktrees
+  Board --> SqliteBoard : port
+  SqliteBoard --> BoardDb
+  SqliteBoard --> ProjectList
+  SqliteBoard --> BoardImport : project add
+  ProjectList --> SettingsFile
+  BoardImport --> SettingsFile
+  BoardMigration --> BoardImport : files port
+  BoardMigration --> SqliteBoard : board port
+  BoardMigration --> BoardDb : backups port
+  Cli --> EpicCli
+  EpicCli --> Board
+  Cli --> BoardCli
+  BoardCli --> BoardMigration
+  HttpServer --> EpicRoutes
+  EpicRoutes --> Board
   ContactBook --> SqliteContacts : port
   ContactBook --> ProfileShelf : port
   FestivalBook --> EventMatch
@@ -276,7 +310,6 @@ classDiagram
   FestivalRoutes --> FestivalBook
   HttpServer ..> ChangeWatcher : changes port
   ChangeWatcher --> SettingsFile
-  ChangeWatcher --> EpicWorktrees
   ClaudeView --> Board
   ClaudeView --> ActivityLog
   DocsLibrary --> Board
