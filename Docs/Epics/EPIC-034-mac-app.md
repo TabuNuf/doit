@@ -29,7 +29,7 @@ Design: Design.md, section Running it
 
 ## Tasks
 
-- [ ] T-034.1 Architecture for the desktop module (done when: Architecture.md has a desktop/ row in Layers, a Modules entry for each desktop file and its classes in the class diagram, and test/boundaries.test.js names desktop/ in its rules.)
+- [x] T-034.1 Architecture for the desktop module (done when: Architecture.md has a desktop/ row in Layers, a Modules entry for each desktop file and its classes in the class diagram, and test/boundaries.test.js names desktop/ in its rules.)
 - [ ] T-034.2 Electron dependency and the board window (done when: npm test passes with a test of the window options, and npm run desktop opens a window showing the board while npm start runs.)
 - [ ] T-034.3 The app starts, adopts and stops the server (done when: npm test passes with tests for a current server used and kept at quit, a stale one replaced, none started and stopped at quit, and a restarted one adopted.)
 - [ ] T-034.4 Outside links open in the browser, and the Mac menus (done when: npm test passes with tests that a localhost:4317 URL stays in the window, other http, https and mailto URLs go out, and the menu template has the Edit roles.)
