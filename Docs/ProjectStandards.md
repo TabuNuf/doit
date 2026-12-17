@@ -165,6 +165,9 @@ Filled when the epic closes: what moved into this file (the section and the rule
 - A task that narrows what a query returns by default (a list that now leaves out one status) reads every caller of that query and decides, per caller, whether it wants the narrow list or the whole one.
   Why: the contact list began leaving out parked contacts, and the mail sweep that called it without a filter stopped filing their replies. No test failed, and a close audit found it (EPIC-029).
 
+- When a build agent and the coordinator edit the same checkout at once, the brief names the files the coordinator holds; each side stages only its own paths, and a test failing in the other side's files is rerun before it counts as one's own. Never commit on a red run, even one the other side caused.
+  Why: in EPIC-022 builders saw failures from the coordinator's half-written edits, and the coordinator once committed on a run that the builder's half-written edits had turned red.
+
 ## Pages and server
 
 - A list with column headers uses one shared column picker, never its own. A right click on the header row, or a corner button in it, opens a dropdown with a checkbox per column. The first column cannot be hidden, the choice is kept per list in the browser, and every column shows until changed. The grid template is built from the shown columns, so rows and header drop the same cells.
@@ -174,5 +177,6 @@ Filled when the epic closes: what moved into this file (the section and the rule
 
 ## Changelog
 
+- 2026-12-17, EPIC-022: Code: a builder beside the coordinator in one checkout.
 - 2026-12-17, EPIC-034: A task for Claude: the architecture task and the build specs name the same files and functions.
 - 2026-11-29: file created. Board pages moved here from the commit that had written them into `Docs/Standard/` (`81ba9ad`). The four rules under Code and Pages and server moved here from `Core/03-Design.md` and `App/README.md`, where EPIC-029 to EPIC-032 had added them. Why: Tabu decided that projects no longer change or push the standard.

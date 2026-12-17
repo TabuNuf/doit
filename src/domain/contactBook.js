@@ -11,7 +11,7 @@ import { makeContact, contactFilter, byReach, checkGame, checkDate, checkTouchKi
 import { mapStreamers, mergeNotes } from "./contactImport.js";
 import { takeIndieFit } from "./scaleNotes.js";
 import { channelKind } from "./contactImport.js";
-import { day, plain, linkKey, contactId, contactFacts } from "./contactFacts.js";
+import { day, plain, linkKey, contactId, contactFacts, getFacts } from "./contactFacts.js";
 
 /** Channel kinds that name one person; a shared Discord server or a website does not. Shorter than CHANNEL_KINDS: it leaves out discord, podcast and website. */
 export const PERSONAL = new Set(["youtube", "twitch", "kick", "tiktok", "bluesky", "x", "instagram", "facebook", "reddit", "patreon", "rumble", "linktree", "steam"]);
@@ -30,18 +30,12 @@ export class ContactBook {
     const today = this.today();
     const profiles = this.shelf.list();
     const keep = contactFilter(filter, today, profiles);
-    return this.source.all().filter(keep).map(c => this.#facts(c, today, profiles))
+    return this.source.all().filter(keep).map(c => contactFacts(c, today, profiles))
       .sort((a, b) => Number(b.due) - Number(a.due) || byReach(a, b));
   }
 
-  get(id) {
-    const c = this.source.get(this.#id(id));
-    if (!c) throw new ContactError(`No contact ${id}`, 404);
-    return this.#facts(c, this.today(), this.shelf.list());
-  }
-
   /** The contact with the facts the book adds (see `contactFacts`). */
-  #facts(c, today, profiles) { return contactFacts(c, today, profiles); }
+  get(id) { return getFacts(this.source, this.shelf, id, this.today()); }
 
   /** Every genre in use, for the Genre filter. */
   genres() { return genresOf(this.source.all()); }

@@ -69,8 +69,19 @@ Design: Architecture.md
 
 Decisions and deviations, newest first.
 
+- 2026-12-17: built in Speed mode: six batch-builder runs, the coordinator doing T-022.9, .13, .19, .27, .28, .33, .34, .37 and .39 itself beside them in the same checkout. The batches did not keep the Test plan's letters: each builder run took tasks whose files the coordinator was not editing, and npm test ran at the end of each. Deviations are comments on the tasks. Splits made: EpicDesk (Board's epic writes), boardView and projectRules (Board.view and the project page rules), FestivalBook and contactFacts (ContactBook's festivals). T-022.26 stays open: it waits for Tabu's word that migrate-scale ran on the real data (the dry run finds nothing left).
+
 - 2026-12-17: set Active for the build. The epic had no Test plan and no Check in play task; both added at the start, the checks taken from the tasks whose done-when must be seen running. T-022.41 and T-022.42 came from EPIC-034's close audit.
 
 ## Close audit
 
+Audit tests: 574 pass, 0 fail (2026-12-17). Diff `519f8c2..HEAD` read against Architecture.md, Core/03-Design.md and the guards, by a separate reviewer.
+
+- Fix now, fixed in the close commit: the Layers table's Interface row did not name `FestivalBook`; the class diagram still had `ContactBook --> EventMatch`, drew `Board ..> ProjectRules` where `boardView.js` is the user, and had no `BoardView` or `ContactFacts`; the `web/` entry did not name `listSort.js`, `gameLists.js` or `marketing.css`; the `cli/parse.js` entry did not name `keyValues`.
+- Fix before release, fixed here since this is the conformance epic: `ContactBook.get` and `FestivalBook.#get` had the same body (now `getFacts` in `contactFacts.js`); `ContactBook.#facts` only forwarded (inlined); `festivalRoutes(book)` renamed to `festivalRoutes(festivals)`; the three files at their line guard (`board.js`, `cli.js`, `marketingView.js`) are now named under Known hubs in Architecture.md.
+- Deliberate, a question for Tabu: `contactsCli.js` and `festivalsCli.js` import `commaList` from `domain/rules.js`, a pure helper and not a facade, as the CLI already did with `contacts.js`. Recommendation: the Interface row says the CLI may use the domain's pure parsing helpers (`contacts.js`, `rules.js`).
+- Deliberate, a question for Tabu: `makeFestivals` builds its own `ProfileShelf` and `SettingsFile` over the same data folder as the contact book's. Recommendation: keep it, and say in the root entry that the two books share the database, not the shelf instance.
+
 ## For the standard
+
+nothing: the rule this epic taught (a builder beside the coordinator in one checkout) is Doit's way of running agents, written in `Docs/ProjectStandards.md`. Tabu may judge it useful for ClaudeStandards' Speed mode.

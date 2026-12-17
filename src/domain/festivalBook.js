@@ -4,7 +4,7 @@
 import { makeContact, isDue, line, ContactError } from "./contacts.js";
 import { EventMatch } from "./eventMatch.js";
 import { daysLeft, checkWatchState, checkYear, isPlatformEvent } from "./events.js";
-import { day, plain, linkKey, contactId, contactFacts } from "./contactFacts.js";
+import { day, plain, linkKey, getFacts } from "./contactFacts.js";
 
 export class FestivalBook {
   constructor(source, shelf, now = () => new Date()) {
@@ -70,9 +70,5 @@ export class FestivalBook {
     return this.#get(c.id);
   }
 
-  #get(id) {
-    const c = this.source.get(contactId(id));
-    if (!c) throw new ContactError(`No contact ${id}`, 404);
-    return contactFacts(c, this.today(), this.shelf.list());
-  }
+  #get(id) { return getFacts(this.source, this.shelf, id, this.today()); }
 }

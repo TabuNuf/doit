@@ -23,6 +23,13 @@ export function contactId(id) {
   return n;
 }
 
+/** The stored contact `id` with its facts, or a 404 ContactError; both books' get. */
+export function getFacts(source, shelf, id, today) {
+  const c = source.get(contactId(id));
+  if (!c) throw new ContactError(`No contact ${id}`, 404);
+  return contactFacts(c, today, shelf.list());
+}
+
 /** The contact with the facts the book adds: due, last, active, relevant, why (the paths, see `relevance`) nowRelevant (parked yet relevant), the `key` of each covered game's Games entry (read-only, never stored), and for an event `platform` (a store event); a festival is never relevant. */
 export function contactFacts(c, today, profiles) {
   const paths = c.event ? [] : relevance(c, profiles);
