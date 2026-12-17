@@ -19,13 +19,13 @@ function offered(beat, today) {
   return near ? ["strong", "good"] : ["strong"];
 }
 
-/** Rated people not touched in QUIET_DAYS and not on a campaign task, each with the best rating among the games that offer them. */
+/** Active rated people not touched in QUIET_DAYS and not on a campaign task, each with the best rating among the games that offer them. */
 function ratedPicks({ rated, beats, today, skip }) {
   const best = new Map();
   for (const [game, rows] of Object.entries(rated)) {
     const tiers = offered(beats[game], today);
     for (const r of rows) {
-      if (skip.has(r.id) || !tiers.includes(r.rating.tier)) continue;
+      if (skip.has(r.id) || r.status !== "active" || !tiers.includes(r.rating.tier)) continue;
       if (r.last && daysBetween(dayOf(r.last), today) < QUIET_DAYS) continue;
       const cur = best.get(r.id);
       if (!cur || compareRatings(r.rating, cur.rating) < 0) best.set(r.id, { ...r, game });

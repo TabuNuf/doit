@@ -34,11 +34,13 @@ export class Outreach {
       }
     }
     const today = this.book.today();
-    const rated = {};
+    const profiles = this.book.profiles().filter(x => !x.missing && x.kind === "game");
+    const rated = this.ratings.forGames(profiles.map(p => p.game));
     const beats = {};
-    for (const p of this.book.profiles().filter(x => !x.missing && x.kind === "game")) {
-      rated[p.game] = this.ratings.forGame(p.game);
-      beats[p.game] = (p.beats ?? []).map(b => b.date).filter(d => d >= today).sort()[0];
+    for (const p of profiles) {
+      // A beat is a dated line of the profile, or the start of a festival the game is accepted into.
+      const entered = this.festivals.festivals({ fits: p.game }).filter(f => f.event.state === "accepted" && f.event.starts).map(f => f.event.starts);
+      beats[p.game] = [...(p.beats ?? []).map(b => b.date), ...entered].filter(d => d >= today).sort()[0];
     }
     return planWeek({ contacts: this.book.list({}), festivals: [...festivals.values()], tasks, today, rated, beats });
   }
@@ -79,7 +81,7 @@ export class Outreach {
     const profiles = this.book.profiles();
     const picked = this.#pick(epic, project, epicId, n);
     const contacts = picked.map(c => {
-      const fit = c.fit.find(f => games.includes(f.game)) ?? { game: c.ratedGame };
+      const fit = c.fit.find(f => f.game === c.ratedGame) ?? { game: c.ratedGame };
       const about = (c.touches ?? []).filter(t => t.game === fit.game).map(t => t.date.slice(0, 10)).sort().pop() ?? "";
       // Covered games whose genres overlap the game's profile: they rank the list and give a reason, never a gate.
       const genres = new Set((profiles.find(p => p.game === fit.game)?.genres ?? []).map(g => g.toLowerCase()));
@@ -111,7 +113,7 @@ export class Outreach {
   /** The campaign's best-rated contacts not on it yet. */
   #pick(epic, project, epicId, limit) {
     const games = splitGames(epic.game);
-    const rated = Object.fromEntries(games.map(g => [g, this.ratings.forGame(g)]));
+    const rated = this.ratings.forGames(games);
     return pickContacts({ contacts: this.book.list({}), games, rated, until: this.#until(epic.event), taken: this.#taken(project, epicId), limit });
   }
 

@@ -87,8 +87,19 @@ Files a second epic running beside this one must not change.
 
 Decisions and deviations, newest first.
 
+- 2026-12-17: built in Speed mode: three batch-builder runs (T-033.5 to .7, .8 and .9, .11 to .15), the coordinator doing T-033.4, .10 and .16, and a research agent doing T-033.17 beside them through the CLI only. T-033.3 was done by Tabu. Deviations are comments on the tasks; the larger ones: a fit is no longer needed for a campaign suggestion (a `long shot` only with one); Show hidden is a toggle button; the profile form's Types is a text field; rating lines in `doit contact show` print after the touches. Bunny Bunker got no `Beat:` line: Steam Next Fest is only watched in Doit. The real marketing.db is at version 11 (the fit's tier).
+
 - 2026-11-28, T-033.1: Tabu answered all five points "as proposed". The rating alone decides who a list offers, the weekly list ignores Next contact, the limits start as written, the type list is `GameTypes.md`, and personas and beats are edited in `Profile.md`. Design.md, Marketing step 7, still lists these as open until T-033.4.
 
 ## Close audit
 
+Audit tests: 631 pass, 0 fail before the fixes; Development 633 pass after them (2026-12-17). Diff `cba6f4b..HEAD` read against Architecture.md, Core/03-Design.md, ProjectStandards.md and the guards, by a separate reviewer. No boundary breaks.
+
+- Fix now, fixed in the close commit: the weekly list could offer dormant and archived people (the due path's active check went with it); a campaign suggestion could pair one game's fit with another game's tier; the six score names were written in three domain and store files (now `SCORES` of `gameEntries.js`; the web form and the frozen migration keep their own); the tier order was written three times (`rating.js` derives it from `TIERS`, the Tier column sorts by the order `/api/ratings` gives); the Tier cell repeated the tier pill (now `tierPill` of `contactRating.js`); `rate` counted the games twice; Architecture.md's `forGame` row and the class diagram (RatingCli, RatingRoutes, checkTier, groups) lagged; the "ContactBook and GameCatalog never import ratings.js" guard moved into `test/boundaries.test.js`.
+- Fix before release, fixed here since the code is this epic's: a festival the game is accepted into is now a beat (Design.md step 7 said so; only Profile.md beats were read); `Ratings.forGames` rates every game over one read of the book, in place of one read per game. Still open: `web/marketingView.js` is at 218 of its 220-line guard (Known hubs); split it before the next feature touches it.
+- Deliberate, a question for Tabu: `Outreach` calls the `Ratings` facade through a port, one domain facade using another. Recommendation: keep it; the other way is a pure rating function handed in by the root, a second path to the same answer.
+- Deliberate, a question for Tabu: the 56-day quiet rule reads the newest touch of any kind, so a creator who replied or posted a video last week is left out too. Design.md says "contacted". Recommendation: count only our own touches (mail), so someone who just replied stays offered.
+
 ## For the standard
+
+nothing: the rule this epic taught is Doit's own (a coordinator check of a research agent's done-when number), written in `Docs/ProjectStandards.md`.

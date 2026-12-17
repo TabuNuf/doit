@@ -27,7 +27,7 @@ export async function loadGroups(m) {
   m.hiddenCount = hidden;
   const [unres, rows] = await Promise.all([api("GET", unresearchedPath()), m.f.fits ? api("GET", ratingsPath(m.f.fits)).catch(() => []) : []]);
   m.unres = unres;
-  m.ratingById = m.f.fits ? Object.fromEntries(rows.map(r => [r.id, r.rating])) : null;
+  m.ratingById = m.f.fits ? Object.fromEntries(rows.map((r, place) => [r.id, { ...r.rating, place }])) : null;
 }
 
 /** What the filter column shows: the switch's state and the count of hidden people. */

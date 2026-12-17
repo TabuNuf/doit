@@ -15,7 +15,7 @@ const task = (n, extra = {}) => ({ project: "mk", id: `T-001.${n}`, epic: "EPIC-
 const fest = (id, deadline, extra = {}) => ({ id, name: `F${id}`, event: { year: 2027, deadline, state: "watching" }, games: ["bb"], ...extra });
 const plan = (input, rest = {}) => planWeek({ today: TODAY, ...input, ...rest });
 
-const row = (id, tier, extra = {}) => ({ id, name: `C${id}`, reach: 100, replied: false, last: "", rating: { tier, points: 5, parts: { type: 2, persona: 2, comps: 1 }, persona: "Defender" }, ...extra });
+const row = (id, tier, extra = {}) => ({ id, name: `C${id}`, status: "active", reach: 100, replied: false, last: "", rating: { tier, points: 5, parts: { type: 2, persona: 2, comps: 1 }, persona: "Defender" }, ...extra });
 
 test("contacts: campaign tasks first, then rated people by tier, replied, points, reach; cut at 5", () => {
   const contacts = [contact(1), contact(2)];
@@ -85,7 +85,7 @@ test("pickContacts: active, rated, not past the event, not taken, long shot only
 });
 
 const shelf = { list: () => [{ game: "bunny-bunker", kind: "game" }, { game: "good-box", kind: "game" }], has: g => ["bunny-bunker", "good-box"].includes(g) };
-const ratings = { rows: {}, forGame(g) { return this.rows[g] ?? []; } };
+const ratings = { rows: {}, forGame(g) { return this.rows[g] ?? []; }, forGames(gs) { return Object.fromEntries(gs.map(g => [g, this.forGame(g)])); } };
 function world(t) {
   const s = setup(); t.after(s.cleanup);
   const book = new ContactBook(new MemoryContacts(), shelf, () => new Date("2026-11-20T09:00:00"));
@@ -166,4 +166,22 @@ test("the week's campaign steps leave out the open tasks of a parked campaign ep
   assert.deepEqual(w.outreach.week().steps, []);
   w.board.moveEpic("game", id, "open");
   assert.deepEqual(w.outreach.week().steps.map(x => x.ref), [`game/${step}`]);
+});
+
+test("the weekly list offers only active people: dormant and archived stay out", () => {
+  const rated = { bb: [row(1, "strong", { status: "dormant" }), row(2, "strong", { status: "archived" }), row(3, "strong")] };
+  const { contacts: out } = planWeek({ contacts: [], tasks: [], rated, beats: {}, today: "2026-11-20" });
+  assert.deepEqual(out.map(c => c.id), [3]);
+});
+
+test("a suggestion's game, reason and tier are for the same game", t => {
+  const w = world(t);
+  const ada = w.book.add({ name: "Ada", types: ["influencer"] });
+  w.book.setFit(ada.id, "bunny-bunker", "plays tower defense");
+  const id = w.outreach.addCampaign("game", "Both", { game: "bunny-bunker, good-box" });
+  ratings.rows = { "bunny-bunker": [{ id: ada.id, rating: { tier: "good", points: 4 } }], "good-box": [{ id: ada.id, rating: { tier: "strong", points: 8 } }] };
+  try {
+    const [row] = w.outreach.suggest("game", id).contacts;
+    assert.deepEqual([row.game, row.reason, row.tier], ["good-box", "", "strong"]);
+  } finally { ratings.rows = {}; }
 });

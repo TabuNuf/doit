@@ -3,6 +3,7 @@
 import { S, esc, fmtDate, compactCount } from "./state.js";
 import { clickSort as sortClick, orderBy } from "./listSort.js";
 import { headerRow as pickerHeader, visibleColumns, registerColumns } from "./columnPicker.js";
+import { tierPill } from "./contactRating.js";
 
 export const CONTACT_COLS = registerColumns("contacts", [
   { id: "name", label: "Name", width: "minmax(8em, 2fr)" }, { id: "type", label: "Type", width: "minmax(5em, 1fr)" }, { id: "reach", label: "Reach", width: "4.5em" },
@@ -17,9 +18,8 @@ export const shownContactCols = () => visibleColumns("contacts", offered());
 export const defaultSort = m => m.f.fits ? { key: "tier", dir: "desc" } : null;
 /** Text columns sort A to Z first; reach and dates, largest and newest first. */
 const FIRST_DOWN = new Set(["reach", "last", "tier"]);
-const TIER_ORDER = ["strong", "good", "long shot"];
-/** Strong before good before long shot, then points; a person without a rating after all. */
-const tierKey = c => { const r = S.mk.ratingById?.[c.id]; return r ? (2 - TIER_ORDER.indexOf(r.tier)) * 100 + r.points : -1; };
+/** The order /api/ratings gave (best first); a person without a rating after all. */
+const tierKey = c => { const r = S.mk.ratingById?.[c.id]; return r ? -r.place : -Infinity; };
 
 const key = {
   name: c => c.name.toLowerCase(), type: c => (c.types[0] || ""), reach: c => c.reach ?? -1,
@@ -53,7 +53,7 @@ const nextCell = c => c.next
   : `<span class="muted">-</span>`;
 
 /** The rating's tier as a pill, its parts as the tooltip; "-" for a person without one. */
-const tierCell = r => r ? `<span><span class="pill${r.tier === "strong" ? "" : " ai"}" title="type ${r.parts.type} · persona ${r.parts.persona} · comps ${r.parts.comps}">${esc(r.tier)}</span></span>` : `<span class="muted">-</span>`;
+const tierCell = r => r ? `<span>${tierPill(r)}</span>` : `<span class="muted">-</span>`;
 
 /** The cells of a row, only for the shown columns; the name cell also carries the fit mark and the special mark. */
 export function rowCells(c, mark = "", cols) {

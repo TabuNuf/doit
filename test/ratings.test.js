@@ -86,7 +86,3 @@ test("the rating routes answer for a game and for one contact", t => {
   const m = "/api/contacts/1/ratings".match(ofContact[1]);
   assert.deepEqual(ofContact[2](new URLSearchParams(), {}, m).map(x => [x.game, x.rating.tier]), [["bunny-bunker", "strong"], ["good-box", "long shot"]]);
 });
-
-test("the contact book and the games catalog never import the ratings facade", () => {
-  for (const f of ["src/domain/contactBook.js", "src/domain/gameCatalog.js"]) assert.doesNotMatch(fs.readFileSync(f, "utf8"), /ratings\.js/, f);
-});

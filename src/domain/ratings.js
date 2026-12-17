@@ -19,12 +19,22 @@ export class Ratings {
     const keep = tier ? checkTier(tier) : null;
     const n = limit === undefined || limit === null || limit === "" ? null : Number(limit);
     if (n !== null && (!Number.isInteger(n) || n < 1)) throw new ContactError(`Limit must be a whole number, 1 or more: ${limit}`);
-    const context = this.#context(profile);
-    const rows = this.book.list({}).filter(c => c.group === "shown")
-      .map(c => this.#row(c, profile, context))
-      .filter(r => !keep || r.rating.tier === keep)
-      .sort((a, b) => compareRatings(a.rating, b.rating) || (b.reach ?? 0) - (a.reach ?? 0) || a.id - b.id);
+    const rows = this.#rated(this.#shown(), profile).filter(r => !keep || r.rating.tier === keep);
     return n === null ? rows : rows.slice(0, n);
+  }
+
+  /** `forGame` for several games over one read of the book: `{game: rows}`. */
+  forGames(games) {
+    const people = this.#shown();
+    return Object.fromEntries(games.map(g => [g, this.#rated(people, this.#profile(g))]));
+  }
+
+  #shown() { return this.book.list({}).filter(c => c.group === "shown"); }
+
+  #rated(people, profile) {
+    const context = this.#context(profile);
+    return people.map(c => this.#row(c, profile, context))
+      .sort((a, b) => compareRatings(a.rating, b.rating) || (b.reach ?? 0) - (a.reach ?? 0) || a.id - b.id);
   }
 
   /** One rating per game profile for a contact: `[{game, name, rating}]`. */

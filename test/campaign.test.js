@@ -16,7 +16,7 @@ function world(t) {
   const s = setup(); t.after(s.cleanup);
   const book = new ContactBook(new MemoryContacts(), shelf, () => new Date("2026-11-20T09:00:00"));
   book.add({ name: "Ada Plays", types: ["influencer"], reach: 20000 });
-  const outreach = new Outreach(s.board, book, () => s.clock.t, undefined, new FestivalBook(book.source, book.shelf, book.now), { forGame: () => [] });
+  const outreach = new Outreach(s.board, book, () => s.clock.t, undefined, new FestivalBook(book.source, book.shelf, book.now), { forGame: () => [], forGames: g => Object.fromEntries(g.map(x => [x, []])) });
   s.board.subscribe(f => outreach.taskDone(f));
   const epic = s.board.addEpic("game", "Next Fest", { status: "Active", game: "bunny-bunker", event: "2027-02-01" });
   return { ...s, book, epic };
@@ -107,4 +107,15 @@ test("a touch for an unknown contact is skipped; any other failure reaches the l
   const second = w.board.addTask({ project: "game", epic: w.epic, title: "Mail Ada", contact: 1 });
   w.board.update(`game/${second.id}`, { state: "done" });
   assert.match(logged(), /follow-up failed: disk full/);
+});
+
+test("the weekly list takes an accepted festival's start as the game's beat", t => {
+  const s = setup(); t.after(s.cleanup);
+  const book = new ContactBook(new MemoryContacts(), { list: () => [{ game: "bunny-bunker", kind: "game", beats: [] }], has: () => true }, () => new Date("2026-11-20T09:00:00"));
+  const good = { id: 9, name: "Gus", status: "active", reach: 10, replied: false, last: "", rating: { tier: "good", points: 5, parts: {}, persona: "" } };
+  const ratings = { forGames: g => Object.fromEntries(g.map(x => [x, [good]])) };
+  const fest = state => ({ festivals: () => [{ id: 1, name: "Fest", games: [], event: { state, starts: "2026-12-20", deadline: "" } }] });
+  const week = festivals => new Outreach(s.board, book, () => s.clock.t, undefined, festivals, ratings).week().contacts.map(c => c.id);
+  assert.deepEqual(week(fest("accepted")), [9], "within 42 days of the accepted festival: good is offered");
+  assert.deepEqual(week(fest("watching")), [], "a festival only watched is no beat");
 });

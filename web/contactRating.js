@@ -8,7 +8,12 @@ const partsText = p => `type ${p.type} · persona ${p.persona} · comps ${p.comp
 /** The tier and the persona as pills, for a row that names a person; "" for a row without a rating (a campaign task). */
 export function tierPills(r) {
   if (!r.tier) return "";
-  return `<span class="pill${r.tier === "strong" ? "" : " ai"}" title="${r.parts ? esc(partsText(r.parts)) : ""}">${esc(r.tier)}</span>${r.persona ? `<span class="pill">${esc(r.persona)}</span>` : ""}`;
+  return `${tierPill(r)}${r.persona ? `<span class="pill">${esc(r.persona)}</span>` : ""}`;
+}
+
+/** The tier as one pill, its parts in the title. */
+export function tierPill(r) {
+  return `<span class="pill${r.tier === "strong" ? "" : " ai"}" title="${r.parts ? esc(partsText(r.parts)) : ""}">${esc(r.tier)}</span>`;
 }
 
 /** The Rating block: per game profile the tier, the three parts, the persona and the counted games; `set by hand` when a fit set the tier. */

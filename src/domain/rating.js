@@ -2,8 +2,9 @@
 
 import { typeWeight } from "./gameTypes.js";
 import { ContactError } from "./contacts.js";
+import { SCORES } from "./gameEntries.js";
 
-export const SCORE_KEYS = ["achiever", "explorer", "socialiser", "killer", "pressure", "creation"];
+export const SCORE_KEYS = SCORES;
 export const WINDOW_MONTHS = 12;
 export const TYPE_STEPS = [[0.6, 4], [0.4, 3], [0.2, 2]]; // share at least -> points; anything above 0 is 1
 export const PERSONA_STEPS = [[3, 3], [5, 2], [7, 1]]; // summed difference at most -> points
@@ -13,10 +14,9 @@ export const GOOD_FROM = 4;
 export const THIN_COUNT = 3; // fewer counted games stops the tier at good
 
 const lower = s => String(s).trim().toLowerCase();
-const rank = { strong: 2, good: 1, "long shot": 0 };
-
 /** The tiers, best first. */
 export const TIERS = ["strong", "good", "long shot"];
+const rank = tier => TIERS.length - TIERS.indexOf(tier);
 
 /** A tier as written (`long-shot` reads as `long shot`), or a ContactError. */
 export function checkTier(value) {
@@ -38,8 +38,9 @@ function counted(games, today) {
 }
 
 /** `{counted, shares, scores}`: games counted, the share of them per type, the six averages. */
-export function creatorProfile(games, today) {
-  const used = counted(games, today);
+export function creatorProfile(games, today) { return profileOf(counted(games, today)); }
+
+function profileOf(used) {
   const shares = {};
   for (const g of used) for (const t of new Set(g.types.map(lower))) shares[t] = (shares[t] ?? 0) + 1 / used.length;
   const scores = Object.fromEntries(SCORE_KEYS.map(k => [k, used.length ? used.reduce((s, g) => s + g[k], 0) / used.length : null]));
@@ -71,7 +72,7 @@ function personaPoints(scores, personas) {
 /** `{tier, points, parts: {type, persona, comps}, persona, counted}`; `comps` is the titles marked Comparable to the profile. */
 export function rate({ games, profile, typeList, comps = [], today }) {
   const used = counted(games, today);
-  const cp = creatorProfile(games, today);
+  const cp = profileOf(used);
   const type = typePoints(used, profile, typeList);
   const { points: persona, name } = used.length ? personaPoints(cp.scores, profile.personas) : { points: 0, name: "" };
   const covered = new Set((games ?? []).map(g => lower(g.title)));
@@ -84,5 +85,5 @@ export function rate({ games, profile, typeList, comps = [], today }) {
 
 /** Best first: tier, then points. */
 export function compareRatings(a, b) {
-  return rank[b.tier] - rank[a.tier] || b.points - a.points;
+  return rank(b.tier) - rank(a.tier) || b.points - a.points;
 }

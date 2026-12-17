@@ -75,3 +75,7 @@ test("desktop/ may import electron, node built-ins and itself, never src/ or web
   assert.equal(violations([["desktop/main.js", bad]]).length, 3);
   assert.equal(violations([["src/server/x.js", 'import { app } from "electron";\n']]).length, 1);
 });
+
+test("the contact book and the games catalog never import the ratings facade", () => {
+  for (const f of ["src/domain/contactBook.js", "src/domain/gameCatalog.js"]) assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), "utf8"), /ratings\.js/, f);
+});

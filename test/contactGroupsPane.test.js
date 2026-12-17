@@ -15,7 +15,7 @@ test("the Tier column exists only while a game is picked, and the list sorts by 
   assert.doesNotMatch(headerRow(null), /Tier/);
   assert.equal(defaultSort(S.mk), null);
   S.mk.f = { ...S.mk.f, fits: "bb" };
-  S.mk.ratingById = { 1: rating("good", 5), 2: rating("strong", 7), 3: rating("strong", 9) };
+  S.mk.ratingById = { 1: { ...rating("good", 5), place: 2 }, 2: { ...rating("strong", 7), place: 1 }, 3: { ...rating("strong", 9), place: 0 } };
   try {
     assert.ok(shownContactCols().some(k => k.id === "tier"));
     assert.match(headerRow(defaultSort(S.mk)), /Tier ▼/);
