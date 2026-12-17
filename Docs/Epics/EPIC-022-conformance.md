@@ -32,7 +32,7 @@ Design: Architecture.md
 - [x] T-022.24 A parity test for the lists written in the domain and in web/ (done when: A test fails when a channel kind, contact status or touch kind is in one list and not the other, PERSONAL and KIND_OF each say in a comment why they differ, and npm test passes)
 - [x] T-022.25 The iii alias for triple-i is written once (done when: One function in contacts.js maps iii to triple-i, checkScales and parseProfile both call it, and npm test passes)
 - [ ] T-022.26 Remove the one-off migrate-scale (done when: Tabu has confirmed the migration ran on the real data, the five places are gone, Architecture.md and the class diagram follow, and npm test passes)
-- [ ] T-022.27 Build order: an epic placed after a moved epic keeps its place (done when: A new test with 030 after 031, 031 after 029 and 032 unplaced gives 029 031 030 032; npm test passes)
+- [x] T-022.27 Build order: an epic placed after a moved epic keeps its place (done when: A new test with 030 after 031, 031 after 029 and 032 unplaced gives 029 031 030 032; npm test passes)
 - [ ] T-022.28 A completed epic's page shows its done count and task list (done when: A completed epic's page shows its done count and its tasks from the epic file or the archive; a new test holds it; npm test passes)
 - [ ] T-022.29 Open file shows on an epic page before the Docs tree has loaded (done when: Opening an epic in All projects with Docs off shows Open file; a new test holds it; npm test passes)
 - [ ] T-022.30 Epic page facts: an epic id inside a link or code stays text (done when: A new test with a fact holding a link whose URL has an epic id, and one with an id in backticks, gives valid HTML; an id with no epic opens nothing; npm test passes)

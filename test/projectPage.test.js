@@ -85,3 +85,10 @@ test("In short and Now testing are read from the design doc text", () => {
   S.pp = { g: parseShort("") };
   assert.match(projectPage(data.projects[0], data), /No In short line yet/);
 });
+
+test("build order: an epic placed after a moved epic keeps its place, and a cycle returns both", () => {
+  const epics = [e("EPIC-029"), e("EPIC-030", { after: "EPIC-031" }), e("EPIC-031", { after: "EPIC-029" }), e("EPIC-032")];
+  assert.deepEqual(buildOrder("g", { epics }).map(x => x.id), ["EPIC-029", "EPIC-031", "EPIC-030", "EPIC-032"]);
+  const cycle = [e("EPIC-029"), e("EPIC-030", { after: "EPIC-031" }), e("EPIC-031", { after: "EPIC-030" })];
+  assert.deepEqual(buildOrder("g", { epics: cycle }).map(x => x.id), ["EPIC-029", "EPIC-030", "EPIC-031"]);
+});

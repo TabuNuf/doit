@@ -82,14 +82,21 @@ const num = e => Number(e.id.replace(/\D/g, ""));
 export function buildOrder(project, data = S.data) {
   const all = data.epics.filter(e => e.project === project).sort((a, b) => (b.status === "Active") - (a.status === "Active") || num(a) - num(b));
   const ids = new Set(all.map(e => e.id));
-  const moved = all.filter(e => e.after && e.after !== e.id && ids.has(e.after) && e.status !== "Active");
-  const out = all.filter(e => !moved.includes(e));
-  for (const e of moved) {
-    let at = out.findIndex(x => x.id === e.after);
-    if (at < 0) { out.push(e); continue; }
-    while (out[at + 1] && out[at + 1].after === e.after) at++;
-    out.splice(at + 1, 0, e);
+  let left = all.filter(e => e.after && e.after !== e.id && ids.has(e.after) && e.status !== "Active");
+  const out = all.filter(e => !left.includes(e));
+  // An epic is placed once the one it follows is in the list; repeat until none moves. A cycle goes last, by number.
+  for (let placed = true; placed && left.length;) {
+    placed = false;
+    for (const e of [...left]) {
+      let at = out.findIndex(x => x.id === e.after);
+      if (at < 0) continue;
+      while (out[at + 1] && out[at + 1].after === e.after) at++;
+      out.splice(at + 1, 0, e);
+      left = left.filter(x => x !== e);
+      placed = true;
+    }
   }
+  out.push(...left);
   return [...out.filter(e => e.total > 0), ...out.filter(e => !(e.total > 0))];
 }
 
