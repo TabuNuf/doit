@@ -277,6 +277,8 @@ The comparison of the five candidate styles, with this one as "Blueprint", is th
 
 `launcher/Doit.app` (built by `launcher/build.sh`) is a stay-open applet: double-click starts the server and opens `http://localhost:4317`; quitting it stops the server. If a server is already running on the checked-out commit, it only opens the page; one on another commit (`GET /api/version`) is stopped and the current code started. No terminal is needed.
 
+Planned in EPIC-034, replacing the applet: Doit becomes its own Mac app built on Electron, the project's first npm dependency. The board shows in Doit's own window, not a browser tab. The server stays a separate Node process started by the same launcher scripts, so the CLI, `npm start` and the restart after a commit work as now. The app runs the checkout's code, so a commit or a pull needs no rebuild. Links to other sites open in the default browser. The window keeps its size and place between launches. Quitting stops a server the app started.
+
 ## Data
 
 - The project list and settings: `~/Library/Application Support/Doit/settings.json` (`DOIT_HOME` overrides it). Kept until deleted.
@@ -331,3 +333,4 @@ The comparison of the five candidate styles, with this one as "Blueprint", is th
 - 2026-11-28, EPIC-032: every list with column headers gets a column picker (right click on the headers, or the columns button in their top left corner); the first column always shows, the choice is kept per list (section Look).
 - 2026-11-28: a rating per contact and game profile, not built: type of game, personas with six player types (Bartle's four, Pressure and Creation), comps and evidence give a tier (`strong`, `good`, `long shot`) that orders the weekly list and campaign suggestions in place of reach. People who cover no game of a profile's scale are hidden behind a switch, and the unresearched get their own section. Game profiles get personas and beats (section Marketing, step 7).
 - 2026-11-28, EPIC-030: a channel can be marked dead and `contact set` takes several `channel=` keys. Written at the epic's close; the code is from T-030.7 and T-030.8 (section Marketing, Per-channel facts).
+- 2026-12-17: Doit as its own Mac app on Electron, planned in EPIC-034: its own window, the server still a separate process, links out to the default browser; it replaces the AppleScript applet once built (section Running it).
