@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { defaultsFor, parseRef, tabOf, sectionOf } from "../src/domain/task.js";
-import { archiveReason, rankBetween, daysBetween } from "../src/domain/rules.js";
+import { archiveReason, rankBetween, daysBetween, commaList } from "../src/domain/rules.js";
 
 const epic = (status, name = "Lobby") => ({ id: "EPIC-014", name, status });
 const line = (ticked = false) => ({ id: "T-014.2", n: 2, ticked });
@@ -45,4 +45,11 @@ test("rank between neighbours", () => {
   assert.equal(rankBetween(null, 2000), 1000);
   assert.equal(rankBetween(3000, null), 4000);
   assert.equal(daysBetween("2026-11-01", "2026-11-20"), 19);
+});
+
+test("commaList reads arrays and strings, trimmed, non-empty, each once", () => {
+  assert.deepEqual(commaList(["a", " b ", "a"]), ["a", "b"]);
+  assert.deepEqual(commaList("x, y ,x"), ["x", "y"]);
+  assert.deepEqual(commaList(" , ,a,, "), ["a"]);
+  assert.deepEqual(commaList(null), []);
 });

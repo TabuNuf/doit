@@ -1,12 +1,14 @@
 // The festival commands of the doit CLI, over the ContactBook.
 
+import { commaList } from "../domain/rules.js";
+
 const USAGE = {
   festivals: "doit festivals [--fits <game>] [--deadline-within <days>] [--state s] [--json]",
   upsert: "doit festival upsert <name> --year <yyyy> [--type festival,conference] [--topic] [--starts YYYY-MM-DD] [--ends YYYY-MM-DD] [--deadline YYYY-MM-DD] [--cost] [--where steam|epic|gog|itch|physical|online] [--genres a,b] [--stages demo,...] [--platforms a,b] [--url] [--notes] [--state s]",
   set: "doit festival set <id> state=watching|applied|accepted|declined|past",
 };
 
-const csv = v => (v === undefined ? undefined : String(v).split(",").map(s => s.trim()).filter(Boolean));
+const csv = v => (v === undefined ? undefined : commaList(v));
 const need = (v, usage) => { if (v === undefined || v === "") throw new Error(`Usage: ${usage}`); return v; };
 
 export class FestivalsCli {

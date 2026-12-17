@@ -2,6 +2,7 @@
 // Files are read through `readText(path)`, given by the root: the CLI tier does not touch the disk.
 
 import { checkScales, countLabel, GAME_KINDS, SCALES } from "../domain/contacts.js";
+import { commaList } from "../domain/rules.js";
 import { reachOf } from "../domain/contactImport.js";
 
 const USAGE = {
@@ -16,7 +17,7 @@ const USAGE = {
 };
 
 const need = (v, usage) => { if (v === undefined || v === "") throw new Error(`Usage: ${usage}`); return v; };
-const csv = v => String(v ?? "").split(",").map(s => s.trim()).filter(Boolean);
+const csv = commaList;
 
 /** One channel from `kind=url` or `kind=url|followers|date|dead` (dead: `dead` = seen dead today, a date, or `alive` to clear; followers 12400, 12k or 1.2M; an empty part is unknown). */
 function channel(p) {

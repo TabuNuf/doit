@@ -2,10 +2,15 @@
 
 export const DEFAULT_KEEP_DAYS = 14;
 
-/** The projects a campaign's Game line names: a comma-separated line or a list, trimmed, each once. */
-export function splitGames(value) {
+/** A comma-separated line or a list as trimmed, non-empty strings, each once, in order. */
+export function commaList(value) {
   const list = Array.isArray(value) ? value : String(value ?? "").split(",");
   return [...new Set(list.map(g => String(g).trim()).filter(Boolean))];
+}
+
+/** The projects a campaign's Game line names. */
+export function splitGames(value) {
+  return commaList(value);
 }
 
 /** What a project is; Marketing offers each kind in its picker. */
