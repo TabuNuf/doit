@@ -15,7 +15,7 @@ export function contactRoutes(book) {
     ["GET", /^\/api\/genres$/, () => book.genres()],
     ["GET", /^\/api\/contacts\/([^/]+)$/, (q, b, m) => book.get(m[1])],
     ["PATCH", /^\/api\/contacts\/([^/]+)$/, (q, b, m) => book.update(m[1], Object.fromEntries(FIELDS.filter(k => k in b).map(k => [k, b[k]])))],
-    ["POST", /^\/api\/contacts\/([^/]+)\/fit$/, (q, b, m) => book.setFit(m[1], b.game, b.reason)],
+    ["POST", /^\/api\/contacts\/([^/]+)\/fit$/, (q, b, m) => book.setFit(m[1], b.game, b.reason, b.tier)],
     // The server has decoded the path once; a handler never decodes again (a title with "%" would throw).
     ["DELETE", /^\/api\/contacts\/([^/]+)\/fit\/([^/]+)$/, (q, b, m) => book.removeFit(m[1], m[2])],
     ["POST", /^\/api\/contacts\/([^/]+)\/games$/, (q, b, m) => book.addGame(m[1], b)],

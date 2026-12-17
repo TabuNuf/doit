@@ -1,6 +1,7 @@
 // The rating: how well one contact suits one game profile. Pure; every limit is a named constant to tune.
 
 import { typeWeight } from "./gameTypes.js";
+import { ContactError } from "./contacts.js";
 
 export const SCORE_KEYS = ["achiever", "explorer", "socialiser", "killer", "pressure", "creation"];
 export const WINDOW_MONTHS = 12;
@@ -13,6 +14,16 @@ export const THIN_COUNT = 3; // fewer counted games stops the tier at good
 
 const lower = s => String(s).trim().toLowerCase();
 const rank = { strong: 2, good: 1, "long shot": 0 };
+
+/** The tiers, best first. */
+export const TIERS = ["strong", "good", "long shot"];
+
+/** A tier as written (`long-shot` reads as `long shot`), or a ContactError. */
+export function checkTier(value) {
+  const t = lower(value ?? "").replace(/-/g, " ");
+  if (!TIERS.includes(t)) throw new ContactError(`Unknown tier "${value}"; use strong, good or long-shot`);
+  return t;
+}
 
 function since(today, months) {
   const d = new Date(`${today}T00:00:00Z`);

@@ -12,6 +12,7 @@ import { ActivityLog } from "./domain/activity.js";
 import { DocsLibrary } from "./domain/docs.js";
 import { ClaudeView } from "./domain/claude.js";
 import { Outreach } from "./domain/outreach.js";
+import { Ratings } from "./domain/ratings.js";
 import { DocsFiles } from "./store/docsFolder.js";
 import { FileSource } from "./store/source.js";
 import { ActivityFile } from "./store/activityFile.js";
@@ -73,12 +74,13 @@ export function makeGames({ db, book, home = dataDir() }) {
   return new GameCatalog(new SqliteGames(db), book, new GameTypeShelf(new SettingsFile(home)));
 }
 
-/** The contact book, the festival book, the mailroom and the games catalog, sharing one `marketing.db`. */
+/** The contact book, the festival book, the mailroom, the games catalog and the ratings over the book and the catalog, sharing one `marketing.db`. */
 export function makeMarketing(options = {}) {
   const home = options.home ?? dataDir();
   const db = new MarketingDb(home);
   const book = makeContacts({ ...options, home, db });
-  return { book, festivals: makeFestivals({ ...options, home, db }), mailroom: makeMailroom({ ...options, home, db, book }), games: makeGames({ db, book, home }) };
+  const games = makeGames({ db, book, home });
+  return { book, festivals: makeFestivals({ ...options, home, db }), mailroom: makeMailroom({ ...options, home, db, book }), games, ratings: new Ratings(book, games, options.now) };
 }
 
 /** Outreach over the board, the book and the festivals, listening for the board's done facts. */
@@ -93,9 +95,9 @@ export function makeCli(options = {}) {
   const log = makeActivity(options);
   const board = makeBoard({ ...options, log });
   const readText = file => fs.readFileSync(file, "utf8");
-  const { book, festivals, mailroom, games } = makeMarketing(options);
+  const { book, festivals, mailroom, games, ratings } = makeMarketing(options);
   const outreach = makeOutreach({ board, book, festivals, now: options.now, home: options.home });
-  return new Cli(board, options.out || process.stdout, options.err || process.stderr, new ClaudeView(board, log, options.now, outreach), book, readText, mailroom, outreach, games, festivals);
+  return new Cli(board, options.out || process.stdout, options.err || process.stderr, new ClaudeView(board, log, options.now, outreach), book, readText, mailroom, outreach, games, festivals, ratings);
 }
 
 export function makeServer(options = {}) {
@@ -104,7 +106,7 @@ export function makeServer(options = {}) {
   const board = makeBoard({ ...options, log });
   const home = options.home ?? dataDir();
   const changes = new ChangeWatcher(new SettingsFile(home), new EpicWorktrees(), home);
-  const { book, festivals, mailroom, games } = makeMarketing({ ...options, home });
+  const { book, festivals, mailroom, games, ratings } = makeMarketing({ ...options, home });
   const outreach = makeOutreach({ board, book, festivals, now: options.now, home });
-  return new HttpServer(board, webDir, options.commit ?? null, makeDocs({ home, board }), new ClaudeView(board, log, options.now, outreach), changes, book, mailroom, outreach, games, festivals);
+  return new HttpServer(board, webDir, options.commit ?? null, makeDocs({ home, board }), new ClaudeView(board, log, options.now, outreach), changes, book, mailroom, outreach, games, festivals, ratings);
 }

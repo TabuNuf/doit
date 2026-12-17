@@ -8,7 +8,7 @@ import { takeGenreLines } from "../domain/contactImport.js";
 import { SCALES } from "../domain/contacts.js";
 import { entryKey } from "../domain/gameEntries.js";
 
-const VERSION = 10;
+const VERSION = 11;
 
 const SCHEMA_V1 = `
   CREATE TABLE contacts (
@@ -115,6 +115,9 @@ const V10 = `
   ${["achiever", "explorer", "socialiser", "killer", "pressure", "creation"].map(s => `ALTER TABLE game_entries ADD COLUMN ${s} INTEGER;`).join("\n  ")}
 `;
 
+// v11: a fit may carry a tier set by hand (strong, good, long shot), which wins over the computed rating.
+const V11 = `ALTER TABLE fit ADD COLUMN tier TEXT NOT NULL DEFAULT '';`;
+
 export class MarketingDb {
   constructor(dir) {
     this.dir = dir;
@@ -156,6 +159,7 @@ export class MarketingDb {
       if (v < 8) this.db.exec(V8);
       if (v < 9) this.#entriesFromGames();
       if (v < 10) this.db.exec(V10);
+      if (v < 11) this.db.exec(V11);
       this.db.exec(`PRAGMA user_version = ${VERSION}`);
     });
   }

@@ -23,7 +23,7 @@ export class SqliteContacts {
       return m;
     };
     const channels = by("SELECT contact_id, kind, url, followers, active, dead FROM channels ORDER BY position");
-    const fit = by("SELECT contact_id, game, reason FROM fit ORDER BY game");
+    const fit = by("SELECT contact_id, game, reason, tier FROM fit ORDER BY game");
     const games = by("SELECT contact_id, title, scales, kind, date, source, genres FROM games ORDER BY date DESC, title");
     const entries = new Map(this.db.prepare(`SELECT key, scales, genres, types, ${SCORES.join(", ")} FROM game_entries`).all().map(e => [e.key, e]));
     const touches = by("SELECT contact_id, date, kind, game, note FROM touches ORDER BY date DESC, id DESC");
@@ -33,7 +33,7 @@ export class SqliteContacts {
       genres: split(r.genres), about: r.about, notes: r.notes, special: r.special, status: r.status, next: r.next,
       reddit: r.reddit, scales: split(r.scales), scaleNote: r.scale_note, checked: r.checked,
       channels: (channels.get(r.id) ?? []).map(({ kind, url, followers, active, dead }) => ({ kind, url, followers, active, dead })),
-      fit: (fit.get(r.id) ?? []).map(({ game, reason }) => ({ game, reason })),
+      fit: (fit.get(r.id) ?? []).map(({ game, reason, tier }) => ({ game, reason, ...(tier ? { tier } : {}) })),
       games: (games.get(r.id) ?? []).map(g => { const e = entries.get(entryKey(g.title)) ?? g; return { title: g.title, scales: split(e.scales), kind: g.kind, date: g.date, source: g.source, genres: split(e.genres), types: split(e.types), ...Object.fromEntries(SCORES.map(s => [s, e[s] ?? null])) }; }),
       touches: (touches.get(r.id) ?? []).map(({ date, kind, game, note }) => ({ date, kind, game, note })),
       event: events.get(r.id) ?? null,
@@ -64,9 +64,10 @@ export class SqliteContacts {
     });
   }
 
-  setFit(id, game, reason) {
-    this.db.prepare("INSERT INTO fit (contact_id, game, reason) VALUES (?, ?, ?) ON CONFLICT (contact_id, game) DO UPDATE SET reason = excluded.reason")
-      .run(id, game, reason);
+  /** `tier` is the tier set by hand, "" for none. */
+  setFit(id, game, reason, tier = "") {
+    this.db.prepare("INSERT INTO fit (contact_id, game, reason, tier) VALUES (?, ?, ?, ?) ON CONFLICT (contact_id, game) DO UPDATE SET reason = excluded.reason, tier = excluded.tier")
+      .run(id, game, reason, tier);
   }
 
   /** Adds the covered game, or updates the one with that title (any case); its entry takes the scales, and the genres when given, or is created. */

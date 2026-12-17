@@ -7,16 +7,18 @@ import { MailCli } from "./mailCli.js";
 import { FestivalsCli } from "./festivalsCli.js";
 import { CampaignCli } from "./campaignCli.js";
 import { GamesCli } from "./gamesCli.js";
+import { RatingCli } from "./ratingCli.js";
 import { parse } from "./parse.js";
 
 export class Cli {
   /** `contacts` is the ContactBook and `readText(path)` reads a file; the contact commands need both.
    *  `mailroom` is the Mailroom behind the mail commands, `festivals` the FestivalBook behind the festival commands. `run` returns the exit code, or a promise of it for `mail sweep`. */
-  constructor(board, out, err, claude = null, contacts = null, readText = null, mailroom = null, outreach = null, games = null, festivals = null) {
+  constructor(board, out, err, claude = null, contacts = null, readText = null, mailroom = null, outreach = null, games = null, festivals = null, ratings = null) {
     this.book = contacts;
+    this.ratingCommands = ratings && new RatingCli(ratings, s => this.print(s));
     this.board = board;
     this.claude = claude;
-    this.contactCommands = contacts && new ContactsCli(contacts, s => this.print(s), readText);
+    this.contactCommands = contacts && new ContactsCli(contacts, s => this.print(s), readText, this.ratingCommands);
     this.festivalCommands = festivals && new FestivalsCli(festivals, s => this.print(s));
     this.mailCommands = mailroom && new MailCli(mailroom, s => this.print(s));
     this.campaignCommands = outreach && new CampaignCli(outreach, s => this.print(s));
@@ -177,6 +179,7 @@ const COMMANDS = {
   contacts(pos, flags) { this.delegate("contacts", pos, flags); },
   contact(pos, flags) { this.delegate("contact", pos, flags); },
   fit(pos, flags) { this.delegate("fit", pos, flags); },
+  rating(pos, flags) { if (!this.ratingCommands) throw new Error("Ratings are not available here"); this.ratingCommands.rating(pos, flags); },
   touch(pos, flags) { this.delegate("touch", pos, flags); },
   profiles(pos, flags) { this.delegate("profiles", pos, flags); },
   profile(pos, flags) { this.delegate("profile", pos, flags); },

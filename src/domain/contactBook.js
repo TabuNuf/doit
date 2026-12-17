@@ -2,7 +2,7 @@
 //
 // The ContactSource it is given (the store's port):
 //   all() -> contacts, get(id) -> contact | null, insert(contact) -> id, update(id, contact) (fields and channels),
-//   setFit(id, game, reason), removeFit(id, game), setGame(id, game) (by title), removeGame(id, title), addTouch(id, {date, kind, game, note, ref}) (a touch whose non-empty ref is already logged is not added again);
+//   setFit(id, game, reason, tier), removeFit(id, game), setGame(id, game) (by title), removeGame(id, title), addTouch(id, {date, kind, game, note, ref}) (a touch whose non-empty ref is already logged is not added again);
 //   a contact carries id, fit [{game, reason}], touches [{date, kind, game, note}] newest first.
 // The ProfileShelf it is given: list() -> profiles, has(game) -> bool.
 // Festivals and conferences, stored as contacts with an event, are FestivalBook's (festivalBook.js).
@@ -10,6 +10,7 @@
 import { makeContact, contactFilter, byReach, checkGame, checkDate, checkTouchKind, checkProfile, genresOf, ContactError } from "./contacts.js";
 import { mapStreamers, mergeNotes } from "./contactImport.js";
 import { withGroup, groupKeeps } from "./contactGroups.js";
+import { checkTier } from "./rating.js";
 import { takeIndieFit } from "./scaleNotes.js";
 import { channelKind } from "./contactImport.js";
 import { day, plain, linkKey, contactId, contactFacts, getFacts } from "./contactFacts.js";
@@ -96,13 +97,15 @@ export class ContactBook {
     return this.get(c.id);
   }
 
-  setFit(id, game, reason) {
+  /** `tier` sets the tier by hand ("none" clears it); left out, the fit keeps the tier it had. */
+  setFit(id, game, reason, tier) {
     const c = this.get(id);
     const g = String(game ?? "").trim();
     if (!this.shelf.has(g)) throw new ContactError(`No profile for game "${game}"`);
     const why = String(reason ?? "").replace(/\s+/g, " ").trim();
     if (!why) throw new ContactError("A fit needs a reason");
-    this.source.setFit(c.id, g, why);
+    const kept = c.fit.find(f => f.game === g)?.tier ?? "";
+    this.source.setFit(c.id, g, why, tier === undefined ? kept : String(tier).trim().toLowerCase() === "none" ? "" : checkTier(tier));
     return this.get(c.id);
   }
 

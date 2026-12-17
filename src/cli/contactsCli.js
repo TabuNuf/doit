@@ -12,7 +12,7 @@ const USAGE = {
   set: "doit contact set <id> key=value ...   keys: name types topic email reach genres about special notes status next channels channel reddit scales scale_note checked (special= clears the mark; channel= sets one channel)",
   profile: "doit profile add <project> [--kind game|application|podcast] | doit profile set <project> key=value ...   keys: scale types genres platforms stage release needs",
   game: "doit contact game add <id> <title> --scale a,b --kind played|reviewed|streamed --date YYYY-MM-DD --source <url> [--genre a,b] | doit contact game remove <id> <title>",
-  fit: "doit fit <id> <game> <reason> | doit fit <id> <game> --remove",
+  fit: "doit fit <id> <game> <reason> [--tier strong|good|long-shot|none] | doit fit <id> <game> --remove",
   touch: "doit touch <id> mail|reply|video [--game g] [--date YYYY-MM-DD]",
 };
 
@@ -48,7 +48,9 @@ function fields(src) {
 }
 
 export class ContactsCli {
-  constructor(book, print, readText) {
+  /** `ratings` (a RatingCli, optional) adds the rating lines to `contact show`. */
+  constructor(book, print, readText, ratings = null) {
+    this.ratings = ratings;
     this.book = book;
     this.print = print;
     this.readText = readText;
@@ -92,8 +94,9 @@ export class ContactsCli {
       const c = this.book.removeFit(need(pos[0], USAGE.fit), need(pos[1], USAGE.fit));
       return this.print(line(c));
     }
-    const c = this.book.setFit(need(pos[0], USAGE.fit), need(pos[1], USAGE.fit), pos.slice(2).join(" "));
-    this.print(`${c.name} fits ${pos[1]}`);
+    const c = this.book.setFit(need(pos[0], USAGE.fit), need(pos[1], USAGE.fit), pos.slice(2).join(" "), flags.tier);
+    const tier = c.fit.find(f => f.game === pos[1])?.tier;
+    this.print(`${c.name} fits ${pos[1]}${tier ? ` (tier ${tier}, set by hand)` : ""}`);
   }
 
   touch(pos, flags) {
@@ -148,9 +151,10 @@ export class ContactsCli {
     if (c.reddit) this.print(`reddit ${c.reddit}`);
     for (const ch of c.channels) this.print(`${ch.kind} ${ch.url}${ch.followers !== null && ch.followers !== undefined ? `  ${countLabel(ch.followers)} followers` : ""}${ch.active ? `  active ${ch.active}` : ""}${ch.dead ? `  DEAD since ${ch.dead}` : ""}`);
     if (c.why) this.print(`relevant ${c.why}`);
-    for (const f of c.fit) this.print(`fits ${f.game}: ${f.reason}`);
+    for (const f of c.fit) this.print(`fits ${f.game}: ${f.reason}${f.tier ? `  tier ${f.tier} by hand` : ""}`);
     for (const g of c.games ?? []) this.print(`covered ${g.title}  ${g.scales.join("+")}  ${g.kind} ${g.date}  ${g.source}${g.genres.length ? "  " + g.genres.join(", ") : ""}`);
     for (const t of c.touches) this.print(`${t.date} ${t.kind}${t.game ? " " + t.game : ""}`);
+    for (const l of this.ratings?.contactLines(c.id) ?? []) this.print(l);
     if (c.notes) this.print(`\n${c.notes}`);
   }
 

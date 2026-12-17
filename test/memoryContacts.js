@@ -5,9 +5,9 @@ export class MemoryContacts {
   get(id) { const r = this.rows.find(x => x.id === id); return r ? structuredClone(r) : null; }
   insert(c) { const id = this.rows.length + 1; this.rows.push({ ...structuredClone(c), id, fit: [], touches: [] }); return id; }
   update(id, c) { Object.assign(this.rows.find(x => x.id === id), structuredClone(c)); }
-  setFit(id, game, reason) {
+  setFit(id, game, reason, tier = "") {
     const r = this.rows.find(x => x.id === id);
-    r.fit = [...r.fit.filter(f => f.game !== game), { game, reason }];
+    r.fit = [...r.fit.filter(f => f.game !== game), { game, reason, ...(tier ? { tier } : {}) }];
   }
   removeFit(id, game) { const r = this.rows.find(x => x.id === id); r.fit = r.fit.filter(f => f.game !== game); }
   addTouch(id, t) {
