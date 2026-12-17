@@ -29,7 +29,7 @@ Source: Tabu, 2026-12-17, in the storage proposal and its three settled question
 ## Tasks
 
 - [x] T-035.1 Plan board.db in Architecture.md and the class diagram (done when: Architecture.md names every new and removed module of EPIC-035, with the same names as the build tasks, and the boundary test passes)
-- [ ] T-035.2 BoardDb: board.db schema, daily backup and restore (done when: BoardDb tests pass: a fresh file has the schema, a second write on the same day makes no second backup, 14 backups are kept, restore puts a copy back)
+- [x] T-035.2 BoardDb: board.db schema, daily backup and restore (done when: BoardDb tests pass: a fresh file has the schema, a second write on the same day makes no second backup, 14 backups are kept, restore puts a copy back)
 - [ ] T-035.3 SqliteBoard: the Board's source port on board.db (done when: test/sqliteBoard.test.js runs the board tests FileSource passes today against SqliteBoard and they pass)
 - [ ] T-035.4 Epic text: doit epic show, write and append (done when: CLI tests pass for show, show --section, write from stdin, write --section and append, and doit help lists the three)
 - [ ] T-035.5 Import and check: doit board import and doit board check (done when: Importing test/fixtures/epics into an empty board.db and running check reports no difference; a changed task field is reported)
