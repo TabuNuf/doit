@@ -1,14 +1,13 @@
-// ChangeWatcher: tells listeners when files the board shows change on disk. Watches the data folder,
-// each project's docs folder and each epic worktree's docs folder; many events become one.
+// ChangeWatcher: tells listeners when what the board shows changes on disk. Watches the data folder
+// (board.db, settings) and each project's docs folder (docs); many events become one.
 
 import fs from "node:fs";
 import path from "node:path";
 
 export class ChangeWatcher {
-  /** `home` is the data folder. `debounce` and `rescan` are in ms (rescan finds new worktrees). */
-  constructor(settingsFile, worktrees, home, { debounce = 300, rescan = 5000 } = {}) {
+  /** `home` is the data folder. `debounce` and `rescan` are in ms (rescan finds docs folders that appeared). */
+  constructor(settingsFile, home, { debounce = 300, rescan = 5000 } = {}) {
     this.settingsFile = settingsFile;
-    this.worktrees = worktrees;
     this.home = home;
     this.debounce = debounce;
     this.listeners = new Set();
@@ -49,10 +48,7 @@ export class ChangeWatcher {
     const out = [this.home];
     let projects = [];
     try { projects = this.settingsFile.read().projects; } catch { /* unreadable settings: watch what we can */ }
-    for (const p of projects) {
-      out.push(path.join(p.path, p.docs));
-      for (const { root } of this.worktrees.find(p.path)) out.push(path.join(root, p.docs));
-    }
+    for (const p of projects) out.push(path.join(p.path, p.docs));
     return out;
   }
 

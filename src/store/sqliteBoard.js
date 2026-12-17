@@ -38,7 +38,7 @@ export class SqliteBoard {
   /** Puts the project's epics and tasks (loadTasks output, archived included) into the tables, in the order of each epic's lines.
    *  A project that has rows is refused unless `replace`, which clears them first. Returns how many epics and tasks. */
   importProject(projectId, epics, tasks, replace = false) {
-    this.#requireProject(projectId);
+    if (!this.projects().some(p => p.id === projectId)) throw new Error(`No project ${projectId}`);
     return this.boardDb.atomic(() => {
       const db = this.boardDb.db;
       if (db.prepare("SELECT 1 FROM epics WHERE project = ?").get(projectId)) {
@@ -176,6 +176,7 @@ export class SqliteBoard {
   }
 
   #row(projectId, epicId) {
+    this.#ensure(projectId);
     return this.boardDb.db.prepare("SELECT * FROM epics WHERE project = ? AND id = ?").get(projectId, epicId);
   }
 
@@ -190,9 +191,16 @@ export class SqliteBoard {
     return { ...epic, status: row.status, closed: row.closed, archivedOn: row.archived, completed: row.place === "completed", parked: row.place === "parked", lines };
   }
 
-  /** The stored text with the Status, Closed and Archived lines put back under the title. */
+  /** The stored text with the Status, Closed and Archived lines put back: on the first header line (Game, Goal, Order, Design...)
+   *  above the first section, as the file had them, else under the title. */
   #document(row) {
-    return setArchived(setClosed(setStatus(row.text, row.status), row.closed), row.archived);
+    const head = row.text.search(/^## /m), lines = row.text.split("\n");
+    let at = -1, offset = 0;
+    for (let i = 0; i < lines.length && (head < 0 || offset < head); offset += lines[i].length + 1, i++) {
+      if (i > 0 && /^[A-Z][\w ]*: /.test(lines[i]) && !/^(In short|Why it exists):/.test(lines[i])) { at = i; break; }
+    }
+    const text = at < 0 ? setStatus(row.text, row.status) : [...lines.slice(0, at), `Status: ${row.status}`, ...lines.slice(at)].join("\n");
+    return setArchived(setClosed(text, row.closed), row.archived);
   }
 
   /** A task row as parseTaskFile gives it: the fields that are set, the description and an empty comments list. */
@@ -212,5 +220,19 @@ export class SqliteBoard {
 
   #requireProject(projectId) {
     if (!this.projects().some(p => p.id === projectId)) throw new Error(`No project ${projectId}`);
+    this.#ensure(projectId);
   }
+
+  /** A registered project with no rows yet and epic files on disk is imported on first use (the move from files, and a project added by hand). */
+  #ensure(projectId) {
+    if (!this.files || this.#importing || this.#seen.has(projectId)) return;
+    if (!this.boardDb.db.prepare("SELECT 1 FROM epics WHERE project = ?").get(projectId) && this.files.hasEpicFiles(projectId)) {
+      this.#importing = true;
+      try { new BoardMigration(this.files, this, null).import(projectId, { replace: false }); } finally { this.#importing = false; }
+    }
+    this.#seen.add(projectId);
+  }
+
+  #importing = false;
+  #seen = new Set();
 }

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Cli } from "../src/cli/cli.js";
 import { setup } from "./helpers.js";
+import { makeBoard } from "../src/root.js";
 import { keyValues } from "../src/cli/parse.js";
 
 function run(board, ...args) {
@@ -40,35 +41,35 @@ test("errors go to stderr with exit code 1", t => {
   assert.equal(run(s.board, "frobnicate").code, 1);
 });
 
-test("epic close moves the epic's task files to the archive", t => {
+test("epic close archives the epic's done tasks and leaves open ones hidden", t => {
   const s = setup(); t.after(s.cleanup);
   const b = s.board;
   run(b, "set", "game/T-014.2", "state=done");
   run(b, "set", "game/T-014.3", "state=progress");
   run(b, "set", "game/T-009.1", "state=progress");
-  assert.ok(s.exists("Epics/Tasks/T-014.2.md"));
   assert.match(run(b, "epic", "close", "game", "EPIC-014").out, /Archived 1 task files of EPIC-014/);
-  assert.ok(!s.exists("Epics/Tasks/T-014.2.md") && s.exists("Archive/Tasks/T-014.2.md"), "the done task is archived");
-  assert.ok(s.exists("Epics/Tasks/T-014.3.md") && !s.exists("Archive/Tasks/T-014.3.md"), "the open task is left, hidden");
-  assert.ok(s.exists("Epics/Tasks/T-009.1.md"), "another epic's task is untouched");
-  assert.ok(!s.exists("Epics/EPIC-014-online-lobby.md"), "epic file left in Epics/");
-  assert.match(s.read("Epics/Completed/EPIC-014-online-lobby.md"), /^Status: Done$/m);
+  assert.equal(s.board.get("game/T-014.2").state, "archived", "the done task is archived");
+  assert.deepEqual([s.board.get("game/T-014.3").state, s.board.get("game/T-014.3").hidden], ["progress", true], "the open task is left, hidden");
+  assert.deepEqual([s.board.get("game/T-009.1").state, s.board.get("game/T-009.1").hidden], ["progress", false], "another epic's task is untouched");
+  assert.ok(!s.board.view({ project: "game" }).epics.some(e => e.id === "EPIC-014"), "the epic is no longer open");
+  assert.match(s.board.epicDocument("game", "EPIC-014").text, /^Status: Done$/m);
   assert.equal(s.board.epicDocument("game", "EPIC-014").completed, true);
   assert.equal(run(b, "epic", "close", "game", "EPIC-099").code, 1);
   assert.match(run(b, "help").out, /doit epic close.*completed task files, leave open ones hidden/);
 });
 
-test("set blocks= round-trips through the task file, and an empty value clears it", t => {
+test("set blocks= round-trips through a fresh board, and an empty value clears it", t => {
   const s = setup(); t.after(s.cleanup);
   s.board.addTask({ project: "game", epic: "EPIC-014", title: "Decide the region list", owner: "human" });
   assert.equal(run(s.board, "set", "game/T-014.4", "blocks=T-014.2").code, 0);
-  assert.match(s.read("Epics/Tasks/T-014.4.md"), /^blocks: T-014.2$/m);
+  const fresh = () => makeBoard({ home: s.home, now: () => s.clock.t, log: { record() {} } });
+  assert.equal(fresh().get("game/T-014.4").blocks, "T-014.2");
   assert.equal(s.board.get("game/T-014.4").blocks, "T-014.2");
   assert.match(run(s.board, "show", "game/T-014.4").out, /^blocks: T-014.2$/m);
   assert.match(run(s.board, "set", "game/T-014.4", "blocks=lobby").err, /Blocks must name a task/);
   run(s.board, "set", "game/T-014.4", "blocks=");
   assert.equal(s.board.get("game/T-014.4").blocks, null);
-  assert.match(s.read("Epics/Tasks/T-014.4.md"), /^blocks: $/m);
+  assert.equal(fresh().get("game/T-014.4").blocks, null);
 });
 
 test("agent, model and effort: flags, keys, check, owner hiding, help", t => {

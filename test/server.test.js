@@ -4,7 +4,6 @@ import path from "node:path";
 import { HttpServer } from "../src/server/server.js";
 import { ChangeWatcher } from "../src/store/changeWatcher.js";
 import { SettingsFile } from "../src/store/settings.js";
-import { EpicWorktrees } from "../src/store/worktrees.js";
 import { setup } from "./helpers.js";
 import fs from "node:fs";
 import os from "node:os";
@@ -75,7 +74,7 @@ test("POST /api/epics/<project>/<id>/move to completed closes an open epic; a se
   const first = await post("/api/epics/game/EPIC-014/move", { to: "completed" });
   assert.equal(first.status, 200);
   assert.equal(first.body.archivedTasks, 0);
-  assert.ok(s.exists("Epics/Completed/EPIC-014-online-lobby.md"));
+  assert.ok(s.board.view({ project: "game" }).closedEpics.some(e => e.id === "EPIC-014"));
   const second = await post("/api/epics/game/EPIC-014/move", { to: "completed" });
   assert.equal(second.status, 200);
   assert.equal(second.body.moved, false);
@@ -102,7 +101,7 @@ test("POST /api/epics/<project>/<id>/move parks and reopens an epic; an unknown 
 
 test("GET /api/events sends changed on connect and after a task is written", async t => {
   const s = setup(); t.after(s.cleanup);
-  const watcher = new ChangeWatcher(new SettingsFile(s.home), new EpicWorktrees(), s.home, { debounce: 60, rescan: 100000 });
+  const watcher = new ChangeWatcher(new SettingsFile(s.home), s.home, { debounce: 60, rescan: 100000 });
   const server = new HttpServer(s.board, path.join(import.meta.dirname, "..", "web"), null, null, null, watcher);
   const port = await server.listen(0);
   t.after(() => server.close());

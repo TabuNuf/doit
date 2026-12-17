@@ -1,21 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { setup } from "./helpers.js";
+import { makeBoard } from "../src/root.js";
 import { parseTaskFile, formatTaskFile } from "../src/store/markdown.js";
 
-const taskFile = s => {
-  const dir = path.join(s.game, "GameDocs", "Epics", "Tasks");
-  return fs.readFileSync(path.join(dir, fs.readdirSync(dir).find(f => f.startsWith("T-014.4"))), "utf8");
-};
+/** T-014.4 as a second board over the same board.db reads it. */
+const fresh = s => makeBoard({ home: s.home, now: () => s.clock.t, log: { record() {} } }).get("game/T-014.4");
+const three = x => [x.agent, x.model, x.effort];
 
 test("add stores the three and a fresh board reads them back", t => {
   const s = setup(); t.after(s.cleanup);
   s.board.addTask({ project: "game", epic: "EPIC-014", title: "X", agent: "batch-builder", model: "Sonnet 5.5", effort: "medium" });
   const got = s.board.get("game/T-014.4");
   assert.deepEqual([got.agent, got.model, got.effort], ["batch-builder", "Sonnet 5.5", "medium"]);
-  assert.match(taskFile(s), /agent: batch-builder\nmodel: Sonnet 5.5\neffort: medium/);
+  assert.deepEqual(three(fresh(s)), ["batch-builder", "Sonnet 5.5", "medium"]);
 });
 
 test("update sets and clears each; a bad effort lists the five", t => {
@@ -40,7 +38,7 @@ test("owner ai to human to ai keeps all three", t => {
     b.update("game/T-014.4", { owner });
     const got = b.get("game/T-014.4");
     assert.deepEqual([got.agent, got.model, got.effort], ["a", "m", "high"]);
-    assert.match(taskFile(s), /agent: a\nmodel: m\neffort: high/);
+    assert.deepEqual(three(fresh(s)), ["a", "m", "high"]);
   }
 });
 

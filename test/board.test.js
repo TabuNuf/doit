@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { setup } from "./helpers.js";
+import { makeBoard } from "../src/root.js";
 
 test("open tasks follow epic status; ticked and completed epics stay out", t => {
   const s = setup(); t.after(s.cleanup);
@@ -16,37 +17,22 @@ test("open tasks follow epic status; ticked and completed epics stay out", t => 
 
 test("completing ticks the epic line; reopening unticks it", t => {
   const s = setup(); t.after(s.cleanup);
+  const done = () => s.board.view({ project: "game" }).epics.find(e => e.id === "EPIC-014").done;
   s.board.update("game/T-014.2", { state: "done" });
-  assert.match(s.read("Epics/EPIC-014-online-lobby.md"), /- \[x\] T-014.2 Host migration/);
+  assert.deepEqual([s.board.get("game/T-014.2").ticked, done()], [true, 2]);
   assert.equal(s.board.get("game/T-014.2").completed, "2026-11-20 09:00");
   s.board.update("game/T-014.2", { state: "todo" });
-  assert.match(s.read("Epics/EPIC-014-online-lobby.md"), /- \[ \] T-014.2 Host migration/);
+  assert.deepEqual([s.board.get("game/T-014.2").ticked, done()], [false, 1]);
 });
 
-test("a tick edited outside Doit loses to the task file's open state, and the next save clears it", t => {
-  const s = setup(); t.after(s.cleanup);
-  s.board.update("game/T-014.2", { state: "done" });
-  s.board.update("game/T-014.2", { state: "todo" });
-  const file = "Epics/EPIC-014-online-lobby.md";
-  const count = () => s.board.view({ project: "game" }).epics.find(e => e.id === "EPIC-014").done;
-  const honest = count();
-  fs.writeFileSync(path.join(s.game, "GameDocs", file), s.read(file).replace("- [ ] T-014.2", "- [x] T-014.2"));
-  assert.equal(count(), honest, "the bar follows the task's state, not the stray tick");
-  assert.equal(s.board.get("game/T-014.2").ticked, false);
-  s.board.update("game/T-014.2", { state: "todo" });
-  assert.match(s.read(file), /- \[ \] T-014.2 Host migration/);
-});
-
-test("archiving moves the task file out of Tasks/ and restore brings it back", t => {
+test("archiving takes the task off the open list and restore brings it back", t => {
   const s = setup(); t.after(s.cleanup);
   s.board.update("game/T-014.3", { state: "archived" });
-  assert.ok(s.exists("Archive/Tasks/T-014.3.md"));
-  assert.ok(!s.exists("Epics/Tasks/T-014.3.md"));
   assert.ok(!s.board.list({ project: "game" }).some(x => x.id === "T-014.3"), "archived task is not listed as open");
   assert.equal(s.board.list({ project: "game", state: "archived" }).filter(x => x.id === "T-014.3").length, 1);
   s.board.update("game/T-014.3", { state: "todo" });
-  assert.ok(s.exists("Epics/Tasks/T-014.3.md"));
-  assert.ok(!s.exists("Archive/Tasks/T-014.3.md"));
+  assert.ok(s.board.list({ project: "game" }).some(x => x.id === "T-014.3"));
+  assert.ok(!s.board.list({ project: "game", state: "archived" }).some(x => x.id === "T-014.3"));
 });
 
 test("a passed deadline archives at the next read", t => {
@@ -83,21 +69,12 @@ test("a done task of a closed epic stays in Completed until the kept days pass",
   assert.match(s.board.get("game/T-014.2").archived, /kept 3 days/);
 });
 
-test("a task file in Archive/ counts as archived whatever its state says", t => {
-  const s = setup(); t.after(s.cleanup);
-  s.board.update("game/T-014.2", { state: "done" });
-  fs.mkdirSync(path.join(s.game, "GameDocs/Archive/Tasks"), { recursive: true });
-  fs.renameSync(path.join(s.game, "GameDocs/Epics/Tasks/T-014.2.md"), path.join(s.game, "GameDocs/Archive/Tasks/T-014.2.md"));
-  const tasks = s.board.view({ project: "game", archived: true }).tasks;
-  assert.equal(tasks.find(x => x.id === "T-014.2").state, "archived");
-  assert.ok(!tasks.some(x => x.state === "done"));
-});
-
 test("adding a task appends to the epic and lands at the bottom of Active", t => {
   const s = setup(); t.after(s.cleanup);
   const added = s.board.addTask({ project: "game", epic: "EPIC-014", title: "Lobby browser", owner: "human", doneWhen: "lists lobbies" });
   assert.equal(added.id, "T-014.4");
-  assert.match(s.read("Epics/EPIC-014-online-lobby.md"), /- \[ \] T-014.3 Show ping\n- \[ \] T-014.4 Lobby browser \(done when: lists lobbies\)\n/);
+  assert.deepEqual(s.board.list({ project: "game", epic: "EPIC-014" }).map(x => x.id).slice(-2), ["T-014.3", "T-014.4"]);
+  assert.equal(s.board.get("game/T-014.4").doneWhen, "lists lobbies");
   const active = s.board.list({ project: "game", state: "active" });
   assert.equal(active.at(-1).id, "T-014.4");
   assert.throws(() => s.board.addTask({ project: "game", epic: "EPIC-013", title: "x" }), /No open epic/);
@@ -118,7 +95,7 @@ test("comments, description and owner persist in the task file", t => {
 test("new epic and new project", t => {
   const s = setup(); t.after(s.cleanup);
   assert.equal(s.board.addEpic("game", "Fog of war"), "EPIC-017");
-  assert.ok(s.exists("Epics/EPIC-017-fog-of-war.md"));
+  assert.equal(s.board.view({ project: "game" }).epics.find(e => e.id === "EPIC-017").name, "Fog of war");
   const p = s.board.addProject({ name: "Storm Haven", path: s.root + "/storm" });
   assert.equal(p.id, "storm-haven");
   assert.deepEqual(s.board.view({ project: "storm-haven" }).epics.map(e => e.name), ["Bugs (rolling)"]);
@@ -171,7 +148,7 @@ test("move places a task between neighbours, across sections and at the top", t 
 test("closing an epic writes the date; it is closed, then archived after the kept days; no date means archived", t => {
   const s = setup(); t.after(s.cleanup);
   s.board.closeEpic("game", "EPIC-014");
-  assert.match(s.read("Epics/Completed/EPIC-014-online-lobby.md"), /^Status: Done\nClosed: 2026-11-20\n/m);
+  assert.match(s.board.epicDocument("game", "EPIC-014").text, /^Status: Done\nClosed: 2026-11-20\n/m);
   const find = (id) => s.board.view({ project: "game" }).closedEpics.find(e => e.id === id);
   assert.deepEqual([find("EPIC-014").closed, find("EPIC-014").archived], ["2026-11-20", false]);
   assert.equal(find("EPIC-014").total, 3);
@@ -191,24 +168,24 @@ const placeOf = (s, id) => {
   return c && (c.archived ? "archived" : "completed");
 };
 
-test("parking a Planned epic files it in Parked/ and reopening files it back in Epics/", t => {
+test("parking a Planned epic sets it Parked and reopening sets it Planned", t => {
   const s = setup(); t.after(s.cleanup);
   s.board.moveEpic("game", "EPIC-016", "open");
   assert.equal(placeOf(s, "EPIC-016"), "open");
-  assert.ok(s.exists("Epics/EPIC-016-store.md") && !s.exists("Parked/EPIC-016-store.md"));
   const r = s.board.moveEpic("game", "EPIC-016", "parked");
   assert.equal(r.moved, true);
-  assert.ok(s.exists("Epics/Parked/EPIC-016-store.md") && !s.exists("Epics/EPIC-016-store.md"));
-  assert.match(s.read("Epics/Parked/EPIC-016-store.md"), /^Status: Parked$/m);
+  const doc = () => s.board.epicDocument("game", "EPIC-016");
+  assert.deepEqual([doc().parked, doc().status], [true, "Parked"]);
+  assert.match(doc().text, /^Status: Parked$/m);
   assert.equal(placeOf(s, "EPIC-016"), "parked");
   s.board.moveEpic("game", "EPIC-016", "open");
-  assert.match(s.read("Epics/EPIC-016-store.md"), /^Status: Planned$/m);
+  assert.deepEqual([doc().parked, doc().status], [false, "Planned"]);
 });
 
 test("an Active epic is refused for Parked, and a same-place move does nothing", t => {
   const s = setup(); t.after(s.cleanup);
   assert.throws(() => s.board.moveEpic("game", "EPIC-014", "parked"), /only a Planned epic can be parked/);
-  assert.ok(s.exists("Epics/EPIC-014-online-lobby.md"));
+  assert.equal(placeOf(s, "EPIC-014"), "open");
   assert.deepEqual(s.board.moveEpic("game", "EPIC-014", "open").moved, false);
   assert.deepEqual(s.board.moveEpic("game", "EPIC-016", "parked").moved, false);
   assert.throws(() => s.board.moveEpic("game", "EPIC-014", "nowhere"), /to must be one of/);
@@ -223,11 +200,12 @@ test("completed, archived and back: Archived line, tasks restored by their close
   const finished = s.board.get("game/T-014.2").completed;
   s.board.moveEpic("game", "EPIC-014", "completed");
   assert.equal(placeOf(s, "EPIC-014"), "completed");
-  assert.doesNotMatch(s.read("Epics/Completed/EPIC-014-online-lobby.md"), /Archived:/);
+  const lobby = () => s.board.epicDocument("game", "EPIC-014").text;
+  assert.doesNotMatch(lobby(), /Archived:/);
   assert.equal(s.board.moveEpic("game", "EPIC-014", "completed").moved, false);
 
   s.board.moveEpic("game", "EPIC-014", "archived");
-  assert.match(s.read("Epics/Completed/EPIC-014-online-lobby.md"), /^Closed: 2026-11-20\nArchived: 2026-11-20\n/m);
+  assert.match(lobby(), /^Closed: 2026-11-20\nArchived: 2026-11-20\n/m);
   assert.equal(placeOf(s, "EPIC-014"), "archived");
   s.board.moveEpic("game", "EPIC-014", "completed");
   assert.equal(placeOf(s, "EPIC-014"), "completed");
@@ -236,25 +214,24 @@ test("completed, archived and back: Archived line, tasks restored by their close
   const r = s.board.moveEpic("game", "EPIC-014", "open");
   assert.equal(r.restoredTasks, 1);
   assert.equal(placeOf(s, "EPIC-014"), "open");
-  const text = s.read("Epics/EPIC-014-online-lobby.md");
+  const text = lobby();
   assert.match(text, /^Status: Planned$/m);
   assert.doesNotMatch(text, /Closed:|Archived:/);
   const done = s.board.get("game/T-014.2"), todo = s.board.get("game/T-014.4"), hand = s.board.get("game/T-014.3");
   assert.deepEqual([done.state, done.ticked, done.completed], ["done", true, finished]);
   assert.deepEqual([todo.state, todo.completed], ["todo", null]);
   assert.equal(hand.state, "archived");
-  assert.ok(s.exists("Epics/Tasks/T-014.4.md") && !s.exists("Archive/Tasks/T-014.4.md"));
 });
 
 test("archiving an open epic closes it with both lines; an epic archived by date cannot be un-archived by line", t => {
   const s = setup(); t.after(s.cleanup);
   const r = s.board.moveEpic("game", "EPIC-014", "archived");
   assert.equal(r.archivedTasks, 0, "open tasks are hidden, not archived");
-  assert.match(s.read("Epics/Completed/EPIC-014-online-lobby.md"), /^Status: Done\nClosed: 2026-11-20\nArchived: 2026-11-20\n/m);
+  assert.match(s.board.epicDocument("game", "EPIC-014").text, /^Status: Done\nClosed: 2026-11-20\nArchived: 2026-11-20\n/m);
   assert.equal(placeOf(s, "EPIC-014"), "archived");
   assert.throws(() => s.board.moveEpic("game", "EPIC-013", "completed"), /archived by date/);
   s.board.moveEpic("game", "EPIC-013", "open");
-  assert.match(s.read("Epics/EPIC-013-netplay.md"), /^Status: Planned$/m);
+  assert.match(s.board.epicDocument("game", "EPIC-013").text, /^Status: Planned$/m);
 });
 test("the board view carries after on open and parked epics", t => {
   const s = setup(); t.after(s.cleanup);
@@ -265,31 +242,31 @@ test("the board view carries after on open and parked epics", t => {
 
 test("closing an epic waits for its open Check in play task, by close and by move", t => {
   const s = setup(); t.after(s.cleanup);
-  const file = path.join(s.game, "GameDocs", "Epics", "EPIC-014-online-lobby.md");
-  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("- Batch A: development", "- Batch A: development\n- Check in play: T-014.3"));
+  s.board.appendEpicText("game", "EPIC-014", "Test plan", "- Check in play: T-014.3");
   const refused = /EPIC-014 waits for T-014\.3, Check in play\. Finish it, then close\./;
   assert.throws(() => s.board.closeEpic("game", "EPIC-014"), refused);
   assert.throws(() => s.board.moveEpic("game", "EPIC-014", "completed"), refused);
   assert.throws(() => s.board.moveEpic("game", "EPIC-014", "archived"), refused);
   assert.equal(s.board.get("game/T-014.2").state, "todo", "nothing archived by a refused close");
-  assert.ok(s.exists("Epics/EPIC-014-online-lobby.md") && !s.exists("Archive/Tasks/T-014.2.md"));
+  assert.equal(placeOf(s, "EPIC-014"), "open");
   s.board.update("game/T-014.3", { state: "done" });
   assert.equal(s.board.closeEpic("game", "EPIC-014"), 1);
 });
 
 test("an epic whose Check in play line says none closes as before", t => {
   const s = setup(); t.after(s.cleanup);
-  const file = path.join(s.game, "GameDocs", "Epics", "EPIC-014-online-lobby.md");
-  fs.writeFileSync(file, fs.readFileSync(file, "utf8") + "- Check in play: none\n");
+  s.board.appendEpicText("game", "EPIC-014", "Test plan", "- Check in play: none");
   assert.equal(s.board.closeEpic("game", "EPIC-014"), 0);
 });
 
-test("a sibling EPIC-nnn-name.notes.md file is in no epic list, whichever folder it is in", t => {
+test("a sibling EPIC-nnn-name.notes.md file is not imported as an epic, whichever folder it is in", t => {
   const s = setup(); t.after(s.cleanup);
   const root = path.join(s.game, "GameDocs", "Epics");
   const notes = (dir, n, name) => fs.writeFileSync(path.join(root, dir, `EPIC-${n}-${name}.notes.md`), `# EPIC-${n}: ${name}, notes\n\nStatus: Active\n`);
   notes("", "014", "online-lobby"); notes("Parked", "016", "store"); notes("Completed", "013", "netplay");
-  const v = s.board.view({ project: "game", archived: true });
+  const fresh = makeBoard({ home: path.join(s.root, "home2"), now: () => s.clock.t }); // imports the folder with the notes in it
+  fresh.addProject({ name: "Game", path: s.game, docs: "GameDocs" });
+  const v = fresh.view({ project: "game", archived: true });
   const ids = [...v.epics, ...v.parkedEpics, ...v.closedEpics].map(e => e.id);
   assert.deepEqual(ids.sort(), ["EPIC-009", "EPIC-013", "EPIC-014", "EPIC-016"]);
   assert.ok(![...v.epics, ...v.parkedEpics, ...v.closedEpics].some(e => /notes/.test(e.title)));
@@ -324,43 +301,13 @@ test("closing an epic archives its done tasks and hides the open ones, which com
   s.board.update(`game/${d}`, { state: "done" });
   assert.equal(s.board.closeEpic("game", id), 1);
   for (const x of [a, b, c]) {
-    assert.ok(s.exists(`Epics/Tasks/${x}.md`) && !s.exists(`Archive/Tasks/${x}.md`), `${x} stays unarchived`);
+    assert.notEqual(s.board.get(`game/${x}`).state, "archived", `${x} stays unarchived`);
     assert.equal(s.board.get(`game/${x}`).hidden, true);
   }
-  assert.ok(s.exists(`Archive/Tasks/${d}.md`));
+  assert.equal(s.board.get(`game/${d}`).state, "archived");
   assert.ok(!s.board.list({ project: "game" }).some(x => x.epic === id));
   s.board.moveEpic("game", id, "open");
   assert.deepEqual(s.board.list({ project: "game", epic: id }).map(x => `${x.id}:${x.state}`), [`${a}:todo`, `${b}:progress`, `${c}:backlog`]);
-});
-
-test("a hidden task whose file is moved to the archive by hand reads as archived and not hidden", t => {
-  const s = setup(); t.after(s.cleanup);
-  s.board.update("game/T-016.1", { owner: "human" });
-  assert.equal(s.board.get("game/T-016.1").hidden, true);
-  const docs = path.join(s.game, "GameDocs"), arch = path.join(docs, "Archive", "Tasks");
-  fs.mkdirSync(arch, { recursive: true });
-  fs.renameSync(path.join(docs, "Epics", "Tasks", "T-016.1.md"), path.join(arch, "T-016.1.md"));
-  const moved = s.board.get("game/T-016.1");
-  assert.deepEqual([moved.state, moved.hidden], ["archived", false]);
-  assert.ok(s.board.list({ state: "archived" }).some(x => x.id === "T-016.1"));
-});
-
-test("an epic left in Epics/ with Status Parked by hand is listed, hidden and moved as parked", t => {
-  const s = setup(); t.after(s.cleanup);
-  const id = s.board.addEpic("game", "Hand parked", "Planned");
-  const task = s.board.addTask({ project: "game", epic: id, title: "Wait", state: "todo" });
-  const dir = path.join(s.game, "GameDocs", "Epics");
-  const file = fs.readdirSync(dir).find(f => f.startsWith(id));
-  const text = fs.readFileSync(path.join(dir, file), "utf8");
-  fs.writeFileSync(path.join(dir, file), text.replace(/^Status: Planned$/m, "Status: Parked"));
-  const v = s.board.view({ project: "game" });
-  assert.ok(v.parkedEpics.some(e => e.id === id) && !v.epics.some(e => e.id === id));
-  assert.ok(!v.tasks.some(x => x.id === task.id));
-  assert.equal(s.board.get(`game/${task.id}`).hidden, true);
-  assert.equal(s.board.moveEpic("game", id, "parked").moved, false);
-  s.board.moveEpic("game", id, "open");
-  assert.ok(s.board.view({ project: "game" }).epics.some(e => e.id === id));
-  assert.equal(s.board.get(`game/${task.id}`).hidden, false);
 });
 
 test("the board view sends each epic's check task and each project's page facts", t => {
@@ -369,8 +316,7 @@ test("the board view sends each epic's check task and each project's page facts"
   const build = s.board.addTask({ project: "game", epic: id, title: "Build" });
   const check = s.board.addTask({ project: "game", epic: id, title: "Check in play", owner: "human" });
   s.board.update(`game/${build.id}`, { blocks: check.id });
-  const dir = path.join(s.game, "GameDocs", "Epics"), file = fs.readdirSync(dir).find(f => f.startsWith(id));
-  fs.appendFileSync(path.join(dir, file), `\n## Test plan\n\n- Check in play: ${check.id}\n`);
+  s.board.appendEpicText("game", id, "Test plan", `- Check in play: ${check.id}`);
   const v = s.board.view({ project: "game" });
   assert.equal(v.epics.find(e => e.id === id).check, check.id);
   const page = v.pages.game;
@@ -386,7 +332,7 @@ test("a completed epic's document carries its own tasks, archived ones included;
   s.board.update(`game/${a}`, { state: "done" });
   assert.equal(s.board.epicDocument("game", id).tasks, undefined);
   assert.equal(s.board.epicDocument("game", id).open, true);
-  assert.equal(s.board.epicDocument("game", id).path, `Epics/${id}-done-soon.md`);
+  assert.equal(s.board.epicDocument("game", id).path, null, "no file behind it");
   s.board.closeEpic("game", id);
   const doc = s.board.epicDocument("game", id);
   assert.equal(doc.completed, true);

@@ -1,7 +1,5 @@
 // T-023.8: a campaign for several projects (here Bunny Bunker and Good Box): the Game line, the pick, the touches, the CLI and the page.
 import test from "node:test";
-import fs from "node:fs";
-import path from "node:path";
 import assert from "node:assert/strict";
 import { makeServer, makeContacts } from "../src/root.js";
 import { setup, addProfiles } from "./helpers.js";
@@ -21,7 +19,7 @@ test("a campaign for two games: the Game line lists both, Add contacts picks fit
   const made = run("campaign", "add", "polyspice-marketing", "Joint push", "--game", "bunny-bunker, good-box,bunny-bunker");
   assert.equal(made.code, 0, made.err);
   const epic = made.out.trim();
-  assert.match(fs.readFileSync(path.join(s.root, "marketing", "Docs", "Epics", `${epic}-joint-push.md`), "utf8"), /^Game: bunny-bunker, good-box$/m);
+  assert.match(s.board.epicDocument("polyspice-marketing", epic).text, /^Game: bunny-bunker, good-box$/m);
   const e = s.board.view({ project: "polyspice-marketing" }).epics.find(x => x.id === epic);
   assert.deepEqual(e.games, ["bunny-bunker", "good-box"]);
   assert.equal(run("campaign", "add", "polyspice-marketing", "X", "--game", "bunny-bunker,nope").code, 1);

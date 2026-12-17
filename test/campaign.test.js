@@ -22,9 +22,9 @@ function world(t) {
   return { ...s, book, epic };
 }
 
-test("an epic file carries Game and Event under Status and the board exposes them", t => {
+test("an epic carries Game and Event under Status and the board exposes them", t => {
   const w = world(t);
-  assert.match(w.read("Epics/EPIC-017-next-fest.md"), /Status: Active\nGame: bunny-bunker\nEvent: 2027-02-01\nGoal:/);
+  assert.match(w.board.epicDocument("game", w.epic).text, /Status: Active\nGame: bunny-bunker\nEvent: 2027-02-01\nGoal:/);
   const e = w.board.view({ project: "game" }).epics.find(x => x.id === w.epic);
   assert.equal(e.game, "bunny-bunker");
   assert.equal(e.event, "2027-02-01");

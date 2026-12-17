@@ -14,7 +14,6 @@ import { ClaudeView } from "./domain/claude.js";
 import { Outreach } from "./domain/outreach.js";
 import { Ratings } from "./domain/ratings.js";
 import { DocsFiles } from "./store/docsFolder.js";
-import { FileSource } from "./store/source.js";
 import { BoardDb } from "./store/boardDb.js";
 import { ProjectList } from "./store/projectList.js";
 import { SqliteBoard } from "./store/sqliteBoard.js";
@@ -32,7 +31,6 @@ import { MailAccount } from "./store/mailAccount.js";
 import { SmtpSender } from "./store/smtpSender.js";
 import { ImapMailbox } from "./store/imapMailbox.js";
 import { ProfileShelf } from "./store/profileShelf.js";
-import { EpicWorktrees } from "./store/worktrees.js";
 import { ChangeWatcher } from "./store/changeWatcher.js";
 import { Cli } from "./cli/cli.js";
 import { HttpServer } from "./server/server.js";
@@ -45,12 +43,12 @@ export function makeActivity({ home = dataDir(), now } = {}) {
   return new ActivityLog(new ActivityFile(home), now);
 }
 
-/** The board, telling the activity log `log` (by default the one in `home`) every change it makes. */
-export function makeBoard({ home = dataDir(), now, log = makeActivity({ home, now }) } = {}) {
-  return new Board(new FileSource(new SettingsFile(home), new EpicWorktrees()), now, (ref, what) => log.record({ ref, what }));
+/** The board over `board.db` (`store`, by default its own), telling the activity log `log` (by default the one in `home`) every change it makes. */
+export function makeBoard({ home = dataDir(), now, log = makeActivity({ home, now }), store = makeBoardDb({ home, now }) } = {}) {
+  return new Board(store.source, now, (ref, what) => log.record({ ref, what }));
 }
 
-/** The board in `board.db` (SqliteBoard over BoardImport) and the migration between the files and it; T-035.7 builds the Board over `source`. */
+/** The board in `board.db` (SqliteBoard over BoardImport) and the migration from the files into it; one per process. */
 export function makeBoardDb({ home = dataDir(), now = () => new Date() } = {}) {
   const settings = new SettingsFile(home);
   const db = new BoardDb(home, now);
@@ -107,11 +105,12 @@ export function makeOutreach({ board, book, festivals, ratings, now, home = data
 
 export function makeCli(options = {}) {
   const log = makeActivity(options);
-  const board = makeBoard({ ...options, log });
+  const store = makeBoardDb(options);
+  const board = makeBoard({ ...options, log, store });
   const readText = file => fs.readFileSync(file, "utf8");
   const { book, festivals, mailroom, games, ratings } = makeMarketing(options);
   const outreach = makeOutreach({ board, book, festivals, ratings, now: options.now, home: options.home });
-  const tools = { readStdin: options.readStdin || (() => fs.readFileSync(0, "utf8")), migration: makeBoardDb(options).migration };
+  const tools = { readStdin: options.readStdin || (() => fs.readFileSync(0, "utf8")), migration: store.migration };
   return new Cli(board, options.out || process.stdout, options.err || process.stderr, new ClaudeView(board, log, options.now, outreach), book, readText, mailroom, outreach, games, festivals, ratings, tools);
 }
 
@@ -120,7 +119,7 @@ export function makeServer(options = {}) {
   const log = makeActivity(options);
   const board = makeBoard({ ...options, log });
   const home = options.home ?? dataDir();
-  const changes = new ChangeWatcher(new SettingsFile(home), new EpicWorktrees(), home);
+  const changes = new ChangeWatcher(new SettingsFile(home), home);
   const { book, festivals, mailroom, games, ratings } = makeMarketing({ ...options, home });
   const outreach = makeOutreach({ board, book, festivals, ratings, now: options.now, home });
   return new HttpServer(board, webDir, options.commit ?? null, makeDocs({ home, board }), new ClaudeView(board, log, options.now, outreach), changes, book, mailroom, outreach, games, festivals, ratings);

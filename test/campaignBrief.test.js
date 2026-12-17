@@ -42,9 +42,10 @@ test("checkBrief validates occasion, dates and order", () => {
 test("Board.setEpicHeader writes the line, shows it in the view and logs it", t => {
   const s = setup(); t.after(s.cleanup);
   s.board.setEpicHeader("game", "EPIC-014", "Occasion", "release");
-  assert.match(s.read("Epics/EPIC-014-online-lobby.md"), /^Occasion: release$/m);
+  const text = () => s.board.epicDocument("game", "EPIC-014").text;
+  assert.match(text(), /^Occasion: release$/m);
   assert.equal(s.board.view({ project: "game" }).epics.find(e => e.id === "EPIC-014").brief.occasion, "release");
   s.board.setEpicHeader("game", "EPIC-014", "Occasion", "");
-  assert.ok(!/Occasion/.test(s.read("Epics/EPIC-014-online-lobby.md")));
+  assert.ok(!/Occasion/.test(text()));
   assert.throws(() => s.board.setEpicHeader("game", "EPIC-999", "Occasion", "x"), /No epic/);
 });

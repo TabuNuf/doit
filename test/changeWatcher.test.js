@@ -4,11 +4,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { ChangeWatcher } from "../src/store/changeWatcher.js";
 import { SettingsFile } from "../src/store/settings.js";
-import { EpicWorktrees } from "../src/store/worktrees.js";
 import { setup } from "./helpers.js";
+import { makeBoard } from "../src/root.js";
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const make = s => new ChangeWatcher(new SettingsFile(s.home), new EpicWorktrees(), s.home, { debounce: 60, rescan: 100000 });
+const make = s => new ChangeWatcher(new SettingsFile(s.home), s.home, { debounce: 60, rescan: 100000 });
 const started = () => wait(150); // FSEvents needs a moment before it reports
 
 test("three quick writes give one event", async t => {
@@ -39,6 +39,20 @@ test("a project added after start is watched", async t => {
   fs.writeFileSync(path.join(other, "Docs", "Epics", "x.md"), "x");
   await wait(400);
   assert.ok(n > before);
+});
+
+test("a task written to board.db alone gives one event", async t => {
+  const s = setup(); t.after(s.cleanup);
+  const board = makeBoard({ home: s.home, now: () => s.clock.t, log: { record() {} } }); // no activity log write beside it
+  board.list({ project: "game" });
+  const w = make(s); t.after(() => w.close());
+  let n = 0;
+  w.subscribe(() => n++);
+  await started();
+  n = 0;
+  board.update("game/T-014.2", { state: "progress" });
+  await wait(400);
+  assert.equal(n, 1);
 });
 
 test("no event after close or unsubscribe, and a missing folder is skipped", async t => {

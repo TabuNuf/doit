@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { makeCli } from "../src/root.js";
+import { makeCli, makeBoard } from "../src/root.js";
 import { morningReport, ClaudeView } from "../src/domain/claude.js";
 import { setup } from "./helpers.js";
 
@@ -57,11 +57,16 @@ test("the morning run changes no task beyond what the sweep archives", t => {
   const s = setup(); t.after(s.cleanup);
   fixtures(s);
   const docs = path.join(s.game, "GameDocs");
-  const before = snapshot(docs), settings = fs.readFileSync(path.join(s.home, "settings.json"), "utf8");
+  const early = () => new Date("2026-11-20T09:00:00"); // reads before the deadline, so the read itself sweeps nothing
+  const tasks = () => new Map(makeBoard({ home: s.home, now: early, log: { record() {} } })
+    .view({ project: "game", archived: true, hidden: true }).tasks.map(x => [x.id, JSON.stringify(x)]));
+  const before = tasks(), files = snapshot(docs), settings = fs.readFileSync(path.join(s.home, "settings.json"), "utf8");
   makeCli({ home: s.home, now: () => s.clock.t, out: { write() {} } }).run(["morning"]);
-  const after = snapshot(docs);
+  const after = tasks();
   const changed = [...new Set([...before.keys(), ...after.keys()])].filter(k => before.get(k) !== after.get(k)).sort();
-  assert.deepEqual(changed, ["Archive/Tasks/T-014.6.md", "Epics/Tasks/T-014.6.md"]);
+  assert.deepEqual(changed, ["T-014.6"]);
+  assert.equal(JSON.parse(after.get("T-014.6")).state, "archived");
+  assert.deepEqual(snapshot(docs), files, "the docs folder is untouched");
   assert.equal(fs.readFileSync(path.join(s.home, "settings.json"), "utf8"), settings);
 });
 
