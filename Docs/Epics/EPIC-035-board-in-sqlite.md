@@ -24,7 +24,7 @@ Source: Tabu, 2026-12-17, in the storage proposal and its three settled question
 7. `[design]` **The board stops reading worktrees** `Decided`
    - Decided: an epic in a worktree reads and writes the same database; `EpicWorktrees` and the per-branch reading in `FileSource` go. The watcher watches the data folder for board changes and the docs folders for docs only.
 8. `[design]` **A deviation from the standard** `Decided`
-   - Decided: the standard writes an epic as a file. Doit records a row in `Docs/Standard/Deviations.md` and its rules in `Docs/ProjectStandards.md`; whether ClaudeStandards changes is Tabu's call (T-035.11).
+   - Decided: the standard writes an epic as a file. Doit records a row in `Docs/Standard/Deviations.md` and its rules in `Docs/ProjectStandards.md`; whether ClaudeStandards changes is Tabu's call (T-035.11); if it does, T-035.13 changes it in the ClaudeStandards repo.
 
 ## Tasks
 
@@ -40,6 +40,7 @@ Source: Tabu, 2026-12-17, in the storage proposal and its three settled question
 - [ ] T-035.10 Rules and docs: Design, CLAUDE.md, ProjectStandards, Deviations (done when: Design.md describes board.db as built, CLAUDE.md and ProjectStandards say how epics are read and written through the CLI, and Deviations.md has the row)
 - [ ] T-035.11 Decide whether ClaudeStandards drops epic files (done when: ClaudeStandards either says epics live in Doit's board.db, or keeps files and Doit's deviation stays)
 - [ ] T-035.12 Check in play (done when: Every check is confirmed, or its failure is a task in this epic)
+- [ ] T-035.13 ClaudeStandards: epics and tasks live in Doit's board.db (done when: No rule or starter file in ClaudeStandards/Standard tells a project to read or write an epic or task file, and the ClaudeStandards CHANGELOG has the line)
 
 Added with `doit add`, never by hand. The last one is "Check in play" for Tabu; the last build task blocks it.
 
@@ -48,6 +49,7 @@ Added with `doit add`, never by hand. The last one is "Check in play" for Tabu; 
 - Batch A: T-035.1 to .3 (Architecture.md, store: board.db handle, board source): development
 - Batch B: T-035.4 to .6 (domain epic text, CLI, importer, web epic page): development
 - Batch C: T-035.7 to .10 (root switch, code removal, every project's files, rules and docs): development, then Audit at the close
+- T-035.13 runs in the ClaudeStandards repo, after T-035.11, outside the batches
 - Performance: none
 - Check in play: T-035.12
 
