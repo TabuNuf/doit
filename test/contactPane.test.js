@@ -6,6 +6,8 @@ import { setup } from "./helpers.js";
 import { detailPane, editRequest } from "../web/contactDetail.js";
 import { channelAdd, channelRemove } from "../web/contactChannels.js";
 import { coveredBlock } from "../web/contactCovered.js";
+import { contactIds } from "../web/marketingView.js";
+import { nextRow } from "../web/listSort.js";
 
 test("a channel is added, edited and removed in the pane, an About text saved, and each change is in marketing.db", async t => {
   const s = setup(); t.after(s.cleanup);
@@ -113,4 +115,14 @@ test("the pane shows Last active, and a dash for a contact with none", () => {
   const c = { id: 3, name: "Bo", types: ["press"], topic: "", email: "", reach: null, genres: [], about: "", notes: "", status: "active", next: "", due: false, channels: [], fit: [], touches: [] };
   assert.match(detailPane({ ...c, active: "2026-11-05" }, [], false, "2026-11-21"), /<dt>Last active<\/dt><dd>2026-11-05<\/dd>/);
   assert.match(detailPane(c, [], false, "2026-11-21"), /<dt>Last active<\/dt><dd>-<\/dd>/);
+});
+
+test("arrow keys move from the main Contacts list into the open Parked rows and back", () => {
+  const m = { contacts: [{ id: 1, name: "A" }, { id: 2, name: "B" }], parked: [{ id: 7 }, { id: 8 }], parkedOpen: true, f: { status: "" }, sort: null };
+  assert.deepEqual(contactIds(m), [1, 2, 7, 8]);
+  assert.equal(nextRow(contactIds(m), 2, "ArrowDown"), 7);
+  assert.equal(nextRow(contactIds(m), 8, "ArrowUp"), 7);
+  assert.equal(nextRow(contactIds(m), 7, "ArrowUp"), 2);
+  assert.deepEqual(contactIds({ ...m, parkedOpen: false }), [1, 2], "closed: parked rows are skipped");
+  assert.deepEqual(contactIds({ ...m, f: { status: "dormant" } }), [1, 2], "a status filter hides them");
 });

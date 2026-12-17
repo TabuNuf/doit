@@ -80,13 +80,19 @@ export function marketingPanes() {
   return filterPane(m.f, m.genres, m.profiles) + middle + detail();
 }
 
+/** The Contacts rows in the order drawn: the main list, then the parked rows when that section is open and no status filter hides it. */
+export function contactIds(m) {
+  const parked = m.parkedOpen && !m.f.status ? m.parked || [] : [];
+  return [...orderContacts(m.contacts || [], m.sort), ...parked].map(c => c.id);
+}
+
 /** Arrow up and down in a Contacts, Festivals or Events list move the selection, and the pane follows; true when the key was one of those. */
 export function marketingKey(ev) {
   const m = S.mk;
   if (S.view !== "marketing" || (ev.key !== "ArrowUp" && ev.key !== "ArrowDown") || ev.altKey || ev.ctrlKey || ev.metaKey) return false;
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName) || ev.target.isContentEditable) return false;
   if (m.pane === "games") return gamesKey(ev);
-  const ids = m.pane === "contacts" ? orderContacts(m.contacts || [], m.sort).map(c => c.id) : EVENT_TAB[m.pane] ? (m.fest || []).map(c => c.id) : null;
+  const ids = m.pane === "contacts" ? contactIds(m) : EVENT_TAB[m.pane] ? (m.fest || []).map(c => c.id) : null;
   if (!ids) return false;
   ev.preventDefault();
   const id = nextRow(ids, m.sel, ev.key);
