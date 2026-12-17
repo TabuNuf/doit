@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { setup } from "./helpers.js";
+import { setup, formatTaskFile } from "./helpers.js";
 import { makeBoard } from "../src/root.js";
-import { parseTaskFile, formatTaskFile } from "../src/store/markdown.js";
+import { parseTaskFile } from "../src/store/markdown.js";
 
 /** T-014.4 as a second board over the same board.db reads it. */
 const fresh = s => makeBoard({ home: s.home, now: () => s.clock.t, log: { record() {} } }).get("game/T-014.4");

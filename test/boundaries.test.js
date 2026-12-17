@@ -52,7 +52,7 @@ test("no module imports a tier it may not", () => {
 });
 
 test("the guard catches a forbidden import", () => {
-  const bad = [["src/cli/cli.js", 'import { FileSource } from "../store/source.js";\n'], ["src/domain/x.js", 'import fs from "node:fs";\n']];
+  const bad = [["src/cli/cli.js", 'import { SqliteBoard } from "../store/sqliteBoard.js";\n'], ["src/domain/x.js", 'import fs from "node:fs";\n']];
   assert.equal(violations(bad).length, 2);
 });
 

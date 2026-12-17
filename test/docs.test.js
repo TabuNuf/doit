@@ -18,7 +18,6 @@ async function docsSetup(t) {
   put("Specs/notes.txt", "not a document");
   put("Archive/Old.md", "# Old\n");
   put("Standard/Core.md", "# Core\n");
-  put("Epics/Tasks/T-014.1.md", "# task\n");
   put(".hidden/x.md", "# hidden\n");
   const docs = makeDocs({ home: s.home, board: s.board });
   const server = new HttpServer(s.board, path.join(import.meta.dirname, "..", "web"), null, docs);
@@ -51,15 +50,13 @@ test("paths outside the docs folder or not Markdown are refused", async t => {
   assert.equal(checkDocPath("Specs//Net.md"), "Specs/Net.md");
 });
 
-test("the tree leaves out Archive, Epics/Tasks, Standard and hidden folders, and folds Epics/Completed", async t => {
+test("the tree leaves out Archive, Standard and hidden folders", async t => {
   const s = await docsSetup(t);
   const { status, body } = await s.api("/api/docs/tree?project=game");
   assert.equal(status, 200);
   assert.deepEqual(body.map(n => n.name), ["Epics", "Specs", "Design.md"]);
   const epics = body[0];
   assert.deepEqual(epics.children.map(n => n.name), ["Completed", "Parked", "EPIC-009-bugs.md", "EPIC-014-online-lobby.md"]);
-  assert.equal(epics.children.find(n => n.name === "Completed").folded, true);
-  assert.ok(!epics.children.some(n => n.name === "Tasks"));
   assert.deepEqual(body[1].children.map(n => n.path), ["Specs/Net.md"]);
 });
 

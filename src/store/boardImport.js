@@ -1,6 +1,6 @@
 // BoardImport: the read side of the board's old files (epic files, task files, the task archive), kept for
 // import, check and `project add`. Reads the main checkout only, with its own folder scan; never writes.
-// `load` gives what FileSource.load gave, each epic also carrying `text` (the file without its checklist
+// `load` gives the epics and tasks, each epic also carrying `text` (the file without its checklist
 // and its Status, Closed and Archived lines) and `updated` (the file's modified time).
 
 import fs from "node:fs";

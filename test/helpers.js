@@ -78,3 +78,12 @@ export function addProfiles(s) {
   s.board.addProject({ name: "Polyspice Marketing", path: proj, docs: "Docs" });
   return path.join(proj, "Docs");
 }
+
+const TASK_FIELDS = ["state", "owner", "type", "rank", "deadline", "created", "updated", "completed", "source", "archived", "blocks", "contact", "agent", "model", "effort"];
+
+/** A task file as text, the form BoardImport reads; a fixture builder only, the board no longer writes task files. */
+export function formatTaskFile(task) {
+  const fm = TASK_FIELDS.map(k => `${k}: ${task[k] ?? ""}`).join("\n");
+  const comments = task.comments.map(c => `### ${c.at} · ${c.who}\n\n${c.text}\n`).join("\n");
+  return `---\n${fm}\n---\n\n# ${task.id}: ${task.title}\n\n## Description\n\n${task.description || ""}\n\n## Comments\n\n${comments}`.replace(/\n+$/, "\n");
+}

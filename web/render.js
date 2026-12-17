@@ -57,7 +57,7 @@ function renderTop() {
     <label for="np-path">Folder<input id="np-path" required placeholder="~/Unity/Storm-Haven" style="width:240px"></label>
     <label for="np-docs">Docs folder<input id="np-docs" value="Docs" style="width:140px"></label>
     <button type="submit">Create project</button><button type="button" data-cancelproj>Cancel</button>
-    <div class="muted" style="font-size:12px;width:100%">Creates Epics/, Epics/Tasks, Parked/ and Completed/ in the docs folder if they are missing, and a rolling bug epic when the project has no epics. Nothing existing is overwritten.</div>
+    <div class="muted" style="font-size:12px;width:100%">A project's board lives in Doit's board.db. Adding a project imports its epic files if it has any, and creates a rolling bug epic when it has no epics.</div>
     ${S.npErr ? `<div class="err">${esc(S.npErr)}</div>` : ""}</form>` : "";
 }
 
@@ -184,7 +184,6 @@ function detailPane() {
   const pp = !t && pageProject();
   if (pp) return `<section class="pane"><div class="pane-h">Detail${fontCtl()}</div><div class="pane-b detail" data-scroll="project:${esc(pp.id)}">${projectPage(pp)}</div></section>`;
   if (!t) return `<section class="pane"><div class="pane-h">Detail${fontCtl()}</div><div class="pane-b"><div class="empty">Select a task.</div></div></section>`;
-  const where = t.state === "archived" ? "Archive/Tasks" : "Epics/Tasks";
   const { head, rest } = headline(t.title);
   return `<section class="pane"><div class="pane-h">Detail${fontCtl()}</div><div class="pane-b detail" data-scroll="task:${esc(keyOf(t))}">
     <div class="mono muted">${t.id} · ${esc(t.epicName)}</div>
@@ -200,6 +199,5 @@ function detailPane() {
     <label for="cmt" class="muted" style="font-size:12px">Add a comment</label>
     <textarea id="cmt" class="cmt-in" rows="3" placeholder="Claude reads new comments on its tasks before it continues."></textarea>
     <div style="display:flex;justify-content:flex-end;margin-top:6px"><button data-addcmt>Comment</button></div>
-    <div class="muted mono" style="font-size:11px;margin-top:12px">${esc(proj(t.project).path || "")}/${esc(proj(t.project).docs || "")}/${where}/${t.id}.md</div>
   </div></section>`;
 }

@@ -72,40 +72,6 @@ export function setHeader(text, key, value) {
   return head.join("\n") + tail;
 }
 
-export function formatLine(line) {
-  return `- [${line.ticked ? "x" : " "}] ${line.id} ${line.title}${line.doneWhen ? ` (done when: ${line.doneWhen})` : ""}`;
-}
-
-/** Replaces one task's checklist line; every other byte stays as it was. */
-export function replaceLine(text, line) {
-  return text.split("\n").map(raw => {
-    const m = LINE.exec(raw);
-    return m && m[2] === line.id ? formatLine(line) : raw;
-  }).join("\n");
-}
-
-/** Adds a checklist line at the end of the "## Tasks" section. */
-export function appendLine(text, line) {
-  const rows = text.split("\n");
-  const head = rows.findIndex(r => /^## Tasks\s*$/.test(r));
-  if (head < 0) return text.replace(/\n*$/, "\n\n## Tasks\n\n" + formatLine(line) + "\n");
-  let end = rows.length, last = -1;
-  for (let i = head + 1; i < rows.length; i++) {
-    if (/^## /.test(rows[i])) { end = i; break; }
-    if (/^- \[/.test(rows[i])) last = i;
-  }
-  if (last >= 0) {
-    rows.splice(last + 1, 0, formatLine(line));
-  } else {
-    // Empty section: keep one blank line above the list and one below it.
-    const at = rows[head + 1] === "" ? head + 2 : head + 1;
-    const insert = at === head + 1 ? ["", formatLine(line)] : [formatLine(line)];
-    if (at < rows.length && rows[at] !== "") insert.push("");
-    rows.splice(at, 0, ...insert);
-  }
-  return rows.join("\n");
-}
-
 /** `extra` may carry `game`, `event` and `brief` (lower-case brief keys): the campaign lines written under Status. */
 /** The Notes section's template sentence; web/epicParts.js shows a Notes section holding only it as empty (test/detailParity.test.js). */
 export const NOTES_TEXT = "Decisions and deviations, newest first.";
@@ -165,10 +131,4 @@ export function parseTaskFile(text) {
     }
   }
   return fields;
-}
-
-export function formatTaskFile(task) {
-  const fm = FIELDS.map(k => `${k}: ${task[k] ?? ""}`).join("\n");
-  const comments = task.comments.map(c => `### ${c.at} · ${c.who}\n\n${c.text}\n`).join("\n");
-  return `---\n${fm}\n---\n\n# ${task.id}: ${task.title}\n\n## Description\n\n${task.description || ""}\n\n## Comments\n\n${comments}`.replace(/\n+$/, "\n");
 }

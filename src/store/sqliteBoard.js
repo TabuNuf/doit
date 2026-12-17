@@ -1,4 +1,4 @@
-// SqliteBoard: the Board's source port on board.db, with the methods and return shapes of FileSource.
+// SqliteBoard: the Board's source port on board.db, with the shapes the Board reads.
 // An epic is a row (status, place, dates, its text without checklist and header lines) and its tasks are rows
 // in `position` order; a checklist line is built from the row, `ticked` from the state. No worktree reading.
 

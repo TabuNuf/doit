@@ -1,5 +1,5 @@
 // ProjectList: the project list and app settings half of the Board's source port, over the settings file.
-// Shared by FileSource and SqliteBoard; addProject only registers the project, the caller sets up its epics.
+// Used by SqliteBoard; addProject only registers the project, the caller sets up its epics.
 
 import os from "node:os";
 import path from "node:path";

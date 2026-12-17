@@ -6,8 +6,8 @@ import path from "node:path";
 import { ContactBook } from "../src/domain/contactBook.js";
 import { FestivalBook } from "../src/domain/festivalBook.js";
 import { Outreach } from "../src/domain/outreach.js";
-import { parseEpic, parseTaskFile, formatTaskFile } from "../src/store/markdown.js";
-import { setup } from "./helpers.js";
+import { parseEpic, parseTaskFile } from "../src/store/markdown.js";
+import { setup, formatTaskFile } from "./helpers.js";
 import { MemoryContacts } from "./memoryContacts.js";
 
 const shelf = { list: () => [{ game: "bunny-bunker" }], has: g => g === "bunny-bunker" };

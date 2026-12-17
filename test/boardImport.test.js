@@ -7,7 +7,7 @@ import { makeBoardDb } from "../src/root.js";
 import { Board } from "../src/domain/board.js";
 import { Cli } from "../src/cli/cli.js";
 import { loadTasks } from "../src/domain/taskLoader.js";
-import { formatTaskFile } from "../src/store/markdown.js";
+import { formatTaskFile } from "./helpers.js";
 
 const FIX = path.join(import.meta.dirname, "fixtures", "epics");
 const NOW = () => new Date("2026-11-20T09:00:00");

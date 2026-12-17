@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseEpic, replaceLine, appendLine, setClosed, setArchived, parseTaskFile, formatTaskFile, epicTemplate } from "../src/store/markdown.js";
+import { parseEpic, setClosed, setArchived, parseTaskFile, epicTemplate } from "../src/store/markdown.js";
+import { formatTaskFile } from "./helpers.js";
 import { LOBBY } from "./helpers.js";
 
 test("parses an epic file", () => {
@@ -10,18 +11,6 @@ test("parses an epic file", () => {
   assert.equal(e.lines.length, 3);
   assert.deepEqual(e.lines[0], { id: "T-014.1", n: 1, title: "Create and join lobby by code", doneWhen: "two clients join", ticked: true });
   assert.equal(e.lines[2].doneWhen, "");
-});
-
-test("replacing a line keeps every other byte", () => {
-  const out = replaceLine(LOBBY, { id: "T-014.2", ticked: true, title: "Host migration", doneWhen: "second player becomes host" });
-  assert.equal(out, LOBBY.replace("- [ ] T-014.2", "- [x] T-014.2"));
-});
-
-test("appends after the last task, or into an empty section", () => {
-  const out = appendLine(LOBBY, { id: "T-014.4", ticked: false, title: "Lobby browser", doneWhen: "" });
-  assert.match(out, /- \[ \] T-014.3 Show ping\n- \[ \] T-014.4 Lobby browser\n\n## Test plan/);
-  const empty = appendLine(epicTemplate("EPIC-002", "New", "Planned"), { id: "T-002.1", ticked: false, title: "First", doneWhen: "" });
-  assert.match(empty, /## Tasks\n\n- \[ \] T-002.1 First\n\n## Test plan/);
 });
 
 test("task file round trip", () => {

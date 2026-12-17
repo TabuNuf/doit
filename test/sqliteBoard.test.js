@@ -249,7 +249,7 @@ test("the settings half works through ProjectList: star, kind, marketed, keep da
   assert.throws(() => s.board.addProject({ name: "Again", path: p.path, docs: "GameDocs" }), /already a project/);
 });
 
-test("loadTasks over SqliteBoard gives the shape FileSource gives", t => {
+test("loadTasks over SqliteBoard gives the Board's task shape", t => {
   const s = setup(); t.after(s.cleanup);
   filled(s);
   const { tasks } = loadTasks(s.source, "game", false);
