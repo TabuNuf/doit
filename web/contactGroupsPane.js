@@ -17,6 +17,9 @@ export function splitGroups(all, showHidden) {
   return { list, hidden: hidden.length };
 }
 
+/** The rating rows of the selected contact, one per game profile; null while none is selected or when the request fails. */
+export const ratingsFor = (id, detail) => detail ? api("GET", `/api/contacts/${encodeURIComponent(id)}/ratings`).catch(() => null) : null;
+
 /** Splits `m.contacts` and loads the Not researched people and, when a game is picked, its ratings by contact id. */
 export async function loadGroups(m) {
   const { list, hidden } = splitGroups(m.contacts, m.showHidden);

@@ -8,7 +8,7 @@ import { EMPTY_FILTERS, FILTERS, contactPath, parkedPath, filterPane } from "./c
 import { fitRequest, unfitRequest } from "./contactGames.js";
 import { channelRemove, channelAdd } from "./contactChannels.js";
 import { clickSort, orderContacts, headerRow, rowCells, specialMark, shownContactCols, defaultSort } from "./contactColumns.js";
-import { groupedPath, loadGroups, hiddenState, groupsClick, notResearchedSection } from "./contactGroupsPane.js";
+import { groupedPath, ratingsFor, loadGroups, hiddenState, groupsClick, notResearchedSection } from "./contactGroupsPane.js";
 import { nextRow } from "./listSort.js";
 import { gridStyle } from "./columnPicker.js";
 import { festivalPath, eventsInfoPane, festivalsPane } from "./festivalsPane.js";
@@ -71,7 +71,7 @@ export function marketingPanes() {
   // A festival or event picked in another tab keeps its own fields here too, never a contact's.
   const detail = () => m.detail && m.detail.event
     ? eventPane(m.detail, m.detail.platform ? "Event" : "Festival")
-    : detailPane(m.detail, m.profiles, m.touchOpen, today(), m.history, m.fitOpen);
+    : detailPane(m.detail, m.profiles, m.touchOpen, today(), m.history, m.fitOpen, m.rated);
   if (m.pane === "games") return gamesPanes();
   if (m.pane === "overview") return overviewPanes(m.week, m.sel);
   if (m.pane === "campaigns") return campaignsPane(m.campaigns && campaignsList(m.campaigns), "", m.campaign || "")
@@ -122,7 +122,7 @@ export async function refreshMarketing() {
     if (EVENT_TAB[m.pane]) m.fest = await api("GET", festivalPath(m.game, EVENT_TAB[m.pane]));
     if (m.pane === "campaigns") await loadCampaigns(m);
     m.detail = m.sel ? await api("GET", `/api/contacts/${encodeURIComponent(m.sel)}`).catch(() => null) : null;
-    m.history = m.detail ? await api("GET", `/api/contacts/${encodeURIComponent(m.sel)}/history`).catch(() => null) : null;
+    m.history = m.detail ? await api("GET", `/api/contacts/${encodeURIComponent(m.sel)}/history`).catch(() => null) : null; m.rated = await ratingsFor(m.sel, m.detail);
     if (!m.detail) { m.sel = null; m.touchOpen = false; m.fitOpen = false; }
     redraw();
   } catch (e) { toast(e.message); }

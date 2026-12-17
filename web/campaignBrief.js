@@ -2,6 +2,7 @@
 // Add contacts and the suggestions. Pure HTML builders and the PATCH an edited field sends.
 
 import { esc, fmtDate, compactCount } from "./state.js";
+import { tierPills } from "./contactRating.js";
 
 export const OCCASIONS = ["release", "demo", "festival", "update", "sale", "announcement", "other"];
 const gamesOf = e => e.games ?? (e.game ? [e.game] : []);
@@ -31,7 +32,7 @@ function eventSelect(e, events) {
 export function contactSuggestion(c, sel) {
   const about = c.lastAbout ? `contacted ${esc(fmtDate(c.lastAbout))}` : `not contacted about ${esc(c.game)}`;
   return `<div class="mk-sug"><button class="mk-row" data-contact="${esc(c.id)}" aria-pressed="${String(sel) === String(c.id)}"><span class="title">${esc(c.name)}</span>
-    <span class="pills"><span class="pill mono">${esc(compactCount(c.reach || 0))}</span><span class="pill">${esc(c.game)}</span><span class="pill fit" title="Why it fits">${esc(c.reason)}</span><span class="pill ai">${about}</span></span></button>
+    <span class="pills"><span class="pill mono">${esc(compactCount(c.reach || 0))}</span><span class="pill">${esc(c.game)}</span>${tierPills(c)}<span class="pill fit" title="Why it fits">${esc(c.reason)}</span><span class="pill ai">${about}</span></span></button>
     <button data-mk-cadd="${esc(c.id)}" title="Make a Reach out task for ${esc(c.name)}">Add</button></div>`;
 }
 

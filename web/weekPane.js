@@ -2,13 +2,14 @@
 // one pane each. The server plans the week; the page keeps the picked game's lines. A row opens its tab.
 
 import { esc, fmtDate } from "./state.js";
+import { tierPills } from "./contactRating.js";
 
 const pane = (name, n, rows, none) => `<section class="pane" aria-label="${name}"><div class="pane-h">${name}<span class="c">${n}</span></div><div class="pane-b">${rows.join("") || `<div class="empty">${none}</div>`}</div></section>`;
 
 export function contactLine(c, sel) {
-  const why = c.why === "campaign" ? "campaign task" : (c.tier ?? "rated");
+  const why = c.why === "campaign" ? `<span class="pill">campaign task</span>` : tierPills(c);
   return `<button class="mk-row" data-contact="${esc(c.id)}" data-mk-to="contacts" aria-pressed="${String(sel) === String(c.id)}"><span class="title">${esc(c.name)}</span>
-    <span class="pills">${c.game ? `<span class="pill">${esc(c.game)}</span>` : ""}<span class="pill">${why}</span></span></button>`;
+    <span class="pills">${c.game ? `<span class="pill">${esc(c.game)}</span>` : ""}${why}</span></button>`;
 }
 
 export function festivalLine(f, sel) {

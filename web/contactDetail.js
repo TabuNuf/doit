@@ -7,6 +7,7 @@ import { historyList, lastContactOf } from "./contactHistory.js";
 import { specialMark } from "./contactColumns.js";
 import { gamesBlock } from "./contactGames.js";
 import { coveredBlock } from "./contactCovered.js";
+import { ratingBlock } from "./contactRating.js";
 
 export { channelHref } from "./contactChannels.js";
 
@@ -30,7 +31,7 @@ function history(c, history, profiles, open, now) {
 }
 
 /** The right pane for the selected contact (null: nothing selected yet). */
-export function detailPane(c, profiles, touchOpen, now, log = null, fitOpen = false) {
+export function detailPane(c, profiles, touchOpen, now, log = null, fitOpen = false, ratings = null) {
   const wrap = body => `<section class="pane"><div class="pane-h">Contact</div><div class="pane-b detail">${body}</div></section>`;
   if (!c) return wrap(`<div class="empty">Select a contact.</div>`);
   return wrap(`<div class="mono muted">${c.due ? "due · " : ""}${esc(c.types.join(", "))}${c.topic ? " · " + esc(c.topic) : ""}</div>
@@ -50,6 +51,7 @@ export function detailPane(c, profiles, touchOpen, now, log = null, fitOpen = fa
       <dt>Genres</dt><dd><input type="text" id="mk-genres" value="${esc((c.genres ?? []).join(", "))}" aria-label="Genres, separated by commas" placeholder="Indie, Horror"></dd>
     </dl>
     ${channelsBlock(c.channels)}
+    ${ratingBlock(ratings)}
     ${gamesBlock(c, profiles, fitOpen)}
     ${coveredBlock(c)}
     <div class="sect">About</div>
