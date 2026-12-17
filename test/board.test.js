@@ -378,3 +378,16 @@ test("the board view sends each epic's check task and each project's page facts"
   assert.equal(page.after[check.id], build.id);
   assert.ok(page.order.includes(id));
 });
+
+test("a completed epic's document carries its own tasks, archived ones included; an open one's does not", t => {
+  const s = setup(); t.after(s.cleanup);
+  const id = s.board.addEpic("game", "Done soon", "Active");
+  const a = s.board.addTask({ project: "game", epic: id, title: "A" }).id, b = s.board.addTask({ project: "game", epic: id, title: "B" }).id;
+  s.board.update(`game/${a}`, { state: "done" });
+  assert.equal(s.board.epicDocument("game", id).tasks, undefined);
+  s.board.closeEpic("game", id);
+  const doc = s.board.epicDocument("game", id);
+  assert.equal(doc.completed, true);
+  assert.deepEqual(doc.tasks.map(x => `${x.id}:${x.state}`), [`${a}:archived`, `${b}:todo`]);
+  assert.ok(!s.board.view({ project: "game", hidden: true }).tasks.some(x => x.id === a), "the board still leaves archived tasks out");
+});

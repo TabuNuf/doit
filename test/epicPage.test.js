@@ -86,3 +86,14 @@ test("other sections stay markdown in file order", () => {
   assert.ok(h.indexOf("Specification") < h.indexOf("Touches") && h.indexOf("Touches") < h.indexOf("Check in play"));
   assert.match(h, /GhostClient/);
 });
+
+test("a completed epic's page counts and lists the tasks its document brought", async () => {
+  const { epicViewPane } = await import("../web/epicView.js");
+  const tasks = [t(1, { state: "archived" }), t(2, { state: "archived" }), t(3, { state: "todo" })];
+  Object.assign(S, { data: { tasks: [], pages: {} }, epic: null, docs: { ...S.docs, trees: {} } });
+  S.epicView = { ...epic("new-shape.md"), completed: true, status: "Done", tasks };
+  const h = epicViewPane("");
+  assert.match(h, /2 of 3 tasks done/);
+  assert.equal((h.match(/<tr class="ep-trow/g) || []).length, 3);
+  S.epicView = null;
+});

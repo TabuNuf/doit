@@ -39,10 +39,11 @@ const openFile = e => {
   return f ? `<button class="fsz" data-doc="${esc(f.path)}" data-doc-project="${esc(e.project)}" style="text-transform:none">Open file</button>` : "";
 };
 
-/** The Detail pane holding the open epic's document; `tools` is the header's right-hand controls. */
+/** The Detail pane holding the open epic's document; `tools` is the header's right-hand controls.
+ *  A completed epic brings its own tasks with its document, since the board leaves archived tasks out. */
 export function epicViewPane(tools) {
   const e = S.epicView;
   return `<section class="pane" aria-label="Epic ${esc(e.id)}">
     <div class="pane-h">Epic · ${esc(e.id)} · ${esc(e.status)}${e.completed ? "" : `<button class="fsz" data-close-epic="${esc(S.epic || `${e.project}/${e.id}`)}" style="text-transform:none">Close epic</button>`}${isCampaign(e) ? `<button class="fsz" data-add-contacts="${esc(S.epic || `${e.project}/${e.id}`)}" style="text-transform:none">Add contacts</button>` : ""}${openFile(e)}${tools}</div>
-    <div class="pane-b" data-scroll="epic:${esc(`${e.project}/${e.id}`)}">${epicPage(e, S.data ? S.data.tasks : [])}</div></section>`;
+    <div class="pane-b" data-scroll="epic:${esc(`${e.project}/${e.id}`)}">${epicPage(e, e.tasks || (S.data ? S.data.tasks : []))}</div></section>`;
 }

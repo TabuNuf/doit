@@ -34,11 +34,13 @@ export class EpicDesk {
     this.record(`${project}/${epicId}`, value ? `${key}: ${value}` : `${key} removed`);
   }
 
-  /** One epic's document as text, for reading. Any epic, parked and completed ones too. */
+  /** One epic's document as text, for reading. Any epic, parked and completed ones too.
+   *  A completed epic also carries its own `tasks`, archived ones included: the board view leaves those out (T-022.28). */
   document(project, epicId) {
     const doc = this.source.epicDocument(project, epicId);
     if (!doc) throw new Error(`No epic ${epicId} in ${project}`);
-    return { project, ...doc };
+    if (!doc.completed) return { project, ...doc };
+    return { project, ...doc, tasks: loadTasks(this.source, project, true).tasks.filter(t => t.epic === epicId) };
   }
 
   /** Archives the epic's done tasks and completes it; archived also writes its Archived line. Returns how many tasks. */
