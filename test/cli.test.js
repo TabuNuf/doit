@@ -47,7 +47,7 @@ test("epic close archives the epic's done tasks and leaves open ones hidden", t 
   run(b, "set", "game/T-014.2", "state=done");
   run(b, "set", "game/T-014.3", "state=progress");
   run(b, "set", "game/T-009.1", "state=progress");
-  assert.match(run(b, "epic", "close", "game", "EPIC-014").out, /Archived 1 task files of EPIC-014/);
+  assert.match(run(b, "epic", "close", "game", "EPIC-014").out, /Archived 1 tasks of EPIC-014/);
   assert.equal(s.board.get("game/T-014.2").state, "archived", "the done task is archived");
   assert.deepEqual([s.board.get("game/T-014.3").state, s.board.get("game/T-014.3").hidden], ["progress", true], "the open task is left, hidden");
   assert.deepEqual([s.board.get("game/T-009.1").state, s.board.get("game/T-009.1").hidden], ["progress", false], "another epic's task is untouched");
@@ -55,7 +55,7 @@ test("epic close archives the epic's done tasks and leaves open ones hidden", t 
   assert.match(s.board.epicDocument("game", "EPIC-014").text, /^Status: Done$/m);
   assert.equal(s.board.epicDocument("game", "EPIC-014").completed, true);
   assert.equal(run(b, "epic", "close", "game", "EPIC-099").code, 1);
-  assert.match(run(b, "help").out, /doit epic close.*completed task files, leave open ones hidden/);
+  assert.match(run(b, "help").out, /doit epic close.*completed tasks, leave open ones hidden/);
 });
 
 test("set blocks= round-trips through a fresh board, and an empty value clears it", t => {

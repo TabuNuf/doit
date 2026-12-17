@@ -81,3 +81,10 @@ test("doit help lists the epic text commands", t => {
   const s = setup(); t.after(s.cleanup);
   assert.match(s.run("", "help").out, /doit epic show[\s\S]*doit epic write[\s\S]*doit epic append/);
 });
+
+test("epic status sets Planned or Active and refuses anything else", () => {
+  const s = setup();
+  assert.match(s.run("", "epic", "status", "game", s.id, "Active").out, /is Active/);
+  assert.equal(s.board.epicDocument("game", s.id).status, "Active");
+  assert.match(s.run("", "epic", "status", "game", s.id, "Done").err, /Planned or Active/);
+});

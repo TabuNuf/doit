@@ -1,4 +1,4 @@
-// EpicCli: `doit epic show|write|append`, the epic text the board keeps in board.db. `readStdin()` gives the text for write.
+// EpicCli: `doit epic show|write|append|status`, the epic text and status the board keeps in board.db. `readStdin()` gives the text for write.
 
 export class EpicCli {
   constructor(board, print, readStdin) {
@@ -17,6 +17,14 @@ export class EpicCli {
     if (!text.trim()) throw new Error("Nothing on standard input to write");
     this.board.setEpicText(need(project, "project"), need(epic, "epic"), text, flags.section);
     this.print(`Wrote ${flags.section ? "section " + flags.section + " of " : ""}${epic}`);
+  }
+
+  /** Planned or Active, for an open epic; parking and closing are moves (`epic close`, the page). */
+  status(pos) {
+    const [, project, epic, status] = pos;
+    if (!["Planned", "Active"].includes(status)) throw new Error("Status is Planned or Active; park or close an epic by moving it");
+    this.board.setEpicHeader(need(project, "project"), need(epic, "epic"), "Status", status);
+    this.print(`${epic} is ${status}`);
   }
 
   append(pos) {

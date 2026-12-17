@@ -103,10 +103,10 @@ const COMMANDS = {
   epic(pos, flags) {
     if (pos[0] === "close") {
       const n = this.board.closeEpic(need(pos[1], "project"), need(pos[2], "epic"));
-      return this.print(`Archived ${n} task files of ${pos[2]}`);
+      return this.print(`Archived ${n} tasks of ${pos[2]}`);
     }
-    if (["show", "write", "append"].includes(pos[0])) return this.epicCommands[pos[0]](pos, flags);
-    if (pos[0] !== "add") throw new Error("Usage: doit epic add <project> <name> | doit epic close <project> <EPIC-nnn> | doit epic show|write|append (doit help)");
+    if (["show", "write", "append", "status"].includes(pos[0])) return this.epicCommands[pos[0]](pos, flags);
+    if (pos[0] !== "add") throw new Error("Usage: doit epic add <project> <name> | doit epic close <project> <EPIC-nnn> | doit epic show|write|append|status (doit help)");
     const id = this.board.addEpic(need(pos[1], "project"), pos.slice(2).join(" "), flags.status || "Planned");
     this.print(`Added ${id}`);
   },
