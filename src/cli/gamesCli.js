@@ -1,6 +1,7 @@
 // The game commands of the doit CLI: the Games tab's entries, read and written through the GameCatalog.
 
 import { countLabel } from "../domain/contacts.js";
+import { keyValues } from "./parse.js";
 
 const USAGE = {
   games: "doit games [--genre g] [--keyword k] [--scale s] [--stage s] [--store s] [--rating n] [--reviews n] [--covered n] [--comp <game>] [--similar <game>] [--no-facts] [--json]",
@@ -20,19 +21,6 @@ function titled(words, usage, stopAt = KEYED) {
   const title = (i < 0 ? words : words.slice(0, i)).join(" ").trim();
   if (!title) throw new Error(`Usage: ${usage}`);
   return { title, rest: i < 0 ? [] : words.slice(i) };
-}
-
-function changesOf(args) {
-  const changes = {};
-  for (const kv of args) {
-    const i = kv.indexOf("=");
-    if (i < 1) throw new Error(`Expected key=value, got: ${kv}`);
-    const key = kv.slice(0, i), value = kv.slice(i + 1);
-    if (REPEAT.includes(key)) (changes[key] ??= []).push(value);
-    else if (key in changes) throw new Error(`Key "${key}" is given twice; nothing was written. Only store= and tracker= may repeat`);
-    else changes[key] = value;
-  }
-  return changes;
 }
 
 const n = v => (v === null || v === undefined ? "-" : countLabel(v));
@@ -68,7 +56,7 @@ export class GamesCli {
     if (sub === "set") {
       const { title, rest: args } = titled(rest, USAGE.set);
       if (!args.length) throw new Error(`Usage: ${USAGE.set}`);
-      return this.print(line(this.catalog.set(title, changesOf(args))));
+      return this.print(line(this.catalog.set(title, keyValues(args, REPEAT))));
     }
     if (sub === "comp") return this.#comp(rest, flags);
     throw new Error(`Usage: ${USAGE.show}\n       ${USAGE.add}\n       ${USAGE.set}\n       ${USAGE.comp}`);

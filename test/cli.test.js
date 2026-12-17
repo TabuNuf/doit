@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Cli } from "../src/cli/cli.js";
 import { setup } from "./helpers.js";
+import { keyValues } from "../src/cli/parse.js";
 
 function run(board, ...args) {
   let out = "", err = "";
@@ -105,4 +106,12 @@ test("a parked epic's task is left out of list, listed by --epic, and shown with
   assert.equal(JSON.parse(run(s.board, "list", "--epic", id, "--json").out)[0].hidden, true);
   assert.doesNotMatch(run(s.board, "show", "game/T-014.2").out, /hidden:/);
   assert.match(run(s.board, "help").out, /only with --epic\)/);
+});
+
+test("keyValues reads key=value words and lets only the listed keys repeat", () => {
+  assert.deepEqual(keyValues(["a=1", "b=x=y"]), { a: "1", b: "x=y" });
+  assert.deepEqual(keyValues(["store=a", "store=b", "c=1"], ["store"]), { store: ["a", "b"], c: "1" });
+  assert.throws(() => keyValues(["nope"]), /Expected key=value, got: nope/);
+  assert.throws(() => keyValues(["a=1", "a=2"], ["store", "tracker"]), /Key "a" is given twice; nothing was written\. Only store= and tracker= may repeat/);
+  assert.throws(() => keyValues(["a=1", "a=2"], ["channel"]), /Only channel= may repeat/);
 });

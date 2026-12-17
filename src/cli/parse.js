@@ -14,3 +14,17 @@ export function parse(argv) {
   }
   return { pos, flags };
 }
+
+/** Reads key=value words into {key: value}; the keys in `repeat` collect an array, any other repeat is refused. */
+export function keyValues(words, repeat = []) {
+  const out = {};
+  for (const kv of words) {
+    const i = kv.indexOf("=");
+    if (i < 1) throw new Error(`Expected key=value, got: ${kv}`);
+    const key = kv.slice(0, i), value = kv.slice(i + 1);
+    if (repeat.includes(key)) (out[key] ??= []).push(value);
+    else if (key in out) throw new Error(`Key "${key}" is given twice; nothing was written. Only ${repeat.map(k => k + "=").join(" and ")} may repeat`);
+    else out[key] = value;
+  }
+  return out;
+}

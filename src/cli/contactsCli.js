@@ -3,6 +3,7 @@
 
 import { checkScales, countLabel, readCount } from "../domain/contacts.js";
 import { commaList } from "../domain/rules.js";
+import { keyValues } from "./parse.js";
 
 const USAGE = {
   contacts: "doit contacts [--type t] [--fits <game>] [--genre g] [--status s] [--scale <label>] [--relevant|--irrelevant] [--parked [--now-relevant]] [--all] [--contacted <game>] [--not-contacted <game>] [--no-about] [--due] [--reach <n>] [--json] | doit contacts import <file> | doit contacts migrate-scale [--apply]",
@@ -74,15 +75,7 @@ export class ContactsCli {
       return this.print(`Added contact ${c.id}: ${c.name}`);
     }
     if (sub === "set") {
-      const changes = {};
-      for (const kv of rest.slice(1)) {
-        const i = kv.indexOf("=");
-        if (i < 1) throw new Error(`Expected key=value, got: ${kv}`);
-        const key = kv.slice(0, i);
-        if (key === "channel") (changes.channel ??= []).push(kv.slice(i + 1));
-        else if (key in changes) throw new Error(`Key "${key}" is given twice; nothing was written. Only channel= may repeat`);
-        else changes[key] = kv.slice(i + 1);
-      }
+      const changes = keyValues(rest.slice(1), ["channel"]);
       if (!Object.keys(changes).length) throw new Error(`Usage: ${USAGE.set}`);
       const id = need(rest[0], USAGE.set);
       const { channel: many, ...others } = changes;
