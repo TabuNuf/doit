@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { marketingProjectOf } from "./settings.js";
-import { ContactError, SCALES } from "../domain/contacts.js";
+import { ContactError, SCALES, scaleLabel } from "../domain/contacts.js";
 
 const STAGES = ["in development", "demo", "released"];
 const KINDS = ["game", "application", "podcast"];
@@ -24,7 +24,7 @@ export function parseProfile(game, text) {
     const key = m[1].toLowerCase();
     if (key === "kind") out.kind = KINDS.includes(m[2].toLowerCase()) ? m[2].toLowerCase() : "game";
     else if (key === "stage" || key === "release") out[key] = m[2];
-    else if (key === "scale") out.scale = SCALES.filter(x => list(m[2].toLowerCase().replace(/\biii\b/g, "triple-i")).includes(x));
+    else if (key === "scale") out.scale = (got => SCALES.filter(x => got.includes(x)))(list(m[2]).map(scaleLabel).filter(Boolean));
     else out[key] = list(m[2]);
   }
   return out;

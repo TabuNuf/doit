@@ -30,7 +30,7 @@ Design: Architecture.md
 - [ ] T-022.22 profile set on a project with no Profile.md says add one first (done when: A new test runs profile set scale=indie on a project with a kind and no Profile.md and gets the add-one-first refusal; npm test passes)
 - [ ] T-022.23 Arrow keys in Contacts move through the open Parked rows (done when: A new test selects a parked row with the section open and moves up and down through both lists; npm test passes)
 - [ ] T-022.24 A parity test for the lists written in the domain and in web/ (done when: A test fails when a channel kind, contact status or touch kind is in one list and not the other, PERSONAL and KIND_OF each say in a comment why they differ, and npm test passes)
-- [ ] T-022.25 The iii alias for triple-i is written once (done when: One function in contacts.js maps iii to triple-i, checkScales and parseProfile both call it, and npm test passes)
+- [x] T-022.25 The iii alias for triple-i is written once (done when: One function in contacts.js maps iii to triple-i, checkScales and parseProfile both call it, and npm test passes)
 - [ ] T-022.26 Remove the one-off migrate-scale (done when: Tabu has confirmed the migration ran on the real data, the five places are gone, Architecture.md and the class diagram follow, and npm test passes)
 - [ ] T-022.27 Build order: an epic placed after a moved epic keeps its place (done when: A new test with 030 after 031, 031 after 029 and 032 unplaced gives 029 031 030 032; npm test passes)
 - [ ] T-022.28 A completed epic's page shows its done count and task list (done when: A completed epic's page shows its done count and its tasks from the epic file or the archive; a new test holds it; npm test passes)

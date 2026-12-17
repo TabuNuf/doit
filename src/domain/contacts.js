@@ -51,9 +51,16 @@ export function checkGenres(value) {
 
 export function checkTouchKind(value) { return oneOf(value, TOUCH_KINDS, "touch kind"); }
 
+/** One scale word as its label (`iii` is triple-i), or null when it is not a scale. */
+export function scaleLabel(word) {
+  const w = String(word ?? "").trim().toLowerCase();
+  const label = w === "iii" ? "triple-i" : w;
+  return SCALES.includes(label) ? label : null;
+}
+
 /** Scale labels as a list in vocabulary order; an array or a comma separated string; `iii` is triple-i. */
 export function checkScales(value) {
-  const got = commaList(value).map(text).filter(Boolean).map(v => oneOf(v.toLowerCase() === "iii" ? "triple-i" : v, SCALES, "scale"));
+  const got = commaList(value).map(text).filter(Boolean).map(v => scaleLabel(v) ?? oneOf(v, SCALES, "scale"));
   return SCALES.filter(s => got.includes(s));
 }
 

@@ -6,7 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import { setup } from "./helpers.js";
 import { cliFor } from "./contactsCli.test.js";
 import { makeContacts } from "../src/root.js";
-import { checkScales, isRelevant, contactFilter, makeContact, countLabel, checkGame, relevance, whyText, COVERED_GAMES_MIN, ContactError } from "../src/domain/contacts.js";
+import { checkScales, scaleLabel, isRelevant, contactFilter, makeContact, countLabel, checkGame, relevance, whyText, COVERED_GAMES_MIN, ContactError } from "../src/domain/contacts.js";
 import { pickContacts } from "../src/domain/outreachPlan.js";
 import { takeIndieFit } from "../src/domain/scaleNotes.js";
 import { channelKind } from "../src/domain/contactImport.js";
@@ -279,4 +279,11 @@ test("contact set: several channel= keys all apply; any other repeated key is an
   const after = JSON.parse(run("contact", "show", "1", "--json").out);
   assert.deepEqual([after.scales, after.reddit], [["indie"], ""]);
   assert.match(run("help").out, /channel=kind=url\|followers\|date adds or updates one channel/);
+});
+
+test("scaleLabel reads iii as triple-i and gives null for an unknown word", () => {
+  assert.equal(scaleLabel(" III "), "triple-i");
+  assert.equal(scaleLabel("AA"), "aa");
+  assert.equal(scaleLabel("huge"), null);
+  assert.equal(scaleLabel(undefined), null);
 });
