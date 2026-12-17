@@ -2,7 +2,6 @@
 
 import { S, esc, api, act, toast } from "./state.js";
 import { epicPage } from "./epicPage.js";
-import { findDoc } from "./projectPage.js";
 
 /** Filters the list to the epic and shows its document in the Detail pane. */
 export const openEpic = key => act(async () => {
@@ -33,10 +32,9 @@ export const addContacts = key => act(async () => {
 /** True for an open epic whose document has a Game line: a campaign. */
 export const isCampaign = e => !e.completed && /^Game:\s*\S/m.test(e.text || "");
 
-/** The Open file button when the docs tree holds the epic's file. */
+/** The Open file button, from the path the epic document carries. */
 const openFile = e => {
-  const f = findDoc(S.docs.trees[e.project], n => n.name.startsWith(`${e.id}-`) || n.name === `${e.id}.md`);
-  return f ? `<button class="fsz" data-doc="${esc(f.path)}" data-doc-project="${esc(e.project)}" style="text-transform:none">Open file</button>` : "";
+  return e.path ? `<button class="fsz" data-doc="${esc(e.path)}" data-doc-project="${esc(e.project)}" style="text-transform:none">Open file</button>` : "";
 };
 
 /** The Detail pane holding the open epic's document; `tools` is the header's right-hand controls.

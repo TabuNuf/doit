@@ -86,7 +86,9 @@ export class FileSource {
     if (!file) return null;
     const text = files.read(file);
     const epic = parseEpic(text);
-    return epic && { id: epic.id, name: epic.name, status: epic.status, completed: file.includes(`${path.sep}Completed${path.sep}`), text };
+    // `path` is the file's place inside the docs folder, as the Docs view takes it; `parked` is its folder.
+    return epic && { id: epic.id, name: epic.name, status: epic.status, completed: file.includes(`${path.sep}Completed${path.sep}`),
+      parked: file.includes(`${path.sep}Parked${path.sep}`), path: path.relative(files.dir, file).split(path.sep).join("/"), text };
   }
 
   /** Writes the task file where its state says, removes the old copy, and syncs the epic line. */

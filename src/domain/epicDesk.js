@@ -3,7 +3,7 @@
 // Over the same source port as the Board; the epic calls it uses:
 //   createEpic(projectId, name, status, {game, event, brief}) -> epicId (the campaign lines are optional),
 //   setEpicHeader(projectId, epicId, key, value) writes (or, empty, removes) one header line: Game, Event or a brief key,
-//   epicDocument(projectId, epicId) -> {id, name, status, completed, text} | null,
+//   epicDocument(projectId, epicId) -> {id, name, status, completed, parked, path, text} | null,
 //   completeEpic(projectId, epicId, closed, archived) sets the epic Done, writes its close date (and archive date) and files it as completed,
 //   parkEpic(projectId, epicId), reopenEpic(projectId, epicId) (Planned, in Epics/, no Closed/Archived lines),
 //   setEpicArchived(projectId, epicId, date|null) on a completed epic.
@@ -35,12 +35,13 @@ export class EpicDesk {
   }
 
   /** One epic's document as text, for reading. Any epic, parked and completed ones too.
-   *  A completed epic also carries its own `tasks`, archived ones included: the board view leaves those out (T-022.28). */
+   *  `path` is the file inside the docs folder. A completed epic also carries its own `tasks`, archived ones included: the board view leaves those out (T-022.28). */
   document(project, epicId) {
     const doc = this.source.epicDocument(project, epicId);
     if (!doc) throw new Error(`No epic ${epicId} in ${project}`);
-    if (!doc.completed) return { project, ...doc };
-    return { project, ...doc, tasks: loadTasks(this.source, project, true).tasks.filter(t => t.epic === epicId) };
+    const out = { project, ...doc };
+    if (!doc.completed) return out;
+    return { ...out, tasks: loadTasks(this.source, project, true).tasks.filter(t => t.epic === epicId) };
   }
 
   /** Archives the epic's done tasks and completes it; archived also writes its Archived line. Returns how many tasks. */

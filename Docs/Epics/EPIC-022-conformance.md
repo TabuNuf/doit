@@ -34,7 +34,7 @@ Design: Architecture.md
 - [ ] T-022.26 Remove the one-off migrate-scale (done when: Tabu has confirmed the migration ran on the real data, the five places are gone, Architecture.md and the class diagram follow, and npm test passes)
 - [x] T-022.27 Build order: an epic placed after a moved epic keeps its place (done when: A new test with 030 after 031, 031 after 029 and 032 unplaced gives 029 031 030 032; npm test passes)
 - [x] T-022.28 A completed epic's page shows its done count and task list (done when: A completed epic's page shows its done count and its tasks from the epic file or the archive; a new test holds it; npm test passes)
-- [ ] T-022.29 Open file shows on an epic page before the Docs tree has loaded (done when: Opening an epic in All projects with Docs off shows Open file; a new test holds it; npm test passes)
+- [x] T-022.29 Open file shows on an epic page before the Docs tree has loaded (done when: Opening an epic in All projects with Docs off shows Open file; a new test holds it; npm test passes)
 - [ ] T-022.30 Epic page facts: an epic id inside a link or code stays text (done when: A new test with a fact holding a link whose URL has an epic id, and one with an id in backticks, gives valid HTML; an id with no epic opens nothing; npm test passes)
 - [ ] T-022.31 Each Findings section on an epic page shows its own findings (done when: A new test with two Findings sections shows each one's own text; npm test passes)
 - [ ] T-022.32 Detail chips get their own class; the top bar chips keep theirs (done when: The Detail column's chip has its own class, the top bar chips and Marketing tabs keep the border, padding and size style.css gives them, Tabu has looked at both, and npm test passes)

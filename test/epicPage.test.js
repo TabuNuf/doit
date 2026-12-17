@@ -97,3 +97,13 @@ test("a completed epic's page counts and lists the tasks its document brought", 
   assert.equal((h.match(/<tr class="ep-trow/g) || []).length, 3);
   S.epicView = null;
 });
+
+test("Open file shows from the epic's own path, with the docs tree not loaded", async () => {
+  const { epicViewPane } = await import("../web/epicView.js");
+  Object.assign(S, { data: { tasks: [], pages: {} }, epic: null, docs: { ...S.docs, trees: {} } });
+  S.epicView = { ...epic("new-shape.md"), path: "Epics/EPIC-001-x.md" };
+  assert.match(epicViewPane(""), /data-doc="Epics\/EPIC-001-x.md"[^>]*>Open file</);
+  S.epicView = epic("new-shape.md");
+  assert.doesNotMatch(epicViewPane(""), /Open file/);
+  S.epicView = null;
+});

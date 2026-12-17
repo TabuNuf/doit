@@ -385,6 +385,7 @@ test("a completed epic's document carries its own tasks, archived ones included;
   const a = s.board.addTask({ project: "game", epic: id, title: "A" }).id, b = s.board.addTask({ project: "game", epic: id, title: "B" }).id;
   s.board.update(`game/${a}`, { state: "done" });
   assert.equal(s.board.epicDocument("game", id).tasks, undefined);
+  assert.equal(s.board.epicDocument("game", id).path, `Epics/${id}-done-soon.md`);
   s.board.closeEpic("game", id);
   const doc = s.board.epicDocument("game", id);
   assert.equal(doc.completed, true);
