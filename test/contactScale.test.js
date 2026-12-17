@@ -85,7 +85,8 @@ test("filters: parked hidden by default, --parked only them, all shows everyone,
 
 test("campaign picking skips a parked contact even when it fits", () => {
   const contacts = [{ id: 1, status: "active", reach: 5, fit: [{ game: "bb" }] }, { id: 2, status: "parked", reach: 9, fit: [{ game: "bb" }] }];
-  assert.deepEqual(pickContacts({ contacts, games: ["bb"] }).map(c => c.id), [1]);
+  const rated = { bb: [1, 2].map(id => ({ id, rating: { tier: "strong", points: 8 } })) };
+  assert.deepEqual(pickContacts({ contacts, games: ["bb"], rated }).map(c => c.id), [1]);
 });
 
 test("CLI: a parked contact is left out of contacts, campaign contacts, suggest and outreach; --parked lists it", t => {

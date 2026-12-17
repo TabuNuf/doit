@@ -61,12 +61,23 @@ export function planWeek({ contacts = [], festivals = [], tasks = [], today, rat
   };
 }
 
-/** Contacts for a campaign: active, fit any of its games (`games`), not due after `until` (empty: no limit), not in `taken` (ids); largest reach first. */
-export function pickContacts({ contacts, games, until = "", taken = [], limit = 10 }) {
+/** Contacts for a campaign: active, rated for any of its games (`rated`, per game the Ratings.forGame rows), not due after `until` (empty: no limit),
+ *  not in `taken` (ids); `long shot` people only with a fit for one of the games. Best rating across the games first, then reach.
+ *  Each is the contact plus `rating` and `ratedGame`, the game that rating is for. */
+export function pickContacts({ contacts, games, rated = {}, until = "", taken = [], limit = 10 }) {
   const skip = new Set(taken);
+  const best = new Map();
+  for (const game of games) {
+    for (const r of rated[game] ?? []) {
+      const cur = best.get(r.id);
+      if (!cur || compareRatings(r.rating, cur.rating) < 0) best.set(r.id, { rating: r.rating, ratedGame: game });
+    }
+  }
   return contacts
-    .filter(c => c.status === "active" && c.fit?.some(f => games.includes(f.game)) && !skip.has(c.id) && (!until || !c.next || c.next <= until))
-    .sort((a, b) => reachOf(b) - reachOf(a) || a.id - b.id)
+    .filter(c => c.status === "active" && best.has(c.id) && !skip.has(c.id) && (!until || !c.next || c.next <= until)
+      && (best.get(c.id).rating.tier !== "long shot" || c.fit?.some(f => games.includes(f.game))))
+    .map(c => ({ ...c, ...best.get(c.id) }))
+    .sort((a, b) => compareRatings(a.rating, b.rating) || reachOf(b) - reachOf(a) || a.id - b.id)
     .slice(0, limit);
 }
 

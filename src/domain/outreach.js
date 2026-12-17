@@ -2,6 +2,7 @@
 // so the root subscribes taskDone to the board's done facts.
 
 import { planWeek, pickContacts } from "./outreachPlan.js";
+import { compareRatings } from "./rating.js";
 import { checkDate, ContactError } from "./contacts.js";
 import { splitGames } from "./rules.js";
 import { BRIEF_KEYS, checkBrief } from "./campaignBrief.js";
@@ -76,15 +77,18 @@ export class Outreach {
     if (!Number.isInteger(n) || n < 1) throw new Error(`Limit must be a whole number, 1 or more: ${limit}`);
     const games = splitGames(epic.game);
     const profiles = this.book.profiles();
-    const picked = pickContacts({ contacts: this.book.list({}), games, until: this.#until(epic.event), taken: this.#taken(project, epicId), limit: n });
+    const picked = this.#pick(epic, project, epicId, n);
     const contacts = picked.map(c => {
-      const fit = c.fit.find(f => games.includes(f.game));
+      const fit = c.fit.find(f => games.includes(f.game)) ?? { game: c.ratedGame };
       const about = (c.touches ?? []).filter(t => t.game === fit.game).map(t => t.date.slice(0, 10)).sort().pop() ?? "";
       // Covered games whose genres overlap the game's profile: they rank the list and give a reason, never a gate.
       const genres = new Set((profiles.find(p => p.game === fit.game)?.genres ?? []).map(g => g.toLowerCase()));
       const similar = (c.games ?? []).filter(g => g.genres.some(x => genres.has(x.toLowerCase()))).map(g => g.title);
-      return { id: c.id, name: c.name, reach: c.reach ?? 0, game: fit.game, reason: fit.reason ?? "", lastAbout: about, similar };
-    }).sort((a, b) => b.similar.length - a.similar.length);
+      return { id: c.id, name: c.name, reach: c.reach ?? 0, game: fit.game, reason: fit.reason ?? "", lastAbout: about, similar, tier: c.rating.tier, parts: c.rating.parts, persona: c.rating.persona };
+    });
+    // The pick is in rating order; within one rating, covered games like the game's genres go first.
+    const rating = new Map(picked.map(c => [c.id, c.rating]));
+    contacts.sort((a, b) => compareRatings(rating.get(a.id), rating.get(b.id)) || b.similar.length - a.similar.length);
     const found = new Map();
     for (const game of games) {
       for (const f of this.festivals.festivals({ fits: game, open: true })) {
@@ -101,8 +105,14 @@ export class Outreach {
     const epic = this.#campaign(project, epicId);
     const n = Number(limit);
     if (!Number.isInteger(n) || n < 1) throw new Error(`Limit must be a whole number, 1 or more: ${limit}`);
-    const picked = pickContacts({ contacts: this.book.list({}), games: splitGames(epic.game), until: this.#until(epic.event), taken: this.#taken(project, epicId), limit: n });
-    return picked.map(c => this.#reachOut(project, epicId, c));
+    return this.#pick(epic, project, epicId, n).map(c => this.#reachOut(project, epicId, c));
+  }
+
+  /** The campaign's best-rated contacts not on it yet. */
+  #pick(epic, project, epicId, limit) {
+    const games = splitGames(epic.game);
+    const rated = Object.fromEntries(games.map(g => [g, this.ratings.forGame(g)]));
+    return pickContacts({ contacts: this.book.list({}), games, rated, until: this.#until(epic.event), taken: this.#taken(project, epicId), limit });
   }
 
   /** One "Reach out to" task for one contact; an unknown contact or one already on the campaign is refused. Returns the ref. */

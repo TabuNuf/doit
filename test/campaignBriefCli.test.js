@@ -58,7 +58,7 @@ test("campaign show prints brief, games, event and progress; suggest lists fits 
   const found = JSON.parse(run("campaign", "suggest", M, epic, "--json").out);
   assert.deepEqual(found.contacts.map(c => [c.id, c.reach, c.game, c.reason, c.lastAbout]), [[2, 9000, "bunny-bunker", "co-op", "2026-11-10"], [1, 5000, "bunny-bunker", "cozy", ""]]);
   assert.deepEqual(found.festivals.map(f => [f.name, f.games]), [["Steam Next Fest", ["bunny-bunker"]]]);
-  assert.match(run("campaign", "suggest", M, epic).out, /2  Bit Blog  reach 9000  bunny-bunker: co-op  last about it 2026-11-10/);
+  assert.match(run("campaign", "suggest", M, epic).out, /2  Bit Blog  long shot \(type 0 · persona 0 · comps 0\)  reach 9000  bunny-bunker: co-op  last about it 2026-11-10/);
   assert.equal(JSON.parse(run("campaign", "suggest", M, epic, "--limit", "1", "--json").out).contacts.length, 1);
   assert.equal(run("campaign", "suggest", M, epic, "--limit", "0").code, 1);
   run("campaign", "contacts", M, epic, "--limit", "1");

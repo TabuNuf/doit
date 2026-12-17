@@ -73,13 +73,15 @@ test("outreachLines: three lines, none for an empty part", () => {
   assert.deepEqual(lines, ["Outreach contacts 1: C1 (bb, strong)", "Festival deadlines within 14 days 1: F1 2027 (2026-11-25, 5 days)", "Campaign steps: none"]);
 });
 
-test("pickContacts: active, fit, not past the event, not taken, largest reach first, limited", () => {
-  const contacts = [contact(1, { reach: 10 }), contact(2, { reach: 500 }), contact(3, { reach: 900, status: "dormant" }), contact(4, { reach: 800, fit: [{ game: "gb" }] }),
-    contact(5, { reach: 700, next: "2027-02-02" }), contact(6, { reach: 600, next: "2027-02-01" }), contact(7, { reach: 400 }), contact(8, { reach: null })];
-  const ids = o => pickContacts({ contacts, games: ["bb"], ...o }).map(c => c.id);
-  assert.deepEqual(ids({ until: "2027-02-01", taken: [7] }), [6, 2, 1, 8]);
-  assert.deepEqual(ids({}), [5, 6, 2, 7, 1, 8], "no event, no date limit");
-  assert.deepEqual(ids({ limit: 2 }), [5, 6]);
+test("pickContacts: active, rated, not past the event, not taken, long shot only with a fit, best rating first, limited", () => {
+  const contacts = [contact(1, { reach: 10 }), contact(2, { reach: 500 }), contact(3, { reach: 900, status: "dormant" }), contact(4, { reach: 800, fit: [] }),
+    contact(5, { reach: 700, next: "2027-02-02" }), contact(6, { reach: 600, next: "2027-02-01" }), contact(7, { reach: 400 }), contact(8, { reach: null }), contact(9, { reach: 5, fit: [] })];
+  const rated = { bb: [row(1, "strong"), row(2, "good"), row(3, "strong"), row(4, "long shot"), row(5, "good"), row(6, "good", { rating: { tier: "good", points: 6 } }), row(7, "strong"), row(8, "long shot"), row(9, "good")] };
+  const ids = o => pickContacts({ contacts, games: ["bb"], rated, ...o }).map(c => c.id);
+  assert.deepEqual(ids({ until: "2027-02-01", taken: [7] }), [1, 6, 2, 9, 8], "4 is a long shot without a fit, 8 has one");
+  assert.deepEqual(ids({}), [7, 1, 6, 5, 2, 9, 8]);
+  assert.deepEqual(ids({ limit: 2 }), [7, 1]);
+  assert.equal(pickContacts({ contacts, games: ["bb"], rated })[0].ratedGame, "bb");
 });
 
 const shelf = { list: () => [{ game: "bunny-bunker", kind: "game" }, { game: "good-box", kind: "game" }], has: g => ["bunny-bunker", "good-box"].includes(g) };
@@ -111,6 +113,7 @@ test("addContacts makes human tasks for the best fits, once", t => {
   const b = w.book.add({ name: "Bit", types: ["blogger"], reach: 50 });
   const late = w.book.add({ name: "Late", types: ["blogger"], reach: 999, next: "2027-03-01" });
   for (const c of [a, b, late]) w.book.setFit(c.id, "bunny-bunker", "plays co-op");
+  ratings.rows = { "bunny-bunker": [row(a.id, "strong"), row(b.id, "good"), row(late.id, "good")] };
   const epic = w.outreach.addCampaign("game", "Fest push", { game: "bunny-bunker", event: String(fest.id) });
   const made = w.outreach.addContacts("game", epic, 1);
   assert.equal(made.length, 1);
@@ -118,6 +121,19 @@ test("addContacts makes human tasks for the best fits, once", t => {
   assert.deepEqual([t1.title, t1.owner, t1.state, t1.contact, t1.doneWhen], ["Reach out to Ada", "human", "todo", a.id, "a mail or message sent"]);
   assert.deepEqual(w.outreach.addContacts("game", epic).map(r => w.board.get(r).contact), [b.id]);
   assert.deepEqual(w.outreach.addContacts("game", epic), []);
+});
+
+test("a strong person with small reach comes before a good one with large reach, in suggest and addContacts", t => {
+  const w = world(t);
+  const small = w.book.add({ name: "Small", types: ["influencer"], reach: 10 });
+  const large = w.book.add({ name: "Large", types: ["influencer"], reach: 9000 });
+  w.book.setFit(large.id, "bunny-bunker", "plays it");
+  ratings.rows = { "bunny-bunker": [row(large.id, "good", { rating: { tier: "good", points: 5, parts: { type: 3, persona: 2, comps: 0 }, persona: "Cook" } }), row(small.id, "strong")] };
+  const epic = w.outreach.addCampaign("game", "Push", { game: "bunny-bunker" });
+  const found = w.outreach.suggest("game", epic).contacts;
+  assert.deepEqual(found.map(c => c.name), ["Small", "Large"]);
+  assert.deepEqual([found[0].tier, found[0].persona, found[0].parts.comps, found[1].reason], ["strong", "Defender", 1, "plays it"]);
+  assert.deepEqual(w.outreach.addContacts("game", epic, 1).map(r => w.board.get(r).contact), [small.id]);
 });
 
 test("addContacts refuses an epic that is not an open campaign or a bad limit", t => {
