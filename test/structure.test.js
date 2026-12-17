@@ -23,3 +23,8 @@ test("cli.js stays under 220 lines", () => {
   const lines = fs.readFileSync(path.join(import.meta.dirname, "..", "src", "cli", "cli.js"), "utf8").split("\n").length;
   assert.ok(lines < 220, `cli.js is ${lines} lines`);
 });
+
+test("web/marketingView.js stays under 220 lines", () => {
+  const lines = fs.readFileSync(path.join(import.meta.dirname, "..", "web", "marketingView.js"), "utf8").split("\n").length;
+  assert.ok(lines < 220, `marketingView.js is ${lines} lines`);
+});

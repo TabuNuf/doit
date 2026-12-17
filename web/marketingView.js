@@ -12,8 +12,8 @@ import { gridStyle } from "./columnPicker.js";
 import { festivalPath, eventsInfoPane, festivalsPane } from "./festivalsPane.js";
 import { eventPane, eventEditRequest } from "./eventDetail.js";
 import { overviewPanes } from "./weekPane.js";
-import { campaignsList, campaignsPane, campaignForm, campaignRequest } from "./campaignsPane.js";
-import { briefPane, briefRequest } from "./campaignBrief.js";
+import { campaignsList, campaignsPane, campaignForm, campaignOf, loadCampaigns, campaignClick, campaignChange, campaignSubmit } from "./campaignsPane.js";
+import { briefPane } from "./campaignBrief.js";
 import { openEpic } from "./epicView.js";
 import { openSettingsFor } from "./projectSettings.js";
 import { gamesPanes, loadGames, gamesClick, gamesChange, gamesFocusOut, gamesSubmit, gamesKey } from "./gamesTab.js";
@@ -63,9 +63,6 @@ const EVENT_TAB = { festivals: "0", events: "1" };
 export function marketingTabs(pane) {
   return MK_TABS.map(([id, label]) => `<button class="chip" data-mk-pane="${id}" aria-pressed="${pane === id}">${label}</button>`).join("");
 }
-
-/** The selected campaign epic from the loaded list, or null. */
-const campaignOf = m => (m.campaigns && m.campaign && m.campaigns.find(e => `${e.project}/${e.id}` === m.campaign)) || null;
 
 export function marketingPanes() {
   const m = S.mk;
@@ -130,15 +127,6 @@ export async function refreshMarketing() {
   } catch (e) { toast(e.message); }
 }
 
-/** The campaign list, the open events for its Event select and the selected campaign's suggestions. */
-async function loadCampaigns(m) {
-  m.campaigns = campaignsList((await api("GET", "/api/board?project=all")).epics);
-  m.events = await api("GET", "/api/festivals").catch(() => m.events);
-  const e = campaignOf(m);
-  if (!e) m.campaign = null;
-  m.suggest = e ? await api("GET", `/api/campaigns/${encodeURIComponent(e.project)}/${encodeURIComponent(e.id)}/suggest`).catch(() => ({ contacts: [], festivals: [] })) : null;
-}
-
 /** Sends an edit, shows the saved contact and reloads the list; a refused value goes to the toast. */
 async function send(req) {
   try {
@@ -158,11 +146,7 @@ export function marketingClick(d) {
   if ("mkParked" in d) { m.parkedOpen = !m.parkedOpen; redraw(); return true; }
   if (d.mkSort) { m.sort = clickSort(m.sort, d.mkSort); try { localStorage.setItem("doit.contacts.sort", JSON.stringify(m.sort)); } catch { /* storage off */ } redraw(); return true; }
   if (d.mkSettings) { openSettingsFor(d.mkSettings); return true; }
-  if (d.mkCampaign) { m.campaign = d.mkCampaign; m.newCampaign = false; m.suggest = null; redraw(); refreshMarketing(); return true; }
-  if (d.mkCampEvent) { m.pane = "campaigns"; m.newCampaign = true; m.newEvent = d.mkCampEvent; m.detail = null; m.sel = null; openCampaignForm(); refreshMarketing(); return true; }
-  if (d.mkCadd) { campaignAdd(`/contact`, { contact: d.mkCadd }); return true; }
-  if (d.mkCaddall) { campaignAdd(`/contacts`, { limit: Number(d.mkCaddall) }); return true; }
-  if ("mkNewcamp" in d) { m.newCampaign = !m.newCampaign; if (m.newCampaign) { m.newEvent = ""; openCampaignForm(); } else redraw(); return true; }
+  if (campaignClick(d, refreshMarketing)) return true;
   if (d.mkPane) { m.pane = d.mkPane; m.fest = null; redraw(); refreshMarketing(); return true; }
   if (d.campaign) { S.view = "board"; S.project = d.campaign.split("/")[0]; S.tab = "open"; openEpic(d.campaign); return true; }
   if (d.mkSend) { sendDraft(d.mkSend); return true; }
@@ -202,7 +186,7 @@ export function marketingChange(ev) {
   const el = ev.target;
   if (el.id.startsWith("gm-")) return gamesChange(ev);
   if (el.id === "mk-ev-game") { S.mk.game = el.value; S.mk.fest = null; refreshMarketing(); return true; }
-  if (el.id.startsWith("cb-")) { const e = campaignOf(S.mk), req = e && briefRequest(el, e); if (req) saveBrief(req); return true; }
+  if (campaignChange(el, refreshMarketing)) return true;
   if (FILTERS[el.id]) { S.mk.f[FILTERS[el.id]] = el.value; refreshMarketing(); return true; }
   const dr = draftEditRequest(el, S.mk.drafts);
   if (dr) { saveDraft(dr); return true; }
@@ -221,50 +205,10 @@ export function marketingFocusOut(ev) {
   return true;
 }
 
-/** Opens the + Campaign form once the open events it offers are loaded. */
-async function openCampaignForm() {
-  try { S.mk.events = await api("GET", "/api/festivals"); } catch (e) { toast(e.message); }
-  redraw(); $("#mk-cp-name")?.focus();
-}
-
-/** Saves an edited brief field; a refused value goes to the toast and the saved brief comes back. */
-async function saveBrief(req) {
-  try { await api(req.method, req.path, req.body); } catch (e) { toast(e.message); }
-  return refreshMarketing();
-}
-
-/** Adds one contact (`/contact`) or the best few (`/contacts`) to the selected campaign as Reach out tasks. */
-async function campaignAdd(tail, body) {
-  const e = campaignOf(S.mk);
-  if (!e) return;
-  try {
-    const r = await api("POST", `/api/campaigns/${encodeURIComponent(e.project)}/${encodeURIComponent(e.id)}${tail}`, body);
-    const n = r.refs ? r.refs.length : 1;
-    toast(n ? `Added ${n} contact task${n === 1 ? "" : "s"}` : "No contacts to add");
-  } catch (err) { toast(err.message); }
-  return refreshMarketing();
-}
-
-/** Starts the campaign: the request, then the list with the new one on it. */
-async function startCampaign() {
-  const projects = [...document.querySelectorAll("#mk-cp-project input:checked")].map(i => i.value);
-  if (!projects.length) return toast("Pick at least one project for the campaign.");
-  const req = campaignRequest({ projects, name: $("#mk-cp-name").value, event: $("#mk-cp-event").value, occasion: $("#mk-cp-occasion").value });
-  try {
-    const made = await api(req.method, req.path, req.body);
-    S.mk.newCampaign = false; S.mk.newEvent = "";
-    // The new epic lives in a marketing project; its id and name find it in the reloaded list.
-    const epics = (await api("GET", "/api/board?project=all")).epics;
-    const found = epics.find(e => e.id === made.id && e.name === req.body.name) || epics.find(e => e.id === made.id);
-    if (found) { S.mk.campaign = `${found.project}/${found.id}`; S.mk.suggest = null; }
-  } catch (e) { toast(e.message); }
-  return refreshMarketing();
-}
-
 /** The add-touch form; true when the form was this one. */
 export function marketingSubmit(f) {
   if (f.id.startsWith("gm-")) return gamesSubmit(f);
-  if (f.id === "mk-campaign") { startCampaign(); return true; }
+  if (campaignSubmit(f, refreshMarketing)) return true;
   if (f.id === "mk-fit" && S.mk.detail) { send(fitRequest(S.mk.detail, $("#mk-fit-game").value, $("#mk-fit-reason").value)); return true; }
   if (f.id !== "mk-touch" || !S.mk.detail) return false;
   send(touchRequest(S.mk.detail, { kind: $("#mk-tk-kind").value, game: $("#mk-tk-game").value, date: $("#mk-tk-date").value }, today()));
