@@ -9,7 +9,7 @@
 // `subscribe(listener)`: a listener gets a plain fact when a task with a contact is done (the root hands it to Outreach).
 // `record(ref, what)` is told every change to a task in words (the activity log); the root hands it in.
 
-import { STATES, OWNERS, TYPES, tabOf, sectionOf, parseRef, taskId, makeTask, matchesState, check, checkContact, checkAssignment, oneLine, ticksOf, epicIsParked } from "./task.js";
+import { EFFORTS, STATES, OWNERS, TYPES, tabOf, sectionOf, parseRef, taskId, makeTask, matchesState, check, checkContact, checkAssignment, oneLine, ticksOf, epicIsParked } from "./task.js";
 import { applyChanges } from "./taskEdit.js";
 import { archiveReason, epicArchived, byRank, stamp, checkKind, checkMarketed, splitGames, DEFAULT_KEEP_DAYS } from "./rules.js";
 import { TaskMover } from "./mover.js";
@@ -92,7 +92,7 @@ export class Board {
     }
     tasks.sort(byRank);
     closedEpics.sort((a, b) => (b.closed || "").localeCompare(a.closed || "") || b.id.localeCompare(a.id));
-    return { projects: this.projects(), settings: this.settings(), epics, parkedEpics, closedEpics, tasks };
+    return { projects: this.projects(), settings: this.settings(), efforts: EFFORTS, epics, parkedEpics, closedEpics, tasks };
   }
 
   /** Tasks matching a filter. state: open (default), active, backlog, done, archived or a single state. */
