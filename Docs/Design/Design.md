@@ -295,7 +295,7 @@ Proposed 2026-12-17 and not decided. Nothing is built from this section until Ta
 - **Task and epic state in SQLite.** `board.db` beside the settings, through `node:sqlite`, as `marketing.db` is. It holds every field a task file holds today, plus each epic's id, title, status, rank and closed date. Changes that touch an epic and its tasks are one transaction. The schema refuses what the CLI refuses today (an unknown effort, state or owner).
 - **Epic prose stays Markdown.** The epic file keeps `In short:`, `Why it exists:`, Findings, Test plan, Notes and For the standard. Its task checklist and its status line go; the epic page draws the task table and status from the database.
 - **Docs stay files.** Design, Architecture, the Standard and every other doc are unchanged (section Docs). Claude reads them with its file tools, they change in the same commit as the code they describe, and Tabu reviews them in diffs. A database would cost all three and fix nothing.
-- **A text export in each project's git.** Every change rewrites `Docs/Board/board.jsonl`: one line per epic and open or done task, sorted by id, keys in a fixed order, so a diff shows exactly what changed. Archived tasks go to `Docs/Board/archive.jsonl`. Both are committed with the code, as task files are now. The export is one way: the database is the authority, and Doit reads the export only when the database has no rows for that project or the export is newer than the database's last write for it (a second machine after a pull). It never merges the two.
+- **A text export in each project's git.** Every change rewrites `Docs/Board/board.jsonl`: one line per epic and open or done task, sorted by id, keys in a fixed order, so a diff shows exactly what changed. Archived tasks go to `Docs/Board/archive.jsonl`. Both are committed with the code, as task files are now, and give history and a backup. The export is one way: the database is the authority, and Doit reads the export only to restore a project that has no rows in the database. It never merges the two.
 - **The CLI is unchanged.** Same commands, flags and output. Claude reads tasks only through the CLI, as now, and never reads the export.
 - **Backup.** The export in git, plus a daily `VACUUM INTO` copy in `backups/` beside the settings, the last seven kept.
 
@@ -306,7 +306,7 @@ Proposed 2026-12-17 and not decided. Nothing is built from this section until Ta
 - Hand edits of task state: the export is not for editing, and Doit overwrites it on its next change.
 - Reading the board without Doit: someone who clones a project sees the export, not a board.
 
-**Several machines and people.** One person on several machines, one at a time, works: pull, and Doit imports the newer export. Edits on two machines without a pull in between lose the side imported last, unless both were committed, when git shows the conflict in the export. Several people editing at once is not covered; it needs a shared server, a separate decision this proposal does not block.
+**One machine, Tabu and Claude.** Settled 2026-12-17: the board runs on one machine and only Tabu and Claude edit it, so there is no sync between machines and no server. Should that change, a second machine would import the newer export after a pull, and other people editing would need a shared server; neither is built.
 
 **Migration.** A one-time import reads every task file and epic checklist into the database, with the checklist rule of 5f88026 (the task file's state wins). The files stay until an export compared against them matches, then go in one commit per project.
 
@@ -317,9 +317,9 @@ Proposed 2026-12-17 and not decided. Nothing is built from this section until Ta
 - Losing per-branch task state: low, low; it serves only a second epic in a worktree.
 - A corrupt database or a bad schema change: unlikely, high impact; the export caps the loss at the last change.
 
-**Open questions.**
-- Does Tabu work on more than one machine, and does anyone besides Tabu and Claude need to edit the board? A yes to the second turns this into the server decision.
-- One `board.db` for every project (proposed, as `marketing.db`), or one per project inside each repo's ignored folder?
+**Settled.** One machine, edited only by Tabu and Claude; one `board.db` for every project, beside the settings (Tabu, 2026-12-17).
+
+**Open question.**
 - Is losing per-branch task state acceptable, or should rows carry the branch?
 
 ## Changelog
@@ -373,3 +373,4 @@ Proposed 2026-12-17 and not decided. Nothing is built from this section until Ta
 - 2026-12-17, EPIC-022: two effects of hiding decided: a hidden task blocks no designer task on Waiting on you, and a document's Linked tasks leave hidden tasks out (section Epics).
 - 2026-12-17, EPIC-033: the rating's open points settled as proposed (T-033.1): the rating alone decides who a list offers, the weekly list ignores Next contact, the limits start at strong 7, good 4, eight and six weeks, the type list is `GameTypes.md` in the marketing project, personas and beats live in `Profile.md` and show read only; the type and persona point steps written out (section Marketing, step 7).
 - 2026-12-17: proposed, not decided: task and epic state in SQLite (`board.db`) with a one-way text export committed in each project, epic prose and every doc staying Markdown; three open questions for Tabu (section Storage (proposed)). Section Data holds until it is decided.
+- 2026-12-17: storage proposal, two of three questions settled: one machine, edited only by Tabu and Claude, one `board.db` for every project. The export now serves history, backup and restore only. Per-branch task state stays open (section Storage (proposed)).
