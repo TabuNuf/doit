@@ -8,7 +8,7 @@
 //   parkEpic(projectId, epicId), reopenEpic(projectId, epicId) (Planned, in Epics/, no Closed/Archived lines),
 //   setEpicArchived(projectId, epicId, date|null) on a completed epic.
 
-import { check } from "./task.js";
+import { check, epicIsOpen } from "./task.js";
 import { EpicMoves } from "./epicMoves.js";
 import { loadTasks } from "./taskLoader.js";
 
@@ -35,11 +35,11 @@ export class EpicDesk {
   }
 
   /** One epic's document as text, for reading. Any epic, parked and completed ones too.
-   *  `path` is the file inside the docs folder. A completed epic also carries its own `tasks`, archived ones included: the board view leaves those out (T-022.28). */
+   *  `open` says whether Close epic applies; `path` is the file inside the docs folder. A completed epic also carries its own `tasks`, archived ones included: the board view leaves those out (T-022.28). */
   document(project, epicId) {
     const doc = this.source.epicDocument(project, epicId);
     if (!doc) throw new Error(`No epic ${epicId} in ${project}`);
-    const out = { project, ...doc };
+    const out = { project, ...doc, open: epicIsOpen(doc) };
     if (!doc.completed) return out;
     return { ...out, tasks: loadTasks(this.source, project, true).tasks.filter(t => t.epic === epicId) };
   }

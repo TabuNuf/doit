@@ -93,12 +93,14 @@ test("HTML comments show as notes without their markers, except inside code span
   assert.equal(renderMarkdown("```\n<!-- kept -->\n```\n<!-- shown -->"), `<pre>&lt;!-- kept --&gt;</pre>\n<p>${note("shown")}</p>`);
 });
 
-test("the epic header has Close epic on an open epic and not on a completed one", async () => {
+test("the epic header has Close epic on an open epic and not on a completed or parked one", async () => {
   const { S } = await import("../web/state.js");
   const { epicViewPane } = await import("../web/epicView.js");
-  S.epicView = { project: "p", id: "EPIC-001", status: "Active", completed: false, text: "# EPIC-001: A" };
+  S.epicView = { project: "p", id: "EPIC-001", status: "Active", completed: false, open: true, text: "# EPIC-001: A" };
   assert.match(epicViewPane(""), /data-close-epic="p\/EPIC-001"[^>]*>Close epic</);
-  S.epicView = { ...S.epicView, status: "Done", completed: true };
+  S.epicView = { ...S.epicView, status: "Done", completed: true, open: false };
+  assert.doesNotMatch(epicViewPane(""), /Close epic/);
+  S.epicView = { ...S.epicView, status: "Parked", completed: false, open: false };
   assert.doesNotMatch(epicViewPane(""), /Close epic/);
 });
 
