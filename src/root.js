@@ -15,6 +15,11 @@ import { Outreach } from "./domain/outreach.js";
 import { Ratings } from "./domain/ratings.js";
 import { DocsFiles } from "./store/docsFolder.js";
 import { FileSource } from "./store/source.js";
+import { BoardDb } from "./store/boardDb.js";
+import { ProjectList } from "./store/projectList.js";
+import { SqliteBoard } from "./store/sqliteBoard.js";
+import { BoardImport } from "./store/boardImport.js";
+import { BoardMigration } from "./domain/boardMigration.js";
 import { ActivityFile } from "./store/activityFile.js";
 import { SettingsFile, marketingProjectOf } from "./store/settings.js";
 import { MarketingDb } from "./store/marketingDb.js";
@@ -43,6 +48,15 @@ export function makeActivity({ home = dataDir(), now } = {}) {
 /** The board, telling the activity log `log` (by default the one in `home`) every change it makes. */
 export function makeBoard({ home = dataDir(), now, log = makeActivity({ home, now }) } = {}) {
   return new Board(new FileSource(new SettingsFile(home), new EpicWorktrees()), now, (ref, what) => log.record({ ref, what }));
+}
+
+/** The board in `board.db` (SqliteBoard over BoardImport) and the migration between the files and it; T-035.7 builds the Board over `source`. */
+export function makeBoardDb({ home = dataDir(), now = () => new Date() } = {}) {
+  const settings = new SettingsFile(home);
+  const db = new BoardDb(home, now);
+  const files = new BoardImport(settings);
+  const source = new SqliteBoard(db, new ProjectList(settings), files);
+  return { db, source, files, migration: new BoardMigration(files, source, db) };
 }
 
 export function makeDocs({ home = dataDir(), board }) {
@@ -97,7 +111,7 @@ export function makeCli(options = {}) {
   const readText = file => fs.readFileSync(file, "utf8");
   const { book, festivals, mailroom, games, ratings } = makeMarketing(options);
   const outreach = makeOutreach({ board, book, festivals, ratings, now: options.now, home: options.home });
-  const tools = { readStdin: options.readStdin || (() => fs.readFileSync(0, "utf8")) };
+  const tools = { readStdin: options.readStdin || (() => fs.readFileSync(0, "utf8")), migration: makeBoardDb(options).migration };
   return new Cli(board, options.out || process.stdout, options.err || process.stderr, new ClaudeView(board, log, options.now, outreach), book, readText, mailroom, outreach, games, festivals, ratings, tools);
 }
 

@@ -12,6 +12,9 @@ export const HELP = `doit: the task board, from the command line. Every command 
   doit epic show <project> <EPIC-nnn> [--section <name>]     the epic's text (no Status, Closed, Archived or checklist), or one section's body
   doit epic write <project> <EPIC-nnn> [--section <name>]    replaces the text, or one section's body, with standard input (a Status line is refused)
   doit epic append <project> <EPIC-nnn> <section> <text>     adds one line at the end of a section (under the last list item)
+  doit board import <project> [--replace]         moves the project's epic and task files into board.db (refuses a project that has rows without --replace; reads the files only)
+  doit board check <project>                      compares the files with board.db, one line per difference, exit 1 when any
+  doit board restore <file>                       puts a backup (data folder, backups/) in place of board.db; the replaced file is kept beside it
   doit list [--project p] [--epic EPIC-nnn] [--state open|active|backlog|done|archived] [--owner ai|human] [--json]  (open tasks of a parked, completed or archived epic only with --epic)
   doit show <project>/<T-id> [--json]
   doit add <project> <EPIC-nnn> <title> [--owner ai|human] [--type task|bug] [--done-when text]

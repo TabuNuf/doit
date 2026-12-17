@@ -9,6 +9,7 @@ import { CampaignCli } from "./campaignCli.js";
 import { GamesCli } from "./gamesCli.js";
 import { RatingCli } from "./ratingCli.js";
 import { EpicCli } from "./epicCli.js";
+import { BoardCli } from "./boardCli.js";
 import { parse } from "./parse.js";
 
 export class Cli {
@@ -16,6 +17,7 @@ export class Cli {
    *  `mailroom` is the Mailroom behind the mail commands, `festivals` the FestivalBook behind the festival commands. `run` returns the exit code, or a promise of it for `mail sweep`. `tools` holds `readStdin()` (for `epic write`) and the BoardMigration (`migration`) behind `board`. */
   constructor(board, out, err, claude = null, contacts = null, readText = null, mailroom = null, outreach = null, games = null, festivals = null, ratings = null, tools = {}) {
     this.epicCommands = new EpicCli(board, s => this.print(s), tools.readStdin);
+    this.boardCommands = new BoardCli(tools.migration, s => this.print(s));
     this.book = contacts;
     this.ratingCommands = ratings && new RatingCli(ratings, s => this.print(s));
     this.board = board; this.claude = claude;
@@ -108,6 +110,8 @@ const COMMANDS = {
     const id = this.board.addEpic(need(pos[1], "project"), pos.slice(2).join(" "), flags.status || "Planned");
     this.print(`Added ${id}`);
   },
+
+  board(pos, flags) { this.boardCommands.board(pos, flags); },
 
   list(pos, flags) {
     const tasks = this.board.list({ project: flags.project || "all", epic: flags.epic, state: flags.state || "open", owner: flags.owner });

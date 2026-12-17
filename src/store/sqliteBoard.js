@@ -5,15 +5,19 @@
 import { parseEpic, setStatus, setClosed, setArchived, setHeader, epicTemplate } from "./markdown.js";
 import { taskParts } from "../domain/task.js";
 import { stamp } from "../domain/rules.js";
+import { BoardMigration } from "../domain/boardMigration.js";
 
 const FIELDS = ["state", "owner", "type", "rank", "deadline", "created", "updated", "completed", "source", "archived", "blocks", "contact", "agent", "model", "effort"];
 const PLACE_ORDER = { open: 0, parked: 1, completed: 2 };
-const ticked = state => state === "done" || state === "archived";
+// An archived task with no reason is a checklist line that was never ticked, in a completed epic with no task file.
+const ticked = (state, reason) => state === "done" || (state === "archived" && Boolean(reason));
 
 export class SqliteBoard {
-  constructor(boardDb, projectList) {
+  /** `boardImport` (BoardImport) is optional: with it, a project added over a folder that has epic files is imported. */
+  constructor(boardDb, projectList, boardImport = null) {
     this.boardDb = boardDb;
     this.list = projectList;
+    this.files = boardImport;
   }
 
   projects() { return this.list.projects(); }
@@ -23,11 +27,33 @@ export class SqliteBoard {
   setKind(projectId, kind) { return this.list.setKind(projectId, kind); }
   setMarketed(projectId, marketed) { return this.list.setMarketed(projectId, marketed); }
 
-  /** Registers the project and gives it the Bugs (rolling) epic. */
+  /** Registers the project; a folder with epic files is imported through BoardMigration, any other gets the Bugs (rolling) epic. */
   addProject(input) {
     const project = this.list.addProject(input);
-    this.createEpic(project.id, "Bugs (rolling)", "Active");
+    if (this.files?.hasEpicFiles(project.id)) new BoardMigration(this.files, this, null).import(project.id, { replace: false });
+    else this.createEpic(project.id, "Bugs (rolling)", "Active");
     return project;
+  }
+
+  /** Puts the project's epics and tasks (loadTasks output, archived included) into the tables, in the order of each epic's lines.
+   *  A project that has rows is refused unless `replace`, which clears them first. Returns how many epics and tasks. */
+  importProject(projectId, epics, tasks, replace = false) {
+    this.#requireProject(projectId);
+    return this.boardDb.atomic(() => {
+      const db = this.boardDb.db;
+      if (db.prepare("SELECT 1 FROM epics WHERE project = ?").get(projectId)) {
+        if (!replace) throw new Error(`${projectId} already has epics in board.db; use --replace to import over them`);
+        db.prepare("DELETE FROM epics WHERE project = ?").run(projectId);
+      }
+      const add = db.prepare("INSERT INTO epics (project, id, status, place, closed, archived, text, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+      for (const e of epics) {
+        const place = e.completed ? "completed" : e.parked ? "parked" : "open";
+        add.run(projectId, e.id, e.status, place, e.closed ?? null, e.archivedOn ?? null, e.text, e.updated || this.#now());
+      }
+      const byId = new Map(tasks.map(t => [t.id, t]));
+      for (const e of epics) for (const line of e.lines) this.writeTask(projectId, byId.get(line.id));
+      return { epics: epics.length, tasks: tasks.length };
+    });
   }
 
   /** The epic's text without Status, Closed, Archived and checklist; null when there is no such epic. */
@@ -43,7 +69,7 @@ export class SqliteBoard {
     const byEpic = new Map(), files = new Map(), archivedIds = new Set();
     for (const r of rows) {
       if (!byEpic.has(r.epic)) byEpic.set(r.epic, []);
-      byEpic.get(r.epic).push({ id: r.id, n: taskParts(r.id).n, title: r.title, doneWhen: r.done_when, ticked: ticked(r.state) });
+      byEpic.get(r.epic).push({ id: r.id, n: taskParts(r.id).n, title: r.title, doneWhen: r.done_when, ticked: ticked(r.state, r.archived) });
       if (r.state === "archived") archivedIds.add(r.id);
       if (r.state !== "archived" || archived) files.set(r.id, this.#fields(r));
     }
