@@ -108,7 +108,7 @@ How an epic, a task and the design doc are written so the board's Detail column 
 
 ### Epics live in board.db
 
-- An epic is planned, changed and closed only through the CLI: `doit epic add`, then `doit epic write <project> <EPIC-nnn>` with the whole text on standard input (or `--section <name>` for one section), `doit epic append` for a line under Notes or a finding, `doit epic status ... Active` when it starts, `doit epic close` at the end. The text follows the template below without the `Status:` line, which the board keeps apart.
+- An epic is planned, changed and closed only through the CLI: `doit epic add`, then `doit epic write <project> <EPIC-nnn>` with the whole text on standard input (or `--section <name>` for one section), `doit epic append` for a line under Notes (it goes at the top, newest first) or a finding, `doit epic status ... Active` when it starts, `doit epic close` at the end. The text follows the template below without the `Status:` line, which the board keeps apart.
   Why: since EPIC-035 there is no epic file to edit; an edit through the CLI is one transaction and shows on the board at once.
 - Before an epic's text is written in full, read it back with `doit epic show` and change it with `--section` where a section is enough.
   Why: `epic write` without `--section` replaces the whole text, and a planner writing from memory drops what the board added.
@@ -187,6 +187,7 @@ Filled when the epic closes: what moved into this file (the section and the rule
 
 ## Changelog
 
+- 2026-12-18, EPIC-035: Board pages: `doit epic append` puts a Notes line at the top.
 - 2026-12-17, EPIC-035: Board pages: Epics live in board.db (planned, changed and closed through the CLI).
 - 2026-12-17, EPIC-033: Code: a research agent leaves its task open for the coordinator.
 - 2026-12-17, EPIC-022: Code: a builder beside the coordinator in one checkout.

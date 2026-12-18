@@ -31,7 +31,16 @@ test("replaceSection keeps the heading and the other sections", () => {
 test("appendToSection joins a list, starts an empty section and separates a paragraph", () => {
   assert.equal(section(appendToSection(TEXT, "Findings", "3. three"), "Findings"), "1. one\n2. two\n3. three");
   assert.equal(section(appendToSection(TEXT, "Tasks", "- first"), "Tasks"), "- first");
-  assert.equal(section(appendToSection(TEXT, "Notes", "Another."), "Notes"), "A note.\n\nAnother.");
+});
+
+test("appendToSection puts a Notes line at the top, newest first", () => {
+  assert.equal(section(appendToSection(TEXT, "Notes", "Newer."), "Notes"), "Newer.\n\nA note.");
+  assert.equal(section(appendToSection(TEXT, "notes", "- b"), "Notes"), "- b\n\nA note.");
+  const list = replaceSection(TEXT, "Notes", "- a");
+  assert.equal(section(appendToSection(list, "Notes", "- b"), "Notes"), "- b\n- a");
+  const empty = "# E\n\n## Notes\n\n## Close audit\n\nx\n";
+  assert.equal(appendToSection(empty, "Notes", "First."), "# E\n\n## Notes\n\nFirst.\n\n## Close audit\n\nx\n");
+  assert.ok(appendToSection("# E\n\n## Notes\n", "Notes", "Only.").endsWith("## Notes\n\nOnly.\n"));
 });
 
 function setup() {

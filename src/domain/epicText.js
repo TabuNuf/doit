@@ -40,14 +40,28 @@ export function replaceSection(text, name, body) {
 
 const ITEM = /^\s*(?:[-*] |\d+\. )/;
 
-/** The text with `line` added at the end of `## <name>`, right under the last item of a list, else after a blank line. */
+const NEWEST_FIRST = /^notes$/i;
+
+/** The text with `line` added to `## <name>`: at the end, right under the last item of a list, else after a blank line.
+ *  Notes are kept newest first, so there the line goes at the top. */
 export function appendToSection(text, name, line) {
   const rows = text.split("\n"), { start, end } = find(rows, name);
+  if (NEWEST_FIRST.test(String(name).trim())) return newestFirst(rows, start, end, line);
   let last = end - 1;
   while (last > start && rows[last].trim() === "") last--;
   const joins = last > start && ITEM.test(rows[last]) && ITEM.test(line);
   const add = last === start ? ["", line] : joins ? [line] : ["", line];
   rows.splice(last + 1, 0, ...add);
+  return rows.join("\n").replace(/\n*$/, "\n");
+}
+
+/** `line` above the section's first line, a blank line between them unless both are list items. */
+function newestFirst(rows, start, end, line) {
+  let first = start + 1;
+  while (first < end && rows[first].trim() === "") first++;
+  const empty = first === end;
+  const joins = !empty && ITEM.test(rows[first]) && ITEM.test(line);
+  rows.splice(start + 1, first - start - 1, "", line, ...(empty ? (end < rows.length ? [""] : []) : joins ? [] : [""]));
   return rows.join("\n").replace(/\n*$/, "\n");
 }
 

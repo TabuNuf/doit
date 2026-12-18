@@ -11,7 +11,7 @@ export const HELP = `doit: the task board, from the command line. Every command 
   doit epic close <project> <EPIC-nnn>            archive the epic's completed tasks, leave open ones hidden, set it Done and completed
   doit epic show <project> <EPIC-nnn> [--section <name>]     the epic's text (no Status, Closed, Archived or checklist), or one section's body
   doit epic write <project> <EPIC-nnn> [--section <name>]    replaces the text, or one section's body, with standard input (a Status line is refused)
-  doit epic append <project> <EPIC-nnn> <section> <text>     adds one line at the end of a section (under the last list item)
+  doit epic append <project> <EPIC-nnn> <section> <text>     adds one line at the end of a section (under Notes: at the top, newest first)
   doit epic status <project> <EPIC-nnn> Planned|Active       sets an open epic's status (park or close it by moving it)
   doit board import <project> [--replace]         moves the project's epic and task files into board.db (refuses a project that has rows without --replace; reads the files only)
   doit board check <project>                      compares the files with board.db, one line per difference, exit 1 when any
