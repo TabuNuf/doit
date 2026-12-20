@@ -25,6 +25,7 @@ Which layer a project uses is its profile (`profile: unity` or `profile: app` in
 | `Core/Starter/` | Files every project copies: the read guard, the open-work list, the `.claude/settings.json` that wires both, and the usage script |
 | `Unity/01-UI.md` | How UI Toolkit is set up: documents, components, styles, state, examples, guard tests |
 | `Unity/02-Project.md` | The rest of a Unity game: file structure, new project checklist, repo setup, releases, naming, asmdefs, config, Unity tests, saves, Unity MCP pitfalls |
+| `Unity/03-Screens.md` | Screens: the target screens they fit, menus with a controller, working with the designer, updating a UI, building from a wireframe, UI pitfalls |
 | `Unity/CLAUDE.unity.md` | The Unity part of a game's `CLAUDE.md` |
 | `Unity/Templates/` | Skeletons for `GameDesign.md`, `Architecture.md`, `Playtest.md`, `StyleGuide.md`, `UIRules.md`, and the bridge prompt |
 | `Unity/Starter/` | The code and files to copy: EventBus, UI helpers, guard tests, build and structure tools, playtest skill, git files. See `Unity/Starter/README.md` |
@@ -61,7 +62,7 @@ The standard started from Box Trainer on 2026-10-18; ClobberBop copied it the sa
 **A new project:** in the project's folder, ask Claude to use the Claude standards. The `claude-standards` skill picks the profile, then does what follows. By hand, from the ClaudeStandards root:
 
 1. Run `python3 Tools/sync_standard.py adopt <project>/<Docs>/Standard [unity|app]`. It copies `Core/` and the profile's folder, writes `BASE.txt`, a blank `Deviations.md` and a `Subscription.txt` with the profile, and a blank `<Docs>/ProjectStandards.md` beside the copy. Without a profile it reads one from the project, and stops when the folder says nothing.
-2. Register the project on the board: `node <doit>/bin/doit.js project add <Name> <project> --docs <Docs>` (`Core/01-Tasks.md`, The board). It makes `Epics/` with `Tasks/`, `Parked/` and `Completed/`, and the rolling bug epic as `EPIC-001` when there are no epics yet.
+2. Register the project on the board: `node <doit>/bin/doit.js project add <Name> <project> --docs <Docs>` (`Core/01-Tasks.md`, The board). Its epics and tasks then live in Doit's `board.db`; a project that still has epic files has them imported. Start the rolling bug epic with `doit epic add` when there are no epics yet.
 3. Write `CLAUDE.md` at the repo root from `Core/CLAUDE.core.md` with the stack's template (`Unity/CLAUDE.unity.md` or `App/CLAUDE.app.md`) appended, filled in.
 4. A Unity game: work through `Unity/02-Project.md`, New project checklist. It copies `Unity/Starter/` into place and sets up the scene. An app: work through `App/README.md`, What the first app project decides, as far as day one needs.
 5. Copy `Core/Starter/` into place (a Unity game takes `.claude/settings.json` from `Unity/Starter/` instead; an app also copies `App/Starter/` and fills the build agent's commands), fill the stack's `Templates/` into the project's own docs, and write the first epic before the first feature.
@@ -71,7 +72,7 @@ The standard started from Box Trainer on 2026-10-18; ClobberBop copied it the sa
 
 1. Adopt the copy as above, register it on the board, and add the standard's pointers to its existing `CLAUDE.md` rather than replacing it.
 2. Take `Core/01-Tasks.md`, `Core/04-Epics.md`, `Core/02-Working.md` and, in Unity, the MCP setup at once; they need no code change.
-3. Apply `Core/03-Design.md`, `Unity/01-UI.md` and the module rules of `Unity/02-Project.md` to new code only.
+3. Apply `Core/03-Design.md`, `Unity/01-UI.md`, `Unity/03-Screens.md` and the module rules of `Unity/02-Project.md` to new code only.
 4. Write each rule the game will not follow into `Deviations.md` with its reason. An old rules file of the game (a `UI_RULES.md`) is read for what the standard lacks, which goes into `ProjectStandards.md`, and what stays the game's own goes into its docs.
 
 ## Keeping it current
@@ -136,7 +137,7 @@ python3 Tools/sync_standard.py status <project>/<Docs>/Standard
 - Every command works on `README.md`, `CHANGELOG.md`, `Core/` and the profile's folder only. A Unity game's pull never brings `App/` files.
 - **A copy from before the layers** (`03-Project.md` at its top) is moved into the layered paths by its first `pull` or `update`, which then replaces the files as usual: `01-Tasks.md` to `Core/`, `02-UI.md` to `Unity/01-UI.md`, `03-Project.md` to `Unity/02-Project.md`, `CLAUDE.template.md` to `Unity/CLAUDE.unity.md`, `Templates/Deviations.md` to `Core/Templates/`, the other templates, `Starter/` and `Netplay/` under `Unity/`. `status` and `diff` read such a copy as if it were already moved.
   Why: files are matched by path, so without the move every file would look removed and added again.
-- **The same first pull points the project's own files at the new paths**: every tracked text file outside the copy (`CLAUDE.md`, `Architecture.md`, open epics, tools, code comments) that names an old file of the standard is rewritten and listed, and a reference to a section that moved to `Core/` (Session cost, Claude setup, Design hooks) follows it there. Epics in `Completed/` are records and stay as written. Read the list and commit it with the pull.
+- **The same first pull points the project's own files at the new paths**: every tracked text file outside the copy (`CLAUDE.md`, `Architecture.md`, tools, code comments) that names an old file of the standard is rewritten and listed, and a reference to a section that moved to `Core/` (Session cost, Claude setup, Design hooks) follows it there. Epics live on the board, not in the repo, so the pull does not touch them; an open epic that names an old path is fixed with `doit epic write --section` when it is next worked. Read the list and commit it with the pull.
   Why: all five games' `CLAUDE.md` named `03-Project.md` or `02-UI.md`, so after the move every session would have been sent to a file that no longer exists.
 
 ### Versions

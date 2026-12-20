@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
 """Lists the work in flight in this repo: epics Active on main, epic worktrees,
 unmerged epic branches, uncommitted files in the main checkout. An Active epic whose
-only open task is its Check in play task is listed apart, as waiting on the designer.
+only open tasks are the designer's testing tasks is listed apart, as waiting on the designer.
+First it prints how many epics count towards the limit (Core/04-Epics.md, Epics) and
+the open Decide: tasks in them, and whether a new epic may start.
 
 Wired as a Claude Code SessionStart hook in .claude/settings.json, so every session
 starts knowing what else is open; its output goes into the session's context.
 Also run by hand: python3 Tools/Claude/open_work.py
+Active epics come from the Doit board's CLI (node $DOIT, default ~/Repos/doit/bin/doit.js);
+without it the list leaves them out.
 Rule in <Docs>/Standard/Core/01-Tasks.md, Parallel work.
 """
 import datetime as dt
+import json
 import os
 import pathlib
 import re
@@ -17,10 +22,13 @@ import sys
 
 SHOWN_PATHS = 5
 STALE_DAYS = 7
-DOCS = "Docs"
-STATUS = re.compile(r"^Status:\s*Active\b", re.MULTILINE)
+# The Doit board's CLI; epics and tasks live in its board.db (Core/01-Tasks.md, The board).
+DOIT = os.environ.get("DOIT") or os.path.expanduser("~/Repos/doit/bin/doit.js")
+EPIC_ROW = re.compile(r"^(EPIC-\d+)\s+(\w+)\s+(\d+)/\d+\s+(.*)$")   # a line of `doit epics <project>`
+NOT_COUNTED = {"Parked", "Done"}   # statuses that never count towards the limit
+TESTING = re.compile(r"^(Check in play\b|Test:|Acceptance:)")   # a designer testing task's title (Core/04-Epics.md, Epics)
+DECIDE = "Decide:"   # title prefix of a designer task holding a decision (Core/04-Epics.md, A task for the designer)
 CHECK = re.compile(r"^- Check in play:\s*(T-\d+\.\d+)", re.MULTILINE)   # the Test plan line naming the designer's check task
-OPEN_TASK = re.compile(r"^- \[ \] (T-\d+\.\d+)", re.MULTILINE)
 
 
 def git(*args, cwd, strip=True):
@@ -59,34 +67,117 @@ def branch_state(branch, base, cwd):
     return text
 
 
-def waits_on_check(text):
-    """The Check in play task's id when it is the epic's only open task, else None."""
-    check = CHECK.search(text)
-    return check.group(1) if check and OPEN_TASK.findall(text) == [check.group(1)] else None
+def doit(*args):
+    """The Doit CLI's output, or None when node or the CLI is missing or refuses."""
+    try:
+        result = subprocess.run(["node", DOIT, *args], text=True, capture_output=True, timeout=20)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return result.stdout if result.returncode == 0 else None
 
 
-def active_epics(main_root, base):
-    """[(number, title, text, check)] for epic files on main whose Status line is Active;
-    check is the Check in play task's id when nothing else in the epic is open."""
+def board_project(main_root):
+    """The id of the Doit project whose docs folder is inside this repo, or None."""
+    for line in (doit("projects") or "").splitlines():
+        parts = line.split("  ")
+        if len(parts) < 2:
+            continue
+        docs = pathlib.Path(parts[-1].strip()).expanduser().resolve()
+        if docs == main_root or main_root in docs.parents:
+            return parts[0].strip()
+    return None
+
+
+def open_tasks(project, epic):
+    try:
+        return json.loads(doit("list", "--project", project, "--epic", epic, "--state", "open", "--json") or "[]")
+    except ValueError:
+        return []
+
+
+def is_testing(task, check):
+    """A designer testing task: titled Check in play, Test: or Acceptance:, or named by the Test plan."""
+    if task.get("owner") != "human":
+        return False
+    return bool(TESTING.match(task["title"])) or task["ref"].split("/", 1)[-1] == check
+
+
+def check_task(project, epic):
+    """The Check in play task's id the Test plan names, or None."""
+    check = CHECK.search(doit("epic", "show", project, epic, "--section", "Test plan") or "")
+    return check.group(1) if check else None
+
+
+def counted_epics(project):
+    """[(epic, name, open Claude task count, open designer task count, [open Decide: tasks])] for every epic that counts
+    towards the limit: set Active or with a task done, not Parked or Done, and with an open
+    task other than a designer testing task (Core/04-Epics.md, Epics)."""
     found = []
-    for path in sorted((main_root / DOCS / "Epics").glob("EPIC-*.md")):
-        try:
-            text = path.read_text(errors="replace")
-        except OSError:
+    for line in (doit("epics", project) or "").splitlines():
+        row = EPIC_ROW.match(line)
+        if not row:
             continue
-        head = text[:2000]
-        if not STATUS.search(head):
+        epic, status, done, name = row.group(1), row.group(2), int(row.group(3)), row.group(4).strip()
+        if status in NOT_COUNTED or (status != "Active" and done == 0):
             continue
-        number = path.stem.split("-")[1]
-        title = next((l[2:].strip() for l in head.splitlines() if l.startswith("# ")), path.stem)
+        check = check_task(project, epic)
+        rest = [t for t in open_tasks(project, epic) if not is_testing(t, check)]
+        if not rest:
+            continue
+        claude = sum(1 for t in rest if t.get("owner") == "ai")
+        human = len(rest) - claude
+        decide = [f"{t['ref'].split('/', 1)[-1]} {t['title']}" for t in rest
+                  if t.get("owner") == "human" and t["title"].startswith(DECIDE)]
+        found.append((epic, f"{name} ({status})", claude, human, decide))
+    return found
+
+
+def waits_on_check(project, epic):
+    """The ids of the designer's testing tasks when they are all that is open in the epic, else None."""
+    check = check_task(project, epic)
+    tasks = open_tasks(project, epic)
+    if not tasks or not all(is_testing(t, check) for t in tasks):
+        return None
+    return ", ".join(t["ref"].split("/", 1)[-1] for t in tasks)
+
+
+def active_epics(project, main_root, base):
+    """[(number, title, when, check)] for the project's epics the board lists as Active;
+    check names the designer's testing tasks when nothing else in the epic is open."""
+    if not project:
+        return []
+    found = []
+    for line in (doit("epics", project) or "").splitlines():
+        row = EPIC_ROW.match(line)
+        if not row or row.group(2) != "Active":
+            continue
+        epic, number, name = row.group(1), row.group(1).split("-")[1], row.group(4).strip()
         stamp = git("log", "-1", "--format=%ct", f"--grep=^T-{number}\\.", base, cwd=main_root)
         if stamp:
             age = (dt.datetime.now() - dt.datetime.fromtimestamp(int(stamp))).days
             when = f"last task commit {age} days ago" + (" (stale?)" if age > STALE_DAYS else "")
         else:
             when = "no task committed yet"
-        found.append((number, title, when, waits_on_check(text)))
+        found.append((number, f"{epic}: {name}", when, waits_on_check(project, epic)))
     return found
+
+
+def print_limit(project):
+    """The count of epics towards the limit, their open decisions, and whether a new epic may start."""
+    counted = counted_epics(project)
+    if not counted:
+        print("Epics counting towards the limit: none. A new epic may start.")
+        return
+    print(f"Epics counting towards the limit (Core/04-Epics.md, Epics): {len(counted)}")
+    for epic, name, claude, human, decide in counted:
+        print(f"- {epic}: {name}, open: {claude} Claude, {human} designer ({len(decide)} Decide:)")
+        for task in decide:
+            print(f"    {task}")
+    if len(counted) == 1:
+        print("A new epic is the second: warn the designer, suggest finishing this one, and start only on their yes.")
+    else:
+        print("Limit reached: start no new epic, whatever the answer. List the open Decide: tasks above with "
+              "a recommendation each, and suggest finishing or parking an epic.")
 
 
 def main():
@@ -133,12 +224,15 @@ def main():
             path = branch = None
 
     in_worktrees = {b.split("/", 1)[1].split("-")[0] for b in worktree_branches if b and b.startswith("epic/")}
+    project = board_project(main_root)
+    if project:
+        print_limit(project)
     waiting = []
-    for number, title, when, check in active_epics(main_root, base):
+    for number, title, when, check in active_epics(project, main_root, base):
         if number in in_worktrees:
             continue
         if check:
-            waiting.append(f"- {title}: built, only {check} (Check in play) is open")
+            waiting.append(f"- {title}: built, only {check} (testing) open")
         else:
             lines.insert(0, f"- {title}: Active on {base}, {when}")
 

@@ -1,6 +1,6 @@
 # How epics and tasks are written
 
-What the planner writes before a build starts: the epic file, its tasks on the board, and the Test plan. How the work then moves, from the first task to the close, is in `01-Tasks.md`.
+What the planner writes before a build starts: the epic's text on the board, its tasks, and the Test plan. How the work then moves, from the first task to the close, is in `01-Tasks.md`.
 
 ## The planner
 
@@ -9,9 +9,12 @@ What the planner writes before a build starts: the epic file, its tasks on the b
 
 ## Epics
 
-- One file per epic: `EPIC-<nnn>-<short-name>.md`. Numbers only go up.
-- One epic is `Active` at a time, built on main. A second runs beside it only on `<Designer>`'s yes, in a worktree (`01-Tasks.md`, Branches and Parallel work), and never a third; the conformance epic counts as one, and an epic that waits only on its Check in play task does not (Check in play, below). An epic's tasks are worked top to bottom.
+- Every epic lives in Doit's `board.db`, never in a file. `doit epic add <project> <name>` makes it with the next number, its header and its empty sections; its text is then read and written through the CLI (`01-Tasks.md`, The board). Numbers only go up.
+  Why: as files, an epic's checklist tick and its task file drifted apart and every board change was a commit in the project; in the database an epic and its tasks change in one transaction.
+- One epic is `Active` at a time, built on main. A second runs beside it only on `<Designer>`'s yes, in a worktree (`01-Tasks.md`, Branches and Parallel work), and never a third: no yes starts it. An epic's tasks are worked top to bottom.
   Why: the docs merge as text, but a scene or asset that both epics change merges badly, and a designer can follow two queues of questions at most.
+- **An epic counts towards that limit from the moment it is set `Active` or one of its tasks is done, until it is `Done` or `Parked`, whatever its status word says, while any task in it other than a testing task of `<Designer>`'s is open.** A testing task is owned by `<Designer>` and titled `Check in play` (Check in play, below), or `Test: <what>` or `Acceptance: <what>` for one that tests something else, such as several epics played together. An epic whose only open tasks are testing tasks does not count, and that is the one exception: a Claude task waiting on `<Designer>`'s decision counts like any other open task, and so does the decision task itself (A task for the designer, below), and so does any other task of `<Designer>`'s. The conformance epic and the rolling bug epic count the same way while they have open tasks. A parked epic does not count; bringing it back is planning it again.
+  Why: on 2026-12-20 seven projects held two to five `Active` epics each, most of them stopped on a Claude task waiting for the designer's answer, and other started epics were left out of the count because they sat in `Planned`, `Waiting` or `In` with tasks done. An epic left half done drifts away from the code built after it. Decided by `<Designer>`, 2026-12-20.
 - A second epic's plan has a **Touches** list: the files it will change that merge badly as text, which the stack layer names (in Unity: scenes, prefabs, UXML and USS, config assets and asmdefs). An item that is also on the first epic's Touches list, or already changed by its task commits (`git log --format= --name-only --grep='^T-<first>\.'`), blocks the second epic until the first closes. Design docs, the class diagram and source code files are not on the list.
   Why: text merges mechanically and a scene conflict costs more than a few days' wait; the check is one git command at planning time.
 - Generated docs (the structure map, class lists) are never merged by hand: after a merge that touched them, rebuild and commit them (`01-Tasks.md`, The flow, step 9).
@@ -22,10 +25,10 @@ What the planner writes before a build starts: the epic file, its tasks on the b
 
 - Every epic opens, under its title, with two lines: `In short:`, the goal in one sentence, and `Why it exists:`, what was seen or asked for, when, and what replaces it.
   Why: a reader decides in the first lines whether to read on, and weeks later the designer no longer knows what prompted an epic. In Box Trainer EPIC-135 that context was spread over the Status line, a free paragraph and the first finding.
-- After a blank line come the facts, one `Key: value` line each: Status, Design, Order, Source, Related (Template, below).
+- After a blank line come the facts, one `Key: value` line each: Design, Order, Source, Related (Template, below).
   Why: the board shows `Key: value` lines as a grid of facts. As prose in the header they had to be read to be found.
-- Status holds one word: `Parked`, `Planned`, `Active` or `Done`. Dates and planning notes are never written into it.
-  Why: the board reads the first word and replaces the whole line when the status changes. In Box Trainer EPIC-135 the 17 words of planning notes after the status word were gone from the file once it was set `Active`.
+- The status is not in the epic's text. The board keeps it apart as one word, `Parked`, `Planned`, `Active` or `Done`, set by `doit epic add --status`, `doit epic status <project> <EPIC-nnn> Planned|Active` and `doit epic close`; parking an epic or bringing one back is a move on the board's page. Dates and planning notes go under Notes.
+  Why: `doit epic write` refuses a Status line, and a status holds no notes: in Box Trainer EPIC-135 the 17 words of planning notes after the status word were lost once it was set `Active`.
 - Design is always written. Order, Source and Related are written only when they have something to say.
   Why: an empty fact is a row the reader scans for nothing.
 - Order names the epic it follows as `after EPIC-<nnn>`.
@@ -34,10 +37,10 @@ What the planner writes before a build starts: the epic file, its tasks on the b
   Why: "related" alone does not say whether the other epics must be read.
 - `In short:` takes the place of a `Goal:` line. A campaign epic keeps its `Goal:` brief line, which belongs to the marketing rules.
   Why: two lines saying the goal would drift apart.
-- The header holds no free paragraph. Text that is not In short, Why it exists or a fact goes under Notes, and a planning note is a dated line there. The close date stays in the `Closed:` line the board writes.
+- The header holds no free paragraph. Text that is not In short, Why it exists or a fact goes under Notes, and a planning note is a dated line there. The board keeps the close date.
   Why: a paragraph between the facts and the first section is a wall of text the reader must pass before the first finding.
-- An epic merged into another or dissolved goes to `Completed/` with Status `Done` and a `Moved to: EPIC-<nnn>` line.
-  Why: a sentence saying where its scope went would not fit a Status of one word.
+- An epic merged into another or dissolved gets a `Moved to: EPIC-<nnn>` line among its facts and is closed with `doit epic close`, which sets it `Done`.
+  Why: a sentence saying where its scope went would not fit a status of one word.
 
 ## Findings
 
@@ -64,8 +67,8 @@ What the planner writes before a build starts: the epic file, its tasks on the b
 - A task fits in one sitting and ends in one commit.
 - Every task has a "done when" that can be checked: a test that passes, or something visible in the running game or app, which becomes a check in the epic's Check in play task for `<Designer>` (Check in play, below; `02-Working.md`, Tests). "Works" is not a check.
 - A task's title is one short line, under about 90 characters, saying what changes. The spec (what was seen, the cause, the files, the source and its time in a recording) goes in its description: `doit add <project> <EPIC-nnn> "<title>" --description "<spec>" --done-when "<check>"`, or `doit set <project>/<T-id> description=...` later. The "done when" stays in its own field.
-  Why: across twelve projects, the ones whose rules named no description packed the whole spec into the title (39 of 47 titles over 90 characters in one game, no descriptions at all), which makes the checklist line, the board's rows and the commit subjects unreadable.
-- A task that turns out bigger than planned is split in the file before work continues.
+  Why: across twelve projects, the ones whose rules named no description packed the whole spec into the title (39 of 47 titles over 90 characters in one game, no descriptions at all), which made the board's rows and the commit subjects unreadable.
+- A task that turns out bigger than planned is split on the board before work continues: its title, done when and description narrowed with `doit set`, the rest added with `doit add`.
 
 ## A task for the designer
 
@@ -90,6 +93,8 @@ What the planner writes before a build starts: the epic file, its tasks on the b
   Why: a title and a check say when a task is done but not why it matters or where to start; a project whose board held only titles and checks left the designer unable to tell what a task asked of them. As one paragraph of 102 words, the two choices the designer had to make sat in the middle.
 - A designer task is short enough to read in half a minute, and doable without opening another file. A fact it rests on (an id, a requirement) goes in the step that needs it. A deadline goes in the task's deadline field, never in the text.
   Why: the designer reads a task to learn where to start, and a fact kept apart from its step has to be matched to it by hand. The board sorts and warns on the deadline field only.
+- **A decision that stops the build is a task for `<Designer>` in the same epic**, titled `Decide: <the question>`, in the shape above: "What to do" holds the options, Claude's recommendation first. It blocks the first Claude task that waits on it: `doit set <doit-id>/<decision T-id> blocks=T-<nnn>.<n>`. The answer goes into the decision task's comment, and into a `Decided` line on the finding it settles when there is one, before the waiting task is built.
+  Why: a question written only in the epic's Notes and in chat showed nowhere on the board, so an epic waiting on the designer looked the same as one forgotten, and the questions were lost with the chat. As tasks, the open decisions of every epic can be listed and answered in one sitting.
 - The description is passed to `doit add --description` as one quoted argument with real line breaks. A task for Claude gets no story: it follows A task for Claude, below.
   Why: an agent needs the spec, and a story line only adds reading.
 
@@ -144,8 +149,8 @@ What the planner writes before a build starts: the epic file, its tasks on the b
 
 ## Check in play
 
-- **What must be seen in the running game or app is checked by `<Designer>` in one task**: owner human, titled "Check in play", the last task of the epic. The epic file has no Check in play section.
-  Why: a list in the epic file shows on none of the board's task lists. Box Trainer closed two epics in a row "unchecked in play", and the checks could be found only by opening each closed epic.
+- **What must be seen in the running game or app is checked by `<Designer>` in one task**: owner human, titled "Check in play", the last task of the epic. The epic's text has no Check in play section.
+  Why: a list in the epic's text shows on none of the board's task lists. Box Trainer closed two epics in a row "unchecked in play", and the checks could be found only by opening each closed epic.
 - Its description follows the designer task shape (A task for the designer): the story, then each check as a numbered step ending with the ids of the tasks it covers in brackets. Its "done when" reads: every check is confirmed, or its failure is a task in this epic. The half-minute limit does not hold for it.
   Why: its length is its number of checks. Decided by `<Designer>`, 2026-11-29.
 - The planner writes the checks when the epic is planned, and sets `blocks` on the epic's last build task: `doit set <project>/<last build T-id> blocks=T-<nnn>.<n>`, naming the Check in play task.
@@ -156,7 +161,7 @@ What the planner writes before a build starts: the epic file, its tasks on the b
   Why: without the line, an epic with nothing to check and an epic whose check task was forgotten look the same. The board reads the line to hold the close.
 - The close steps (the Audit tests, the audit of the epic, the project's rules) run when the last build task is done. The last step, `doit epic close`, waits until the Check in play task is done, and the board refuses it until then. A failed check becomes a task in the same epic.
   Why: the close archives every task of the epic, so a check the designer had not done yet would leave their waiting list at the close.
-- An epic whose only open task is Check in play keeps Status `Active` and does not count towards the limit of one `Active` epic. The open-work list names it as waiting on the designer's check, and the next epic starts without a yes (`01-Tasks.md`, Parallel work).
+- An epic whose only open tasks are testing tasks (Check in play, or another `Test:` or `Acceptance:` task of the designer's) keeps Status `Active` and does not count towards the limit of one `Active` epic (Epics, above). The open-work list names it as waiting on the designer's check, and the next epic starts without a yes (`01-Tasks.md`, Parallel work).
   Why: the next epic must not wait for the designer to play the last one.
 
 ## Test plan
@@ -173,13 +178,14 @@ Why: a round of fifteen small, mostly independent findings was built in one sitt
 
 ## Template
 
+The epic's text as `doit epic show` prints it and `doit epic write` takes it on standard input. The status is not in it (The epic header).
+
 ```markdown
 # EPIC-<nnn>: <Name>
 
 In short: <the goal in one sentence: what the player or user gets>
 Why it exists: <what was seen or asked for, when, and what replaces it>
 
-Status: Parked | Planned | Active | Done
 Design: <design doc>, section <name>
 Order: after EPIC-<nnn>; EPIC-<nnn> builds on it
 Source: <the playtest, review or request, its date, where its files are>
@@ -194,7 +200,7 @@ Related: <EPIC-<nnn> <name>>
 
 ## Tasks
 
-Added with `doit add`, never by hand (`01-Tasks.md`, The board): a short title, the spec in the description, a Claude task's agent, model and effort in its fields (Tasks, A task for Claude). The last one is "Check in play" for <Designer>, when there is anything to check; the last build task blocks it.
+Added with `doit add`, never written into the text (`01-Tasks.md`, The board): a short title, the spec in the description, a Claude task's agent, model and effort in its fields (Tasks, A task for Claude). The last one is "Check in play" for <Designer>, when there is anything to check; the last build task blocks it.
 
 ## Test plan
 

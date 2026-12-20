@@ -112,7 +112,7 @@ Why: a coupling review in Box Trainer found each of these, and an epic removed t
 
 ## Interface
 
-The stack layer says where each piece lives and which test holds it (Unity: `Unity/01-UI.md`; apps: `App/README.md`, Styling).
+The stack layer says where each piece lives and which test holds it (Unity: `Unity/01-UI.md` and `Unity/03-Screens.md`; apps: `App/README.md`, Styling).
 
 - **Colours are tokens in two tiers: a palette named for the colour, and roles named for the use.** A palette token holds the literal (`--teal-700: #1f5c5a`); a role points at one (`--color-accent: var(--teal-700)`). Every rule outside the token file uses roles only. Sizes, type and spacing stay one tier of steps (`--space-md`), since their names already say the use.
   Why: with one tier, a token's name had to be either the value or the use. Named for the use, changing the palette meant editing every literal; named for the value, a restyle meant renaming across sheets. With roles over a palette, a palette change or a second theme (high contrast, colour-blind) redefines roles in one file. Decided by `<Designer>`, 2026-11-21.
@@ -120,6 +120,30 @@ The stack layer says where each piece lives and which test holds it (Unity: `Uni
   Why: with both in one folder the set of controls could not be told from the screens built of them, and nothing said when a component was finished or had grown too large. Decided by `<Designer>`, 2026-11-21.
 - **Every component and every shared look is shown in one gallery, in each of its variants and states.** A new component, variant or state goes into the gallery in the task that adds it, and a test fails on one the gallery leaves out.
   Why: a component was seen only where some screen used it, in the one state that screen's sample showed, so the set could not be reviewed as a set or picked from before writing a new block. Decided by `<Designer>`, 2026-11-21.
+
+### Screens it must fit
+
+- **The design doc names every screen the project must fit.** Its platforms section lists each kind of screen (phone, tablet, laptop, desktop monitor, wide or ultrawide monitor, TV, a handheld like the Steam Deck), for each the orientation (portrait, landscape or both) and whether it runs full screen, in a window the player can resize, or both.
+  Why: a screen built for one size cannot be made to fit the others afterwards without rebuilding it, and which sizes to build for is a design decision, not the builder's guess.
+- **When the design doc does not name them, ask `<Designer>` before building or changing a screen**, and write the answer into the design doc first, with a Changelog line. Never pick the targets silently, and never take "the size the editor happens to show" as the target.
+  Why: games were built and checked at one resolution only, and their screens broke on the others they shipped to. Decided by `<Designer>`, 2026-12-20.
+- **Every screen fits every target: responsive, never placed for one resolution.** Areas are flexible blocks that grow and shrink with the screen and are sized by share and by anchoring to an edge; fixed sizes sit only inside a block that grows. Nothing is clipped, cut off, outside the safe area or on top of something else at any target, and text stays readable at the smallest.
+  Why: a layout placed in pixels for one screen leaves a strip empty on a wider one and pushes buttons off a narrower one.
+- **A screen is checked at the extremes of its targets**: the smallest, the narrowest aspect and the widest aspect, plus each orientation it allows. A screen task is done only when it has been seen at each, and the stack layer says how it is captured and which test holds it.
+  Why: a screen that fits 16:9 can fail on a 16:10 handheld or a 21:9 monitor, and the extremes are where it breaks first.
+
+Sizes to check, per kind of target. A project checks the rows its design doc names; the stack layer turns them into presets.
+
+| Target | Check at | What to watch |
+|---|---|---|
+| Phone, landscape | 1334×750 (16:9) and 2532×1170 (19.5:9) | The safe area (notch, rounded corners, home bar); touch targets at least 44×44 pt (Apple) or 48×48 dp (Android) |
+| Phone, portrait | 750×1334 and 1170×2532 | As landscape; the thumb reaches the bottom third, not the top corners |
+| Tablet | 2048×1536 (4:3) and 2388×1668 | The squarest aspect: wide layouts run out of width here |
+| Steam Deck | 1280×800 (16:10) | A 7-inch screen at arm's length: Valve's Deck Verified check asks for text at least 9 px tall at this size, 12 px recommended; read Valve's current page when a game applies |
+| Laptop | 1280×800 and 1366×768 | The smallest desktop window a player will use |
+| Desktop | 1920×1080 and 2560×1440 | The reference most layouts are drawn at |
+| Ultrawide | 2560×1080 and 3440×1440 (21:9) | Content stays in a readable column; the sides hold space or background, not stretched rows |
+| TV, 4K | 3840×2160 | Read from a sofa: text and focus marks larger than on a desk |
 
 ## Code
 

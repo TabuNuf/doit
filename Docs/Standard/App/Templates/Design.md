@@ -15,6 +15,14 @@ Who uses it, and the one problem it solves for them. What is deliberately left o
 
 One short section per kind of user: what they come to do, and what done looks like for them.
 
+## Platforms and screens
+
+Screens the app must fit (`Standard/Core/03-Design.md`, Screens it must fit). Ask the designer when this list is empty, before any screen is built.
+
+| Screen | Orientation | Full screen, windowed or both |
+|---|---|---|
+| <phone, tablet, laptop, desktop, ultrawide, TV> | <landscape, portrait or both> | <full screen, windowed or both> |
+
 ## <Feature>
 
 One section per feature a user touches. For each:

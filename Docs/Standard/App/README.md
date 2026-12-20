@@ -84,7 +84,8 @@ Each item is decided in that project's `ProjectStandards.md`, with its why, or s
 4. **The build agent's commands.** `Starter/.claude/agents/batch-builder.md` has placeholders for the build and the test of one file or suite; what the first project fills in, and any tool the agent turns out to need, comes back here.
 5. **Release and deploy.** How a version is built, checked and shipped (`Core/02-Working.md`, Versions and releases, holds the version rules and the marketing update every release makes, which holds here before this item is decided).
 6. **Where the gallery lives** (`Core/03-Design.md`, Interface): a page of the app that shows every component in each state, and the test that holds it to the component list.
-7. **The rest of a Starter.** It holds only the build agent today; code and config the next app should copy on day one go beside it.
+7. **How screens are checked at each target** (`Core/03-Design.md`, Screens it must fit): the viewport sizes as presets, how a page is captured at each, and the test that fails on a page that overflows at the smallest or the widest. Until then, a page is checked by hand at each target's sizes in the browser's device mode.
+8. **The rest of a Starter.** It holds only the build agent today; code and config the next app should copy on day one go beside it.
 
 ## Decided so far
 

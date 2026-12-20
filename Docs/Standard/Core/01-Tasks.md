@@ -1,6 +1,6 @@
 # How tasks are done
 
-Work exists only in the epic queue. A design idea, a playtest finding or a review result that is not in an epic file gets lost between sessions. This file says how the work moves; how an epic and its tasks are written is in `04-Epics.md`.
+Work exists only in the epic queue. A design idea, a playtest finding or a review result that is not in an epic on the board gets lost between sessions. This file says how the work moves; how an epic and its tasks are written is in `04-Epics.md`.
 
 ## The documents
 
@@ -9,11 +9,10 @@ Work exists only in the epic queue. A design idea, a playtest finding or a revie
 | `<Docs>/Design/GameDesign.md` | What the game is now. Source of truth for what gets built. Opens with its In short line (below), ends with a Changelog. | Updated first whenever design input arrives |
 | `<Docs>/Design/<Later>.md` | Ideas for a later iteration. Context only, never built from. | `<Designer>` |
 | `<Docs>/Architecture.md` | Module rules, folder structure, class diagram, "Keeping the boundaries" | Before coding any task that adds or changes a class |
-| `<Docs>/Epics/` | Planned and active epics, one file each | Planning and closing tasks |
-| `<Docs>/Epics/Parked/` | Unscheduled epics. Never planned or built until `<Designer>` asks for one to be interviewed and moved back. | |
-| `<Docs>/Epics/Completed/` | Done, merged or dissolved epics | `git mv` on close |
 | `<Docs>/Playtest.md` | How to play the build, what to watch for, known limits, side effects of testing | When a feature changes how a playtest goes |
 | `<Docs>/UIRules.md` | UI structure rules on top of the stack layer's UI file | When a UI rule is decided |
+
+Epics and tasks are not files: they live on the board (below). A parked epic is never planned or built until `<Designer>` asks for one to be interviewed and moved back.
 
 Code and design doc never disagree silently. When they differ, one of them is changed in the same commit, and the Changelog says which.
 
@@ -22,17 +21,22 @@ Why: the design doc is the source of truth for what the project is, it is in git
 
 ## The board
 
-Every project on the standard is registered on Doit, the local board that shows every project's epics and tasks to `<Designer>` and Claude. It reads and writes the files above in place and keeps no copy, so the files stay the record and git keeps their history.
-Why: one board shows what Claude is doing in each project and what is left for the designer, without opening each repo's epic files.
+Every project on the standard is registered on Doit, the local board that shows every project's epics and tasks to `<Designer>` and Claude. Every epic (its status, dates and text) and every task (its fields, description and comments) lives in Doit's database, `board.db`. No project holds epic files, task files or an archive folder, and nothing about the board is committed in the project's git.
+Why: one board shows what Claude is doing in each project and what is left for the designer, without opening each repo. As files, a checklist tick and its task file drifted apart, every board change was a commit in the project, and no change across two files was one transaction.
 
 - **Register** on adoption: `node <doit>/bin/doit.js project add <Name> <project folder> --docs <Docs>`. A project already on the standard that `doit projects` does not list is registered at its next standard pull.
-- **Claude reaches tasks through the CLI only**: list, add, change state, comment, close an epic (`node <doit>/bin/doit.js help`). It never reads task files or the epic checklist directly.
-  Why: the CLI returns the slice asked for (one project, one epic, open tasks) and keeps the checklist, the task files and their timestamps in step; a hand edit to one leaves the others wrong.
-- **Epic text is written as a file**: the header and the Findings, Test plan, Notes, Close audit and For the standard sections are edited in the epic file like any doc. The tasks in its checklist are added with `doit add`, never written into the checklist by hand.
-  Why: the board makes a task of every checklist line it finds, so an epic file written with its task lines and then `doit add` held every task twice, and the board has no delete; the five duplicates had to be closed with a comment.
-- **The archive is never read** (`<Docs>/Archive/`, archived tasks, closed epics) unless `<Designer>` asks.
-  Why: it is history, and reading it costs a session's context for nothing it will act on.
-- An epic in a worktree is read and written in that worktree by the board and the CLI alike, so ticks land on the epic's branch.
+- **Claude reaches epics and tasks through the CLI only** (`node <doit>/bin/doit.js help`): `doit epics <doit-id>` lists the open epics, `doit epic show <doit-id> <EPIC-nnn> [--section <name>]` prints an epic's text or one section, `doit list --project <doit-id> --epic <EPIC-nnn>` and `doit show <doit-id>/<T-id>` read its tasks, and `doit add`, `doit set` and `doit comment` change them. It never opens `board.db` itself.
+  Why: the CLI returns the slice asked for (one project, one epic, open tasks), makes the checks the board makes, and changes an epic and its tasks in one transaction.
+- **Epic text is written through the CLI**: `doit epic add <doit-id> <name>` makes the epic with its header and empty sections; `doit epic write <doit-id> <EPIC-nnn> [--section <name>]` replaces the whole text, or one section's body, with standard input; `doit epic append <doit-id> <EPIC-nnn> <section> <text>` adds one line at a section's end, or at the top of Notes, which are kept newest first. The tasks are added with `doit add`, never written into the text.
+  Why: there is no epic file to edit, and a write through the CLI shows on the board at once. A task line written into the text is not a task.
+- **Read before writing the whole text**: before `doit epic write` without `--section`, read the text back with `doit epic show`, and use `--section` where one section is enough.
+  Why: a write without `--section` replaces everything, and a planner writing from memory drops what was added since it last read.
+- **The status changes through the CLI**: `doit epic status <doit-id> <EPIC-nnn> Planned|Active`, and `doit epic close` for `Done` (Closing an epic). Parking an epic or bringing one back is a move on the board's page.
+  Why: the board keeps the status apart from the text, and `doit epic write` refuses a Status line.
+- **Archived tasks and closed epics are never read** unless `<Designer>` asks. `doit list` leaves archived tasks out unless asked with `--state archived`.
+  Why: they are history, and reading them costs a session's context for nothing it will act on.
+- An epic in a worktree reads and writes the same board as any other: a task closed there shows done before its branch merges, and stays done if the branch is thrown away.
+  Why: the board is one database outside every checkout.
 
 ## The flow
 
@@ -42,7 +46,7 @@ Why: one board shows what Claude is doing in each project and what is left for t
 3. **Before coding a task.** Update the class diagram for every class added or changed. Check the task against "Keeping the boundaries" in `Architecture.md`. A task that would need a view to call a domain service, an event to carry a live object, or a hub class to grow is re-planned first.
 4. **Implement one task at a time.** A task is finished when it builds with zero errors (in Unity: compiles with zero console errors) and is committed as `T-<epic>.<n>: <summary>` on main, or on the epic's branch when it runs in a worktree. Claude does not push it (Branches).
 5. **Test per batch.** The batch's last task runs the Development tests only (Audit in an away run). Audit runs when the epic closes, and every category in the release (`02-Working.md`, Tests). A failing batch is fixed before the next batch starts; the suspects are that batch's commits.
-6. **Close the task.** `doit set <doit-id>/T-<nnn>.<n> state=done`, which ticks it in the epic file. Any deviation from the plan goes under Notes, newest first.
+6. **Close the task.** `doit set <doit-id>/T-<nnn>.<n> state=done`. Any deviation from the plan goes under the epic's Notes, newest first (`doit epic append <doit-id> <EPIC-nnn> Notes <text>`).
 7. **Write the project's rules.** Before the epic is set to `Done`, read its Notes for anything the project should keep doing, write it into `<Docs>/ProjectStandards.md` as a rule with its why and a line in that file's Changelog, and fill the epic's "For the standard" section. `<Docs>/Standard/` is a read-only copy and is never edited. Writing "nothing" is a valid answer; leaving the section empty is not. Rules in `<Docs>/Standard/README.md`, Keeping it current.
 8. **Close the epic.** After its last build task, follow Closing an epic (below): run the Audit tests, audit the epic against the architecture, fix what must be fixed, then close it on the board, which waits for the epic's Check in play task (`04-Epics.md`, Check in play). An epic in a worktree also merges main in first and is merged to main by `worktree.py close`.
 9. **Rebuild generated docs** (structure map, class lists) when a task added, moved or removed a class or changed a module's boundary (in Unity, an asmdef), and commit them with the task.
@@ -65,11 +69,9 @@ Why: with those rules this file had passed the 40 KB read guard, and a planner n
 - An epic in a worktree: when main has changed, merge it into the epic's branch at the start of the next batch, not only at the close.
   Why: scenes and prefabs merge badly as text; a conflict found early has one batch of changes on each side instead of a whole epic.
 - An epic's branch merges to main with `git merge --no-ff` from the main checkout (`worktree.py close`), never a squash or a rebase; the worktree is removed, then the branch is deleted locally. `<Designer>` pushes main and deletes the remote branch, if one was pushed.
-  Why: one commit per task is how a failing batch finds its suspects, and a squash throws them away; the merge commit and the epic file in `Completed/` are the record. Git refuses to delete a branch a worktree has checked out, so the worktree goes first.
-- A tool that writes the project's tracked docs (a task board, a generator) writes an active epic's files in that epic's worktree, never in the main checkout, and finds the worktree from its branch name.
-  Why: a tick written in the main checkout while the branch ticks the same line collides at the merge, and the main checkout must stay clean for the merge to run.
-- Such a tool reads an epic's state (status, open or closed) from the same copy it writes, the worktree's while there is one.
-  Why: an epic closed in its worktree but read from the main checkout stayed in the open list until the merge, which is when the close was already over.
+  Why: one commit per task is how a failing batch finds its suspects, and a squash throws them away; the merge commit and the closed epic on the board are the record. Git refuses to delete a branch a worktree has checked out, so the worktree goes first.
+- A tool that writes the project's tracked docs (a generator) writes them in the epic's worktree while there is one, never in the main checkout, and finds the worktree from its branch name.
+  Why: a file written in the main checkout while the branch changes the same file collides at the merge, and the main checkout must stay clean for the merge to run.
 - Stable branches are not epic branches: see `02-Working.md`, Versions and releases.
 
 ## Parallel work
@@ -77,14 +79,16 @@ Why: with those rules this file had passed the 40 KB read guard, and a planner n
 Two things in flight at once are allowed, but only when `<Designer>` knows and has said yes.
 Why: worktrees hide work from each other. Each session sees only its own checkout, so a second epic or a Quick fix started beside an unfinished one was found only at the merge, as a conflict.
 
-- Every session starts with the list of open work: each epic `Active` on main with the age of its last task commit, each epic worktree with its commits not on main and its uncommitted files, epic branches not merged and without a worktree, and uncommitted files in the main checkout. A SessionStart hook prints it (`Tools/Claude/open_work.py`, from `Core/Starter/`). Where the hook is missing, run the script before starting anything.
+- Every session starts with the list of open work: how many epics count towards the limit (`04-Epics.md`, Epics) and the open `Decide:` tasks in them, each epic `Active` on main with the age of its last task commit, each epic worktree with its commits not on main and its uncommitted files, epic branches not merged and without a worktree, and uncommitted files in the main checkout. A SessionStart hook prints it (`Tools/Claude/open_work.py`, from `Core/Starter/`). Where the hook is missing, run the script before starting anything.
   Why: a hook runs whether or not a session remembers the rule.
 - Before starting new work while that list shows work other than this session's own, Claude names it to `<Designer>`: what is open, where, how old, and which files the new work would touch that the open work also changed. The new work starts only on `<Designer>`'s yes. New work is a new epic set `Active`, a Quick implement, a rolling bug epic task, a `Standard: pull` or a release.
   Why: the designer follows two queues at most and needs to know when they are following two.
+- **A new epic is counted in, never only asked for.** Before setting an epic `Active`, Claude counts the epics that count towards the limit (`04-Epics.md`, Epics). With none, it starts. With one, it warns `<Designer>`: names that epic, its open Claude tasks and its open `Decide:` tasks, suggests finishing it first, and starts the new one only on their yes, as the second (Branches). With two or more, it starts nothing new and no yes changes that: it lists every open `Decide:` task in the counted epics with its recommendation, so the designer can answer them in one sitting, and the epics' remaining Claude tasks, and suggests finishing or parking one. Parking one frees its place.
+  Why: the limit was a question, and a yes given once per session let epics pile up until seven projects held two to five `Active` epics each on 2026-12-20, most of them waiting on a decision. A count that refuses the third stops the pile; parking stays as the way out for an epic the designer no longer wants built. Decided by `<Designer>`, 2026-12-20.
 - One yes covers the session. Work that appears on the list later in the session asks again.
   Why: a question on every Quick fix gets answered without being read.
 - Continuing the work this session was started for needs no yes: the next task of the epic it was asked to build.
-- An `Active` epic whose only open task is its Check in play task is listed apart, as waiting on `<Designer>`'s check. It is not open work for this rule: the next epic starts without a yes.
+- An `Active` epic whose only open tasks are testing tasks of `<Designer>`'s (`04-Epics.md`, Epics: Check in play, `Test:` or `Acceptance:`) is listed apart, as waiting on `<Designer>`'s check. It is not open work for this rule: the next epic starts without a yes.
   Why: the next epic must not wait for the designer to play the last one, and the list still shows the designer what waits on them. Decided by `<Designer>`, 2026-11-29.
 - Work with no commit for over a week, or uncommitted files in the main checkout that no session claims, is named the same way as leftover. `<Designer>` decides whether to finish it, park it or drop it.
   Why: an abandoned epic still counts towards the limit, and an abandoned worktree still conflicts at the next merge.
@@ -101,13 +105,13 @@ Why: worktrees hide work from each other. Each session sees only its own checkou
    - **Deliberate:** the code leaves the architecture on purpose. It goes to `<Designer>` as a question with a recommendation: change `Architecture.md` to match the code, or keep the departure as a row in its Departures table with its reason and an end. It is never left silent.
    Why: the check before each task sees one task; drift away from the architecture only shows across a whole epic, and a game that slides a little each epic ends far from its design.
 4. **Write the project's rules** (The flow, step 7).
-5. **Close.** Steps 1 to 4 run when the last build task is done; this step waits until the Check in play task is done, and a failed check is first fixed as a task in this epic (`04-Epics.md`, Check in play). `doit epic close <doit-id> EPIC-<nnn>` sets status `Done`, archives its task files and moves the epic into `Completed/`; commit those moves in one commit, staged by path. On main that ends the close.
-   An epic in a worktree commits them on its branch, quits the worktree's editor if the stack has one, then from the main checkout runs `python3 Tools/Worktree/worktree.py close <nnn>-<short-name>` (or its steps by hand where the stack has no tool): it merges `--no-ff` into main, removes the worktree, deletes the branch locally and prints the push commands for `<Designer>`. It refuses when main has moved since step 1: merge main in again and start over from step 2.
+5. **Close.** Steps 1 to 4 run when the last build task is done; this step waits until the Check in play task is done, and a failed check is first fixed as a task in this epic (`04-Epics.md`, Check in play). `doit epic close <doit-id> EPIC-<nnn>` archives the epic's completed tasks and sets it `Done`. It changes no file in the project, so there is nothing to commit. On main that ends the close.
+   An epic in a worktree then quits the worktree's editor if the stack has one, then from the main checkout runs `python3 Tools/Worktree/worktree.py close <nnn>-<short-name>` (or its steps by hand where the stack has no tool): it merges `--no-ff` into main, removes the worktree, deletes the branch locally and prints the push commands for `<Designer>`. It refuses when main has moved since step 1: merge main in again and start over from step 2.
    Why: the Audit run proved the branch with main in it; a main that moved since makes a different merge.
 
 ## The conformance epic
 
-One open epic per game, `EPIC-<nnn>-conformance`, collects every "fix before release" finding as a task, numbered like the rolling bug epic's. It stays `Planned` while it collects. Before a release it is set `Active`, built like any epic and counting towards the limit, and built and closed like any epic; findings of its own close audit are fixed in it, never passed on. The next finding opens a new one.
+One open epic per game, named Conformance, collects every "fix before release" finding as a task, numbered like the rolling bug epic's. It stays `Planned` while it collects. Before a release it is set `Active`, built like any epic and counting towards the limit, and built and closed like any epic; findings of its own close audit are fixed in it, never passed on. The next finding opens a new one.
 
 A release does not start while a conformance epic has open tasks, unless `<Designer>` ships around it, which the release report names.
 Why: drift left for "later" piles up across releases; a list that must be empty before a release puts a date on later.
@@ -115,9 +119,10 @@ Why: drift left for "later" piles up across releases; a list that must be empty 
 ## Running an epic
 
 - When `<Designer>` asks for an epic, all its tasks are built in one go. Work stops only for a decision that is theirs.
-- A question goes in the epic file and in chat, one question at a time, with a recommendation.
+- A question becomes a `Decide:` task for `<Designer>` in the epic, blocking the first Claude task that waits on it (`04-Epics.md`, A task for the designer), and is asked in chat, one question at a time, with a recommendation.
+  Why: a question kept in Notes and chat was invisible on the board, and its epic stayed half done with nothing saying why.
 - An unattended run commits each task and pushes nothing; its `DONE` or `BLOCKED` line names the branch (main, unless the epic runs in a worktree) and how many commits wait for a push.
-- A run blocked on a decision ends with `BLOCKED: EPIC-<nnn>` and the question; a finished one with `DONE: EPIC-<nnn>`.
+- A run blocked on a decision ends with `BLOCKED: EPIC-<nnn>`, the `Decide:` task's id and the question; a finished one with `DONE: EPIC-<nnn>`.
 - A session on an epic names its chat `EPIC-<nnn>: <what it is about>` as its first step: the epic number, then fewer than 7 plain words a reader understands without opening the epic, such as `EPIC-015: Island style guide`. Never the number alone, never a task id or the branch's short name. Claude sets it itself with the app's rename tool (`set_session_title` in the Claude desktop app); where the session has none, it gives `<Designer>` the line to paste into `/rename`. A session started on one task of the epic is named the same way.
   Why: chats named only with an epic number could not be told apart in the session list without opening each one.
 - A session on an epic that runs in a worktree is started in that worktree, never in the main checkout.
@@ -135,7 +140,7 @@ A playtest produces a findings epic, not fixes.
 
 1. `<Designer>` plays (the main editor, a build, an epic's worktree editor when it runs in one, or a release) and reports, loosely and often by voice.
 2. Each report becomes a numbered finding in that round's epic, in the shape `04-Epics.md`, Findings, gives: its tag `[bug]` or `[design]`, a short title, Seen, and a `Proposed:` line for the fix. Open questions are asked in chat.
-3. The epic file is committed after each batch of findings, so nothing is lost.
+3. Each batch of findings is written into the epic as it comes (`doit epic write --section Findings` or `doit epic append`), so nothing is lost.
 4. Nothing is fixed until `<Designer>` closes the list. Then `GameDesign.md` is updated, tasks are planned and the whole round is built.
 5. Everything from one round stays in that round's epic, even a feature-sized item.
 
