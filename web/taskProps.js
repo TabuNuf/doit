@@ -4,7 +4,7 @@ import { S, STATES, esc, daysLeft } from "./state.js";
 import { assignmentRows } from "./assignment.js";
 import { contactButton } from "./contactNames.js";
 
-const seg = (attr, cur, pairs) => `<div class="seg">${pairs.map(([v, l]) => `<button aria-pressed="${cur === v}" data-${attr}="${v}">${l}</button>`).join("")}</div>`;
+const seg = (attr, cur, pairs, cls = "") => `<div class="seg ${cls}">${pairs.map(([v, l]) => `<button aria-pressed="${cur === v}" data-${attr}="${v}">${l}</button>`).join("")}</div>`;
 
 export function taskProps(t) {
   const dl = t.deadline ? daysLeft(t.deadline) : null;
@@ -13,7 +13,7 @@ export function taskProps(t) {
     <dl class="kv">
       <dt>State</dt><dd><select id="st" aria-label="State">${STATES.map(([v, l]) => `<option value="${v}" ${t.state === v ? "selected" : ""}>${l}</option>`).join("")}</select></dd>
       <dt>Owner</dt><dd>${seg("own", t.owner, [["human", "🧑 Me"], ["ai", "🤖 Claude"]])}</dd>
-      <dt>Type</dt><dd>${seg("type", t.type, [["task", "Task"], ["bug", "Bug"]])}</dd>
+      <dt>Type</dt><dd>${seg("type", t.type, [["task", "Task"], ["bug", "Bug"], ["test", "Test"]], "parts3")}</dd>
       ${assignmentRows(t, S.data?.efforts ?? [])}
       <dt>Deadline</dt><dd><input type="date" id="dl" value="${esc(t.deadline || "")}" aria-label="Deadline"> <label class="toggle"><input type="checkbox" id="dlon" ${t.deadline ? "checked" : ""}> Archive when passed</label>
         ${t.deadline ? `<span class="muted">${dl < 0 ? "passed" : dl + " days left"}</span>` : ""}</dd>

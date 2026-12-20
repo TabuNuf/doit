@@ -9,7 +9,7 @@ export const FUNNEL = '<svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4-2v-4z
 
 export const S = {
   project: "all", epic: null, tab: "open", q: "", owner: "all",
-  f: { task: true, bug: true, due: "any" }, fOpen: false, projOpen: false,
+  f: { task: true, bug: true, test: true, due: "any" }, fOpen: false, projOpen: false,
   view: "board", claude: null, mk: { contacts: null, parked: [], parkedOpen: false, profiles: [], game: "", f: { type: "", reach: "", status: "", genre: "", fits: "", contacted: "" }, genres: [], sel: null, detail: null, history: null, touchOpen: false, fitOpen: false, pane: "campaigns", newCampaign: false, newEvent: "", campaign: null, suggest: null, events: [], fest: null, campaigns: null, drafts: null, status: null, sweep: "", week: null, sort: null }, show: { epics: true, docs: true }, docs: { project: null, trees: {}, active: false, path: null, doc: null, linked: [], open: {}, editing: false, draft: "", linkedClosed: false },
   gm: { list: null, tags: { genres: [], keywords: [] }, f: { genre: "", keyword: "", scale: "", stage: "", store: "", rating: "", reviews: "", covered: "", comp: "", similar: "", noFacts: "" }, sort: null, sel: null, detail: null, compOpen: false },
   settings: { open: false, profiles: [], msg: "" },
@@ -52,7 +52,7 @@ export function findDoc(tree, pred) {
   return null;
 }
 export const secOf = st => st === "backlog" ? "backlog" : "active";
-export const hasFilter = () => !S.f.task || !S.f.bug || S.f.due !== "any";
+export const hasFilter = () => !S.f.task || !S.f.bug || !S.f.test || S.f.due !== "any";
 
 /* ---------- API ---------- */
 

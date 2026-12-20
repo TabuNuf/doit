@@ -247,3 +247,21 @@ test("the list pane says why when the selected epic is parked and holds a hidden
   assert.doesNotMatch(listPaneHtml(), /show only here/);
   S.data = null;
 });
+
+test("a test task shows a green dot and Test, the + Task select offers Test, and the Tests filter hides it", async () => {
+  const { S, visible, hasFilter } = await import("../web/state.js");
+  const { listPane: listPaneHtml } = await import("../web/render.js");
+  const mk = (id, type) => ({ project: "game", id, epic: "EPIC-1", owner: "ai", state: "todo", type, title: id, description: "", hidden: false });
+  S.data = { tasks: [mk("T-1.1", "task"), mk("T-1.2", "test")], epics: [{ project: "game", id: "EPIC-1", name: "Open" }], parkedEpics: [], closedEpics: [], settings: { keepCompletedDays: 7 }, projects: [] };
+  Object.assign(S, { tab: "open", q: "", owner: "all", fOpen: true, newTask: true, f: { task: true, bug: true, test: true, due: "any" }, epic: null });
+  const h = listPaneHtml();
+  assert.match(h, /class="tdot test" title="Test"/);
+  assert.match(h, /<option value="test">Test<\/option>/);
+  assert.match(h, /id="f-test" checked/);
+  assert.deepEqual(visible().map(x => x.id), ["T-1.1", "T-1.2"]);
+  assert.equal(hasFilter(), false);
+  S.f.test = false;
+  assert.equal(hasFilter(), true);
+  assert.deepEqual(visible().map(x => x.id), ["T-1.1"]);
+  S.data = null;
+});

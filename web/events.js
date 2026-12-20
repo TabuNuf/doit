@@ -53,7 +53,7 @@ document.addEventListener("click", ev => {
   if (d.t) { const reload = d.t === "archived" || S.tab === "archived"; S.tab = d.t; return reload ? load() : render(); }
   if (d.o) { S.owner = d.o; return render(); }
   if ("fopen" in d) { S.fOpen = !S.fOpen; return render(); }
-  if ("freset" in d) { S.f = { task: true, bug: true, due: "any" }; return render(); }
+  if ("freset" in d) { S.f = { task: true, bug: true, test: true, due: "any" }; return render(); }
   if (d.fs) { S.font = Math.min(22, Math.max(12, S.font + Number(d.fs))); try { localStorage.setItem("doit.font", S.font); } catch { /* */ } return render(); }
   if (d.own) return patch(sel(), { owner: d.own });
   if (d.type) return patch(sel(), { type: d.type });
@@ -107,7 +107,7 @@ document.addEventListener("change", ev => {
   if (marketingChange(ev) || settingsChange(ev)) return;
   const id = ev.target.id;
   if (id === "keep") return act(() => api("PUT", "/api/settings", { keepCompletedDays: Number(ev.target.value) }));
-  if (id === "f-task" || id === "f-bug") { S.f[id.slice(2)] = ev.target.checked; return render(); }
+  if (id === "f-task" || id === "f-bug" || id === "f-test") { S.f[id.slice(2)] = ev.target.checked; return render(); }
   if (ev.target.name === "f-due") { S.f.due = ev.target.value; return render(); }
   const t = task(S.sel);
   if (!t) return;

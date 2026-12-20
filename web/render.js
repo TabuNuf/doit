@@ -18,6 +18,8 @@ import { headline } from "./headline.js";
 import { PROJECT_KINDS, settingsShown, settingsHtml } from "./projectSettings.js";
 import { keepScroll } from "./scrollKeep.js";
 
+const TYPE_LABEL = { task: "Task", bug: "Bug", test: "Test" };
+
 export { PROJECT_KINDS };
 
 /* ---------- Render ---------- */
@@ -89,7 +91,7 @@ export function rowHtml(t, i, sec) {
   const contact = t.contact ? contactButton(t.contact) : "";
   const projPill = S.project === "all" ? `<span class="pill"><span class="dot" style="background:${color(t.project)}"></span>${esc(proj(t.project).name)}</span>` : "";
   return `<div class="row" tabindex="0" role="option" aria-selected="${S.sel === keyOf(t)}" data-id="${k}" data-sec="${sec}" draggable="${open}">
-    ${grip}${rank}<span class="tdot ${t.type}" title="${t.type === "bug" ? "Bug" : "Task"}"></span><span class="mono muted">${t.id}</span><span class="title">${inline(headline(t.title).head)}</span>
+    ${grip}${rank}<span class="tdot ${t.type}" title="${TYPE_LABEL[t.type] || "Task"}"></span><span class="mono muted">${t.id}</span><span class="title">${inline(headline(t.title).head)}</span>
     <span class="pills">${st}${due}${contact}${projPill}${left}${arch}<span class="own" title="${t.owner === "ai" ? "Claude" : "You"}">${t.owner === "ai" ? "🤖" : "🧑"}</span></span></div>`;
 }
 
@@ -129,7 +131,7 @@ function newTaskForm() {
   return `<form class="form form-task" id="nt">
     <label for="nt-title" style="flex:1;min-width:200px">Title<input id="nt-title" required></label>
     <label for="nt-epic">Epic<select id="nt-epic">${epics.map(e => { const k = `${e.project}/${e.id}`; return `<option value="${esc(k)}" ${k === pre ? "selected" : ""}>${S.project === "all" ? esc(proj(e.project).name) + " · " : ""}${e.id} ${esc(e.name)}</option>`; }).join("")}</select></label>
-    <label for="nt-type">Type<select id="nt-type"><option value="task">Task</option><option value="bug">Bug</option></select></label>
+    <label for="nt-type">Type<select id="nt-type"><option value="task">Task</option><option value="bug">Bug</option><option value="test">Test</option></select></label>
     <label for="nt-owner">Owner<select id="nt-owner"><option value="human">🧑 Me</option><option value="ai">🤖 Claude</option></select></label>
     <button type="submit">Add task</button><button type="button" data-canceltask>Cancel</button></form>`;
 }
@@ -147,6 +149,7 @@ export function listPane() {
           <div class="sect">Type</div>
           <label><input type="checkbox" id="f-task" ${S.f.task ? "checked" : ""}><span class="tdot task"></span>Tasks</label>
           <label><input type="checkbox" id="f-bug" ${S.f.bug ? "checked" : ""}><span class="tdot bug"></span>Bugs</label>
+          <label><input type="checkbox" id="f-test" ${S.f.test ? "checked" : ""}><span class="tdot test"></span>Tests</label>
           <div class="sect">Due date</div>
           ${[["any", "Any"], ["week", "Due within 7 days"], ["has", "Has a due date"], ["none", "No due date"]].map(([v, l]) => `<label><input type="radio" name="f-due" value="${v}" ${S.f.due === v ? "checked" : ""}>${l}</label>`).join("")}
           <button data-freset style="margin-top:6px">Clear filters</button></div>` : ""}</div>
@@ -188,7 +191,7 @@ function detailPane() {
   return `<section class="pane"><div class="pane-h">Detail${fontCtl()}</div><div class="pane-b detail" data-scroll="task:${esc(keyOf(t))}">
     <div class="mono muted">${t.id} · ${esc(t.epicName)}</div>
     <h2>${inline(head)}</h2>
-    <div class="pills" style="justify-content:flex-start"><span class="pill"><span class="tdot ${t.type}"></span>${t.type === "bug" ? "Bug" : "Task"}</span>${whoChip(t.owner)}<span class="pill"><span class="dot" style="background:${color(t.project)}"></span>${esc(proj(t.project).name)}</span></div>
+    <div class="pills" style="justify-content:flex-start"><span class="pill"><span class="tdot ${t.type}"></span>${TYPE_LABEL[t.type] || "Task"}</span>${whoChip(t.owner)}<span class="pill"><span class="dot" style="background:${color(t.project)}"></span>${esc(proj(t.project).name)}</span></div>
     ${rest ? `<div class="sect" style="margin-top:8px">Spec</div><div class="doc spec">${renderMarkdown(rest)}</div>` : ""}
     ${taskProps(t)}
     ${descSection(t)}

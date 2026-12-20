@@ -12,6 +12,7 @@ for (const owner of ["human", "ai"]) {
     for (const id of ["st", "dl", "dlon", "blk", "ag", "mdl", "eff"]) assert.match(h, new RegExp(`id="${id}"`));
     assert.match(h, /data-own="human"/);
     assert.match(h, /data-type="bug"/);
+    assert.match(h, /data-type="test"/);
     assert.equal((h.match(/set by the board/g) || []).length, 2);
     assert.match(h, /doit set doit\/T-001\.1 key=value/);
   });
