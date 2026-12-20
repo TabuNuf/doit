@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { Board } from "../src/domain/board.js";
 import { loadTasks } from "../src/domain/taskLoader.js";
 import { BoardDb } from "../src/store/boardDb.js";
@@ -256,4 +257,51 @@ test("loadTasks over SqliteBoard gives the Board's task shape", t => {
   const task = tasks.find(x => x.id === "T-002.1");
   assert.deepEqual([task.hasFile, task.epicName, task.epicOpen, task.hidden], [true, "Online lobby", true, false]);
   assert.equal(tasks.find(x => x.id === "T-003.1").state, "backlog");
+});
+
+test("a v2 board.db opens as v3, keeps every task and comment, and accepts type test", t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "doit-v2-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const home = path.join(root, "home");
+  fs.mkdirSync(home);
+  const old = new DatabaseSync(path.join(home, "board.db"));
+  old.exec(`
+    CREATE TABLE epics (project TEXT NOT NULL, id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Planned',
+      place TEXT NOT NULL DEFAULT 'open' CHECK (place IN ('open', 'parked', 'completed')), closed TEXT, archived TEXT,
+      text TEXT NOT NULL DEFAULT '', updated TEXT NOT NULL DEFAULT '', PRIMARY KEY (project, id));
+    CREATE TABLE tasks (project TEXT NOT NULL, id TEXT NOT NULL, epic TEXT NOT NULL, position INTEGER NOT NULL,
+      title TEXT NOT NULL, done_when TEXT NOT NULL DEFAULT '',
+      state TEXT NOT NULL DEFAULT 'todo', owner TEXT NOT NULL DEFAULT 'ai',
+      type TEXT NOT NULL DEFAULT 'task' CHECK (type IN ('task', 'bug')),
+      rank REAL NOT NULL DEFAULT 0, deadline TEXT, created TEXT, updated TEXT, completed TEXT, source TEXT, archived TEXT, blocks TEXT,
+      contact INTEGER, agent TEXT, model TEXT, effort TEXT, description TEXT NOT NULL DEFAULT '', ticked INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (project, id), FOREIGN KEY (project, epic) REFERENCES epics(project, id) ON DELETE CASCADE);
+    CREATE INDEX tasks_epic ON tasks(project, epic, position);
+    CREATE TABLE comments (project TEXT NOT NULL, task TEXT NOT NULL, at TEXT NOT NULL,
+      who TEXT NOT NULL CHECK (who IN ('ai', 'human')), text TEXT NOT NULL,
+      FOREIGN KEY (project, task) REFERENCES tasks(project, id) ON DELETE CASCADE);
+    CREATE INDEX comments_task ON comments(project, task);
+    INSERT INTO epics (project, id) VALUES ('p', 'EPIC-001');
+    INSERT INTO tasks (project, id, epic, position, title, type, ticked) VALUES ('p', 'T-001.1', 'EPIC-001', 1, 'One', 'bug', 1), ('p', 'T-001.2', 'EPIC-001', 2, 'Two', 'task', 0);
+    INSERT INTO comments VALUES ('p', 'T-001.1', '2026-12-01 10:00', 'ai', 'kept');
+    PRAGMA user_version = 2;`);
+  old.close();
+  const bdb = new BoardDb(home);
+  t.after(() => bdb.close());
+  const q = sql => bdb.db.prepare(sql);
+  assert.equal(q("PRAGMA user_version").get().user_version, 3);
+  assert.deepEqual(q("SELECT id, type, ticked FROM tasks ORDER BY id").all().map(r => ({ ...r })), [
+    { id: "T-001.1", type: "bug", ticked: 1 }, { id: "T-001.2", type: "task", ticked: 0 }]);
+  assert.equal(q("SELECT text FROM comments WHERE task = 'T-001.1'").get().text, "kept");
+  q("UPDATE tasks SET type = 'test' WHERE id = 'T-001.2'").run();
+  assert.throws(() => q("UPDATE tasks SET type = 'other' WHERE id = 'T-001.2'").run(), /CHECK/);
+  assert.equal(q("PRAGMA foreign_keys").get().foreign_keys, 1);
+});
+
+test("a fresh board.db is v3 and takes type test", t => {
+  const s = setup(); t.after(s.cleanup);
+  assert.equal(s.db.db.prepare("PRAGMA user_version").get().user_version, 3);
+  filled(s);
+  s.board.update("game/T-002.1", { type: "test" });
+  assert.equal(s.board.get("game/T-002.1").type, "test");
 });

@@ -18,7 +18,7 @@ export const HELP = `doit: the task board, from the command line. Every command 
   doit board restore <file>                       puts a backup (data folder, backups/) in place of board.db; the replaced file is kept beside it
   doit list [--project p] [--epic EPIC-nnn] [--state open|active|backlog|done|archived] [--owner ai|human] [--json]  (open tasks of a parked, completed or archived epic only with --epic)
   doit show <project>/<T-id> [--json]
-  doit add <project> <EPIC-nnn> <title> [--owner ai|human] [--type task|bug] [--done-when text]
+  doit add <project> <EPIC-nnn> <title> [--owner ai|human] [--type task|bug|test] [--done-when text]
            [--deadline YYYY-MM-DD] [--state todo|progress|backlog] [--description text] [--contact <id>]
            [--agent a] [--model m] [--effort low|medium|high|xhigh|max]
   doit set <project>/<T-id> key=value ...         keys: state owner type deadline rank title done-when description blocks contact agent model effort (an empty value clears; agent, model and effort are left out of plain show for owner human but stay in the file and in --json)

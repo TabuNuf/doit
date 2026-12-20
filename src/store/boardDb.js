@@ -7,13 +7,41 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { STATES, OWNERS, TYPES, EFFORTS } from "../domain/task.js";
 
-const VERSION = 2;
+const VERSION = 3;
 const KEEP_BACKUPS = 14;
+
+// The types a v1 and v2 file knew; v3 rebuilds tasks with the current TYPES.
+const V1_TYPES = ["task", "bug"];
 
 const list = values => values.map(v => `'${v}'`).join(", ");
 
 // v2: the checklist tick of an archived task, which its state cannot say (archived done or not done).
 const V2 = "ALTER TABLE tasks ADD COLUMN ticked INTEGER NOT NULL DEFAULT 0;";
+
+// v3: a third type, test. The type check is baked into the table, so tasks is rebuilt with every column, the index and the rows.
+const V3 = `
+  CREATE TABLE tasks_new (
+    project TEXT NOT NULL, id TEXT NOT NULL, epic TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    title TEXT NOT NULL, done_when TEXT NOT NULL DEFAULT '',
+    state TEXT NOT NULL DEFAULT 'todo' CHECK (state IN (${list(STATES)})),
+    owner TEXT NOT NULL DEFAULT 'ai' CHECK (owner IN (${list(OWNERS)})),
+    type TEXT NOT NULL DEFAULT 'task' CHECK (type IN (${list(TYPES)})),
+    rank REAL NOT NULL DEFAULT 0,
+    deadline TEXT, created TEXT, updated TEXT, completed TEXT, source TEXT, archived TEXT, blocks TEXT,
+    contact INTEGER, agent TEXT, model TEXT,
+    effort TEXT CHECK (effort IS NULL OR effort IN (${list(EFFORTS)})),
+    description TEXT NOT NULL DEFAULT '',
+    ticked INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (project, id),
+    FOREIGN KEY (project, epic) REFERENCES epics(project, id) ON DELETE CASCADE
+  );
+  INSERT INTO tasks_new (project, id, epic, position, title, done_when, state, owner, type, rank, deadline, created, updated, completed, source, archived, blocks, contact, agent, model, effort, description, ticked)
+    SELECT project, id, epic, position, title, done_when, state, owner, type, rank, deadline, created, updated, completed, source, archived, blocks, contact, agent, model, effort, description, ticked FROM tasks;
+  DROP TABLE tasks;
+  ALTER TABLE tasks_new RENAME TO tasks;
+  CREATE INDEX tasks_epic ON tasks(project, epic, position);
+`;
 
 const SCHEMA_V1 = `
   CREATE TABLE epics (
@@ -31,7 +59,7 @@ const SCHEMA_V1 = `
     title TEXT NOT NULL, done_when TEXT NOT NULL DEFAULT '',
     state TEXT NOT NULL DEFAULT 'todo' CHECK (state IN (${list(STATES)})),
     owner TEXT NOT NULL DEFAULT 'ai' CHECK (owner IN (${list(OWNERS)})),
-    type TEXT NOT NULL DEFAULT 'task' CHECK (type IN (${list(TYPES)})),
+    type TEXT NOT NULL DEFAULT 'task' CHECK (type IN (${list(V1_TYPES)})),
     rank REAL NOT NULL DEFAULT 0,
     deadline TEXT, created TEXT, updated TEXT, completed TEXT, source TEXT, archived TEXT, blocks TEXT,
     contact INTEGER, agent TEXT, model TEXT,
@@ -128,10 +156,15 @@ export class BoardDb {
     const { user_version: v } = this.handle.prepare("PRAGMA user_version").get();
     if (v > VERSION) throw new Error(`${this.file} is version ${v}; this Doit knows ${VERSION}`);
     if (v === VERSION) return;
-    this.#transaction(() => {
-      if (v < 1) this.handle.exec(SCHEMA_V1);
-      if (v < 2) this.handle.exec(V2);
-      this.handle.exec(`PRAGMA user_version = ${VERSION}`);
-    });
+    // Foreign keys are off while tasks is dropped, or the delete would cascade into comments; the pragma is a no-op inside a transaction.
+    this.handle.exec("PRAGMA foreign_keys = OFF");
+    try {
+      this.#transaction(() => {
+        if (v < 1) this.handle.exec(SCHEMA_V1);
+        if (v < 2) this.handle.exec(V2);
+        if (v < 3) this.handle.exec(V3);
+        this.handle.exec(`PRAGMA user_version = ${VERSION}`);
+      });
+    } finally { this.handle.exec("PRAGMA foreign_keys = ON"); }
   }
 }

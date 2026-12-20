@@ -4,7 +4,7 @@ import { splitGames } from "./rules.js";
 
 export const STATES = ["todo", "progress", "backlog", "done", "archived"];
 export const OWNERS = ["ai", "human"];
-export const TYPES = ["task", "bug"];
+export const TYPES = ["task", "bug", "test"];
 export const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 
 /** Which tab a state belongs to: open, done or archived. */

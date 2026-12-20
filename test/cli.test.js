@@ -116,3 +116,14 @@ test("keyValues reads key=value words and lets only the listed keys repeat", () 
   assert.throws(() => keyValues(["a=1", "a=2"], ["store", "tracker"]), /Key "a" is given twice; nothing was written\. Only store= and tracker= may repeat/);
   assert.throws(() => keyValues(["a=1", "a=2"], ["channel"]), /Only channel= may repeat/);
 });
+
+test("add --type test and set type=test work; another type is refused", t => {
+  const s = setup(); t.after(s.cleanup);
+  assert.match(run(s.board, "add", "game", "EPIC-014", "Try lobby", "--type", "test").out, /Added game\/T-014.4/);
+  assert.match(run(s.board, "show", "game/T-014.4").out, / test /);
+  assert.match(run(s.board, "set", "game/T-014.2", "type=test").out, /test/);
+  const r = run(s.board, "set", "game/T-014.2", "type=other");
+  assert.equal(r.code, 1);
+  assert.match(r.err, /type must be one of/);
+  assert.match(run(s.board, "add", "game", "EPIC-014", "X", "--type", "other").err, /type must be one of/);
+});
