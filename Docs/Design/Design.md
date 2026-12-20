@@ -80,8 +80,9 @@ One local board where Tabu and Claude share every project's epics, tasks and bug
   - state: unticked in an `Active` epic is To-do; unticked in a `Planned` or `Parked` epic is Backlog; ticked is Archived (it was finished before Doit existed);
   - owner: AI; type: Bug when the epic's name contains "bug", else Task;
   - rank: the epic number times 1000 plus the task number.
-- Fields: state, owner (`ai` or `human`), type (`task` or `bug`), rank, deadline (optional date), blocks (optional, the task this one holds up, `T-<id>`), created, updated, completed (timestamps).
+- Fields: state, owner (`ai` or `human`), type (`task`, `bug` or `test`), rank, deadline (optional date), blocks (optional, the task this one holds up, `T-<id>`), created, updated, completed (timestamps).
 - **Who builds it.** A task also has agent, model and effort, all optional: the agent that does it (free text, such as `batch-builder` or a session), the model it runs on (free text, such as `Sonnet 5.5`; the page suggests the models the standard names) and the effort (`low`, `medium`, `high`, `xhigh` or `max`, anything else is refused). They are kept in the task file and say something only about a task Claude does. On a task owned by a human the page shows them greyed (Detail pane, below), the CLI's plain text leaves them out, and the stored values stay as they are: changing the owner to human and back brings them back unchanged. `--json` always carries all three.
+- **A test** is a task of type `test`: something to try out and confirm, such as a Check in play. It is a task in every other way: either owner, the same states, fields and page.
 - States: To-do, In progress, Backlog, Completed, Archived.
 - **Open tab:** one column in two sections. Active (To-do and In progress) on top, ranked; Backlog below. A pill on each Active row shows To-do or In progress; clicking it switches. Rows are reordered and moved between sections only by dragging the dotted handle (Alt + arrow keys from the keyboard). Open tasks of a parked, completed or archived epic are not listed until that epic is selected (section Epics).
 - **Completed tab:** completed tasks, newest first, each with Reopen. A completed task moves to Archived after **14 days** (setting, 1 to 90).
@@ -89,13 +90,13 @@ One local board where Tabu and Claude share every project's epics, tasks and bug
 - A task whose deadline passes before it is completed is archived at once.
 - Ticking: a Completed task is ticked and an open one is not; an archived task keeps the tick it had when it was archived.
 - Archiving sets the task's state; restoring sets it back.
-- Row, left to right: drag handle, rank (Active only), a red dot for a bug or a blue dot for a task, number, title, then on the right: state pill, due date, project pill (All projects), 🧑 or 🤖.
-- Search filters by number or text. **All / 🧑 Mine / 🤖 Claude's** filters by owner. The funnel filters by type (tasks, bugs) and due date (any, due within 7 days, has one, has none).
+- Row, left to right: drag handle, rank (Active only), a red dot for a bug, a blue dot for a task or a green dot for a test, number, title, then on the right: state pill, due date, project pill (All projects), 🧑 or 🤖.
+- Search filters by number or text. **All / 🧑 Mine / 🤖 Claude's** filters by owner. The funnel filters by type (tasks, bugs, tests) and due date (any, due within 7 days, has one, has none).
 - **+ Task** creates a task in a chosen epic with title, type and owner, at the bottom of Active.
 - **Detail pane, the task page.** Top to bottom: the id line (number and epic), the title, chips (type, owner, project), the properties box, Description, Done when, Comments. The layout is the same for both owners; only the description text differs, and that is a writing rule. Text size A− / A+, 12 to 22 px, starting at 15.
   - The properties box shows every value as a control that can be changed. A line in the box says: "Change any value here. Claude changes the same fields with `doit set <project>/<T-id> key=value`."
   - **State**: a dropdown with the five states, Archived among them since a task can hold it.
-  - **Owner** (Me, Claude) and **Type** (Task, Bug): toggles as wide as the dropdowns, their two buttons equal halves.
+  - **Owner** (Me, Claude) and **Type** (Task, Bug, Test): toggles as wide as the dropdowns, their buttons equal parts.
   - **Deadline**: a date picker that always shows, and "Archive when passed". The tick is no field of its own: it is ticked while a date is set, and unticking it clears the date.
   - **Blocks**: the task this one holds up.
   - **Agent**, **Model** and **Effort**: live when Claude owns the task. While the designer owns it they are greyed with "used when Claude owns it", and the stored values stay. Model is free text with the four suggested models, since model names change with each release. Effort keeps `max`, the level only the designer sets.
@@ -373,3 +374,4 @@ Built in EPIC-035 (2026-12-17).
 - 2026-12-17: storage decided and planned in EPIC-035: board.db holds every epic, its text included, and every task; no board files and no export in any project; backups are daily copies on this Mac. Replaces the proposal's export and epic files (section Storage).
 - 2026-12-17, EPIC-035: built. The board runs on `board.db`; all 15 projects imported, checked and cleared of epic and task files; an archived task keeps its tick; first-use import; epic text through `doit epic show/write/append` and Edit on the epic page; the docs tree no longer has `Epics/`; worktrees are no longer read (sections Projects, Epics, Tasks, Docs, Data and Storage).
 - 2026-12-18, EPIC-035: `doit epic append` puts a Notes line at the top, since Notes are kept newest first (section Storage).
+- 2026-12-20: a third task type, `test`, for something to try out and confirm, owned by Tabu or Claude; a green dot, a third Type toggle and a Tests filter (section Tasks).
