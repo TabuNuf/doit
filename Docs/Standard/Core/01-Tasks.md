@@ -88,7 +88,7 @@ Why: worktrees hide work from each other. Each session sees only its own checkou
 - One yes covers the session. Work that appears on the list later in the session asks again.
   Why: a question on every Quick fix gets answered without being read.
 - Continuing the work this session was started for needs no yes: the next task of the epic it was asked to build.
-- An `Active` epic whose only open tasks are testing tasks of `<Designer>`'s (`04-Epics.md`, Epics: Check in play, `Test:` or `Acceptance:`) is listed apart, as waiting on `<Designer>`'s check. It is not open work for this rule: the next epic starts without a yes.
+- An `Active` epic whose only open tasks are testing tasks of `<Designer>`'s (owner human, type `test`; `04-Epics.md`, Epics) is listed apart, as waiting on `<Designer>`'s check. It is not open work for this rule: the next epic starts without a yes.
   Why: the next epic must not wait for the designer to play the last one, and the list still shows the designer what waits on them. Decided by `<Designer>`, 2026-11-29.
 - Work with no commit for over a week, or uncommitted files in the main checkout that no session claims, is named the same way as leftover. `<Designer>` decides whether to finish it, park it or drop it.
   Why: an abandoned epic still counts towards the limit, and an abandoned worktree still conflicts at the next merge.

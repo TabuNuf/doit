@@ -26,9 +26,7 @@ STALE_DAYS = 7
 DOIT = os.environ.get("DOIT") or os.path.expanduser("~/Repos/doit/bin/doit.js")
 EPIC_ROW = re.compile(r"^(EPIC-\d+)\s+(\w+)\s+(\d+)/\d+\s+(.*)$")   # a line of `doit epics <project>`
 NOT_COUNTED = {"Parked", "Done"}   # statuses that never count towards the limit
-TESTING = re.compile(r"^(Check in play\b|Test:|Acceptance:)")   # a designer testing task's title (Core/04-Epics.md, Epics)
 DECIDE = "Decide:"   # title prefix of a designer task holding a decision (Core/04-Epics.md, A task for the designer)
-CHECK = re.compile(r"^- Check in play:\s*(T-\d+\.\d+)", re.MULTILINE)   # the Test plan line naming the designer's check task
 
 
 def git(*args, cwd, strip=True):
@@ -95,17 +93,9 @@ def open_tasks(project, epic):
         return []
 
 
-def is_testing(task, check):
-    """A designer testing task: titled Check in play, Test: or Acceptance:, or named by the Test plan."""
-    if task.get("owner") != "human":
-        return False
-    return bool(TESTING.match(task["title"])) or task["ref"].split("/", 1)[-1] == check
-
-
-def check_task(project, epic):
-    """The Check in play task's id the Test plan names, or None."""
-    check = CHECK.search(doit("epic", "show", project, epic, "--section", "Test plan") or "")
-    return check.group(1) if check else None
+def is_testing(task):
+    """A designer testing task: owner human, type test (Core/04-Epics.md, Epics)."""
+    return task.get("owner") == "human" and task.get("type") == "test"
 
 
 def counted_epics(project):
@@ -120,8 +110,7 @@ def counted_epics(project):
         epic, status, done, name = row.group(1), row.group(2), int(row.group(3)), row.group(4).strip()
         if status in NOT_COUNTED or (status != "Active" and done == 0):
             continue
-        check = check_task(project, epic)
-        rest = [t for t in open_tasks(project, epic) if not is_testing(t, check)]
+        rest = [t for t in open_tasks(project, epic) if not is_testing(t)]
         if not rest:
             continue
         claude = sum(1 for t in rest if t.get("owner") == "ai")
@@ -134,9 +123,8 @@ def counted_epics(project):
 
 def waits_on_check(project, epic):
     """The ids of the designer's testing tasks when they are all that is open in the epic, else None."""
-    check = check_task(project, epic)
     tasks = open_tasks(project, epic)
-    if not tasks or not all(is_testing(t, check) for t in tasks):
+    if not tasks or not all(is_testing(t) for t in tasks):
         return None
     return ", ".join(t["ref"].split("/", 1)[-1] for t in tasks)
 
