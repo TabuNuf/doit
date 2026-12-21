@@ -166,6 +166,9 @@ export class Board {
   /** `options` is a status, or {status, game, event, brief} for a campaign (EpicDesk.add). */
   addEpic(project, name, options) { this.#requireProject(project); return this.epics.add(project, name, options); }
 
+  /** Planned or Active for an open epic, Active held by the epic limit ({status, warning}); epicLimit reads what Active would meet (EpicDesk). */
+  setEpicStatus(project, epicId, status) { this.#requireProject(project); return this.epics.setStatus(project, epicId, status); }
+  epicLimit(project, epicId = null) { this.#requireProject(project); return this.epics.limit(project, epicId); }
   /** Writes one header line of an open epic and logs it (EpicDesk.setHeader). */
   setEpicHeader(project, epicId, key, value) { this.#requireProject(project); this.epics.setHeader(project, epicId, key, value); }
 

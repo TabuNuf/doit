@@ -1,10 +1,18 @@
-// EpicCli: `doit epic show|write|append|status`, the epic text and status the board keeps in board.db. `readStdin()` gives the text for write.
+// EpicCli: `doit epic add|show|write|append|status`, the epic text and status the board keeps in board.db. `readStdin()` gives the text for write.
 
 export class EpicCli {
   constructor(board, print, readStdin) {
     this.board = board;
     this.print = print;
     this.readStdin = readStdin;
+  }
+
+  /** A new epic, Planned unless --status says otherwise; Active is held by the epic limit, its warning printed after the id. */
+  add(pos, flags) {
+    const project = need(pos[1], "project"), status = flags.status || "Planned";
+    const warning = status === "Active" ? this.board.epicLimit(project).message : null;
+    this.print(`Added ${this.board.addEpic(project, pos.slice(2).join(" "), status)}`);
+    if (warning) this.print(warning);
   }
 
   show(pos, flags) {
@@ -19,12 +27,13 @@ export class EpicCli {
     this.print(`Wrote ${flags.section ? "section " + flags.section + " of " : ""}${epic}`);
   }
 
-  /** Planned or Active, for an open epic; parking and closing are moves (`epic close`, the page). */
+  /** Planned or Active, for an open epic; parking and closing are moves (`epic close`, the page). Active is held by the epic limit. */
   status(pos) {
     const [, project, epic, status] = pos;
     if (!["Planned", "Active"].includes(status)) throw new Error("Status is Planned or Active; park or close an epic by moving it");
-    this.board.setEpicHeader(need(project, "project"), need(epic, "epic"), "Status", status);
+    const { warning } = this.board.setEpicStatus(need(project, "project"), need(epic, "epic"), status);
     this.print(`${epic} is ${status}`);
+    if (warning) this.print(warning);
   }
 
   append(pos) {

@@ -7,12 +7,14 @@ export const HELP = `doit: the task board, from the command line. Every command 
   doit project set <id> kind=game|application|podcast   what the project is (kind= clears it); Marketing offers games, applications and podcasts
   doit project set <id> marketed=yes|no                 no: keep the kind but leave Marketing (+ Campaign, For lists, Overview, fit)
   doit epics <project>                            open epics with done/total
-  doit epic add <project> <name> [--status Planned|Active|Parked]
+  doit epic add <project> <name> [--status Planned|Active|Parked]   (Active is held by the epic limit, as epic status)
   doit epic close <project> <EPIC-nnn>            archive the epic's completed tasks, leave open ones hidden, set it Done and completed
   doit epic show <project> <EPIC-nnn> [--section <name>]     the epic's text (no Status, Closed, Archived or checklist), or one section's body
   doit epic write <project> <EPIC-nnn> [--section <name>]    replaces the text, or one section's body, with standard input (a Status line is refused)
   doit epic append <project> <EPIC-nnn> <section> <text>     adds one line at the end of a section (under Notes: at the top, newest first)
   doit epic status <project> <EPIC-nnn> Planned|Active       sets an open epic's status (park or close it by moving it)
+           Active is held by the epic limit. An epic counts while it is open, set Active or with a task done (whatever its status word), and has an open task other than a designer's test task.
+           None counted: set. One: set, with a warning naming it, its open Claude tasks and its Decide: tasks (ask the designer's yes in chat). Two or more: refused, exit 1, nothing written; finish or park one. No flag overrides it.
   doit board import <project> [--replace]         moves the project's epic and task files into board.db (refuses a project that has rows without --replace; reads the files only)
   doit board check <project>                      compares the files with board.db, one line per difference, exit 1 when any
   doit board restore <file>                       puts a backup (data folder, backups/) in place of board.db; the replaced file is kept beside it

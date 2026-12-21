@@ -294,7 +294,7 @@ test("open tasks of a parked epic are hidden from view and list, found by epic a
 
 test("closing an epic archives its done tasks and hides the open ones, which come back as they were", t => {
   const s = setup(); t.after(s.cleanup);
-  const id = s.board.addEpic("game", "Wrap up", "Active");
+  const id = s.board.addEpic("game", "Wrap up", "Planned");
   const mk = (title, state) => s.board.addTask({ project: "game", epic: id, title, state }).id;
   const [a, b, c, d] = [mk("A", "todo"), mk("B", "todo"), mk("C", "backlog"), mk("D", "todo")];
   s.board.update(`game/${b}`, { state: "progress" });
@@ -312,7 +312,7 @@ test("closing an epic archives its done tasks and hides the open ones, which com
 
 test("the board view sends each epic's check task and each project's page facts", t => {
   const s = setup(); t.after(s.cleanup);
-  const id = s.board.addEpic("game", "Checked", "Active");
+  const id = s.board.addEpic("game", "Checked", "Planned");
   const build = s.board.addTask({ project: "game", epic: id, title: "Build" });
   const check = s.board.addTask({ project: "game", epic: id, title: "Check in play", owner: "human" });
   s.board.update(`game/${build.id}`, { blocks: check.id });
@@ -327,7 +327,7 @@ test("the board view sends each epic's check task and each project's page facts"
 
 test("a completed epic's document carries its own tasks, archived ones included; an open one's does not", t => {
   const s = setup(); t.after(s.cleanup);
-  const id = s.board.addEpic("game", "Done soon", "Active");
+  const id = s.board.addEpic("game", "Done soon", "Planned");
   const a = s.board.addTask({ project: "game", epic: id, title: "A" }).id, b = s.board.addTask({ project: "game", epic: id, title: "B" }).id;
   s.board.update(`game/${a}`, { state: "done" });
   assert.equal(s.board.epicDocument("game", id).tasks, undefined);

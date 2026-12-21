@@ -13,6 +13,7 @@ import { check, epicIsOpen } from "./task.js";
 import { EpicMoves } from "./epicMoves.js";
 import { loadTasks } from "./taskLoader.js";
 import { section, replaceSection, appendToSection } from "./epicText.js";
+import { activation } from "./epicLimit.js";
 
 export class EpicDesk {
   /** `write(task, what)` writes a task and logs it; `record(ref, what)` logs an epic change. The Board hands both in. */
@@ -27,7 +28,34 @@ export class EpicDesk {
     const { status = "Planned", game = null, event = null, brief = {} } = typeof options === "string" ? { status: options } : options;
     if (!name || !name.trim()) throw new Error("An epic needs a name");
     check(["Parked", "Planned", "Active"], status, "status");
+    // A campaign (it has a game) is marketing beside the build and is not held by the epic limit.
+    if (status === "Active" && !game) this.#limit(project, null);
     return this.source.createEpic(project, name.trim(), status, { game, event, brief });
+  }
+
+  /** Sets an open epic Planned or Active. Active goes through the epic limit: refused (nothing written) at two epics under way,
+   *  set with a warning at one. Returns {status, warning} with warning null or the text to show. */
+  setStatus(project, epicId, status) {
+    check(["Planned", "Active"], status, "status");
+    const { epics } = loadTasks(this.source, project, false);
+    const epic = epics.find(e => e.id === epicId);
+    if (!epic || !epicIsOpen(epic)) throw new Error(`No open epic ${epicId} in ${project}`);
+    const warning = status === "Active" && epic.status !== "Active" ? this.#limit(project, epicId) : null;
+    this.setHeader(project, epicId, "Status", status);
+    return { status, warning };
+  }
+
+  /** What setting `epicId` (null: a new epic) Active would meet, read only: {counted, refused, message}. */
+  limit(project, epicId = null) {
+    const { epics, tasks } = loadTasks(this.source, project, false);
+    return activation(epics, tasks, epicId ?? "The new epic");
+  }
+
+  /** Throws the refusal when the project has two epics under way besides `epicId`; else the warning text or null. */
+  #limit(project, epicId) {
+    const { refused, message } = this.limit(project, epicId);
+    if (refused) throw Object.assign(new Error(message), { status: 409 });
+    return message;
   }
 
   /** Writes one header line of an open epic (key as written in the file: Game, Event, Occasion, ...) and logs it. */
