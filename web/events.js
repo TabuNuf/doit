@@ -5,7 +5,7 @@ import { render } from "./render.js";
 import { nudge, dragKey } from "./ordering.js";
 import { epicDragging } from "./epicMove.js";
 import { loadProjectPage, pageProject } from "./projectPage.js";
-import { openEpic, closeEpic, addContacts, epicClick, epicInput } from "./epicView.js";
+import { openEpic, closeEpic, addContacts, setEpicStatus, epicClick, epicInput } from "./epicView.js";
 import { toggleFold } from "./epicList.js";
 import { docsClick, docsInput, docsLeave, leavesLayout, refreshDocs } from "./docsView.js";
 import { claudeClick, refreshClaude } from "./claudeView.js";
@@ -46,6 +46,7 @@ document.addEventListener("click", ev => {
     return openEpic(d.openEpic);
   }
   if (d.closeEpic) return closeEpic(d.closeEpic);
+  if (d.epicStatus) return setEpicStatus(d.epicStatus, d.to);
   if (d.addContacts) return addContacts(d.addContacts);
   if (d.epicOpen) { S.epicOpen[d.epicOpen] = !S.epicOpen[d.epicOpen]; return render(); }
   if (d.epicFold) { toggleFold(d.epicFoldP, d.epicFold); return render(); }

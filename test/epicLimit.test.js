@@ -7,10 +7,12 @@ import path from "node:path";
 import { activation } from "../src/domain/epicLimit.js";
 import { Board } from "../src/domain/board.js";
 import { Cli } from "../src/cli/cli.js";
+import { HttpServer } from "../src/server/server.js";
 import { BoardDb } from "../src/store/boardDb.js";
 import { ProjectList } from "../src/store/projectList.js";
 import { SettingsFile } from "../src/store/settings.js";
 import { SqliteBoard } from "../src/store/sqliteBoard.js";
+import { S } from "../web/state.js";
 
 function setup(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "doit-epic-limit-"));
@@ -143,4 +145,40 @@ test("activation is pure over loaded epics and tasks", () => {
   const r = activation([e("A", "Active"), e("C", "Done")], [t("A", 1), t("C", 1)], "B");
   assert.equal(r.counted.length, 1);
   assert.equal(r.refused, false);
+});
+
+test("the page's status route sets, warns and refuses as the CLI does", async t => {
+  const s = setup(t);
+  const server = new HttpServer(s.board, path.join(import.meta.dirname, "..", "web"));
+  const port = await server.listen(0);
+  t.after(() => server.close());
+  const post = (id, status) => fetch(`http://127.0.0.1:${port}/api/epics/game/${id}/status`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) })
+    .then(async r => ({ status: r.status, body: await r.json() }));
+
+  const a = s.epic("Lobby");
+  s.task(a, "Join by code");
+  assert.deepEqual((await post(a, "Active")).body, { status: "Active", warning: null });
+  const b = s.epic("Netplay");
+  s.task(b, "Rollback");
+  const warned = await post(b, "Active");
+  assert.equal(warned.status, 200);
+  assert.match(warned.body.warning, new RegExp(`Warning: ${a} is still under way`));
+  const c = s.epic("Store page");
+  const refused = await post(c, "Active");
+  assert.equal(refused.status, 409);
+  assert.equal(refused.body.error, s.board.epicLimit("game", c).message);
+  assert.equal(s.status(c), "Planned");
+});
+
+test("the epic page shows Set Active on a Planned epic and Set Planned on an Active one", async () => {
+  const { epicViewPane } = await import("../web/epicView.js");
+  Object.assign(S, { data: { tasks: [], pages: {} }, epic: null, docs: { ...S.docs, trees: {} } });
+  const doc = o => ({ project: "g", id: "EPIC-001", text: "# EPIC-001: X\n", open: true, completed: false, ...o });
+  S.epicView = doc({ status: "Planned" });
+  assert.match(epicViewPane(""), /data-epic-status="g\/EPIC-001" data-to="Active"[^>]*>Set Active</);
+  S.epicView = doc({ status: "Active" });
+  assert.match(epicViewPane(""), /data-to="Planned"[^>]*>Set Planned</);
+  S.epicView = doc({ status: "Parked", open: false });
+  assert.doesNotMatch(epicViewPane(""), /data-epic-status/);
+  S.epicView = null;
 });
