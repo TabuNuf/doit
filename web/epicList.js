@@ -1,13 +1,13 @@
 // The left pane's epic buttons: open epics, and per project the Parked, Completed and Archived sections.
 
-import { S, esc, progressBar } from "./state.js";
+import { S, esc, progressBar, daysLeft } from "./state.js";
 
 export function epicBtn(e) {
   const key = `${e.project}/${e.id}`;
   const pct = e.total ? Math.round(e.done / e.total * 100) : 0;
   return `<button class="epic" draggable="true" data-epic-key="${esc(key)}" aria-pressed="${S.epic === key}" data-open-epic="${esc(key)}" title="Show this epic and its tasks">
     <div class="t"><span>${esc(e.name)}</span><span class="n">${e.done}/${e.total}</span></div>
-    <div class="t"><span class="n">${e.id}</span><span class="estate">${esc(e.status)}</span></div>
+    <div class="t"><span class="n">${e.id}</span><span class="estate">${esc(e.status)}${e.deadline && daysLeft(e.deadline) < 0 ? " · Deadline passed" : ""}</span></div>
     ${progressBar(pct, { select: false, tag: "div" })}</button>`;
 }
 

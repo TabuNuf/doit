@@ -26,8 +26,10 @@ test("In short, Why it exists and one grid row per fact", () => {
   const h = epicPage(epic("new-shape.md"), []);
   assert.match(h, /A box keeps a goal/);
   assert.match(h, /Why it exists<\/b> in the level 14/);
-  assert.equal((h.match(/<dt>/g) || []).length, 4);
-  assert.match(h, /<dt>Order<\/dt><dd>after <button class="link" data-open-epic="g\/EPIC-136">EPIC-136<\/button>; /);
+  const grid = /<dl class="ep-facts">[\s\S]*?<\/dl>/.exec(h)[0];
+  assert.equal((grid.match(/<dt>/g) || []).length, 3);
+  assert.doesNotMatch(grid, /<dt>Order<\/dt>/);
+  assert.match(h, /id="ep-after" value="EPIC-136"/);
 });
 
 test("an epic with none of them shows none", () => {
@@ -147,7 +149,7 @@ test("the epic page has Edit in place of Open file; Edit opens a text box, Done 
 
 test("an epic id in a fact becomes a button only as plain text of a known epic", () => {
   S.data = { tasks: [], epics: [{ project: "g", id: "EPIC-136" }], parkedEpics: [{ project: "g", id: "EPIC-140" }] };
-  const page = value => epicPage({ project: "g", id: "EPIC-9", status: "Planned", text: `# EPIC-9: X\n\nStatus: Planned\nOrder: ${value}\n` }, []);
+  const page = value => epicPage({ project: "g", id: "EPIC-9", status: "Planned", text: `# EPIC-9: X\n\nStatus: Planned\nNeeds: ${value}\n` }, []);
   assert.match(page("after EPIC-136 and EPIC-140"), /data-open-epic="g\/EPIC-136">EPIC-136<\/button> and <button class="link" data-open-epic="g\/EPIC-140"/);
   assert.doesNotMatch(page("after EPIC-777"), /<button class="link"/);
   const link = page("see [the epic](https://x.test/EPIC-136) then EPIC-136");
@@ -174,4 +176,59 @@ test("two findings with the same number get different fold keys", () => {
   const keys = [...h.matchAll(/data-epic-open="([^"]+)"/g)].map(m => m[1]);
   assert.equal(keys.length, 2);
   assert.notEqual(keys[0], keys[1]);
+});
+
+test("the properties box: State, Deadline, After, Created and Updated, each with its control, on every epic page", () => {
+  S.data = { tasks: [], epics: [], closedEpics: [{ project: "g", id: "EPIC-135", archived: true }] };
+  const open = epicPage(epic("new-shape.md", { created: "2026-12-01", createdEstimated: true, updated: "2026-12-02 10:00", deadline: "2999-01-01" }), []);
+  assert.match(open, /doit epic set g\/EPIC-135 key=value/);
+  assert.match(open, /<select id="ep-state"[^>]*>(<option value="(Planned|Active|Parked|Completed|Archived)" [^>]*>\w+<\/option>){5}<\/select>/);
+  assert.match(open, /<option value="Planned" selected>/);
+  assert.match(open, /<input type="date" id="ep-dl" value="2999-01-01"/);
+  assert.doesNotMatch(open, /Deadline passed/);
+  assert.match(open, /pattern="EPIC-\\d\+"/);
+  assert.match(open, /2026-12-01 \(estimated\)/);
+  assert.match(open, /2026-12-02 10:00/);
+  assert.equal((open.match(/set by the board/g) || []).length, 2);
+  const passed = epicPage(epic("new-shape.md", { deadline: "2020-01-01" }), []);
+  assert.match(passed, /Deadline passed/);
+  assert.match(epicPage(epic("new-shape.md", { completed: true, status: "Done" }), []), /<option value="Archived" selected>/);
+  assert.match(epicPage(epic("new-shape.md", { parked: true }), []), /<option value="Parked" selected>/);
+  assert.match(epicPage(epic("new-shape.md", { status: "Active" }), []), /<option value="Active" selected>/);
+});
+
+test("the pane header has no Set Active button; a change posts to the set route, Completed asks first, a refusal is a toast", async () => {
+  const { epicViewPane, epicChange } = await import("../web/epicView.js");
+  const calls = [], asked = [], toasts = [];
+  const el = { textContent: "", hidden: true };
+  Object.defineProperty(el, "textContent", { set: v => toasts.push(v), get: () => "" });
+  globalThis.document = { querySelector: () => el, querySelectorAll: () => [] };
+  let refuse = false, answer = true;
+  globalThis.confirm = m => { asked.push(m); return answer; };
+  globalThis.alert = () => {};
+  globalThis.fetch = async (url, o) => {
+    calls.push([o.method, url, o.body]);
+    if (o.method === "POST" && refuse) return { ok: false, statusText: "Conflict", json: async () => ({ error: "state must be one of: Planned" }) };
+    return { ok: true, json: async () => ({ ...epic("new-shape.md"), warning: null, tasks: [], projects: [], epics: [] }) };
+  };
+  Object.assign(S, { data: { tasks: [], pages: {} }, epic: null, docs: { ...S.docs, trees: {} } });
+  S.epicView = { ...epic("new-shape.md"), open: true };
+  const h = epicViewPane("");
+  assert.doesNotMatch(h, /Set Active|Set Planned|data-epic-status/);
+  assert.match(h, /data-close-epic/);
+  const change = (id, value) => epicChange({ target: { id, value } });
+  assert.equal(change("ep-dl", "2026-12-30"), true);
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(calls[0], ["POST", "/api/epics/g/EPIC-135/set", JSON.stringify({ deadline: "2026-12-30" })]);
+  calls.length = 0; answer = false;
+  change("ep-state", "Completed");
+  await new Promise(r => setTimeout(r, 0));
+  assert.match(asked[0], /EPIC-135.*Completed/);
+  assert.equal(calls.length, 0);
+  answer = true; refuse = true;
+  change("ep-state", "Nope");
+  await new Promise(r => setTimeout(r, 0));
+  assert.ok(toasts.some(m => /state must be one of/.test(m)));
+  assert.equal(epicChange({ target: { id: "other", value: "" } }), false);
+  S.epicView = null;
 });

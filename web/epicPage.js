@@ -1,9 +1,10 @@
-// The epic page: status, progress and counts, the In short block and the facts grid, from the epic's text and tasks.
+// The epic page: status, progress and counts, the properties box, the In short block and the facts grid, from the epic's text and tasks.
 
 import { esc, S, isOpen, progressBar } from "./state.js";
 import { renderMarkdown, inline } from "./markdown.js";
 import { parseEpicDoc } from "./epicDoc.js";
 import { whoChip } from "./chips.js";
+import { epicProps } from "./epicProps.js";
 import { findingsBlock, tasksTable, testPlan, endSection, isEndSection, md } from "./epicParts.js";
 
 const num = t => t.id.split(".")[1];
@@ -53,7 +54,7 @@ function inShort(d) {
 }
 
 function grid(e, d) {
-  const known = knownEpics(e), rows = d.facts.filter(f => f.value);
+  const known = knownEpics(e), rows = d.facts.filter(f => f.value && f.key !== "Order");
   if (!rows.length) return "";
   return `<dl class="ep-facts">${rows.map(f => `<dt>${esc(f.key)}</dt><dd>${factValue(e, f.value, known)}</dd>`).join("")}</dl>`;
 }
@@ -72,5 +73,5 @@ function section(s, at, e, tasks, open, scope) {
 export function epicPage(e, allTasks, open = S.epicOpen) {
   const d = parseEpicDoc(e.text), tasks = mine(e, allTasks), scope = `${e.project}/${e.id}`;
   const rest = d.sections.map((s, at) => section(s, at, e, tasks, open, scope)).join("");
-  return `<div class="epic-page">${d.name ? `<h1>${esc(d.name)}</h1>` : ""}${header(e, d, tasks)}${inShort(d)}${grid(e, d)}${md(d.loose.filter(Boolean).join("\n\n"))}${rest}</div>`;
+  return `<div class="epic-page">${d.name ? `<h1>${esc(d.name)}</h1>` : ""}${header(e, d, tasks)}${epicProps(e, { after: /\bafter\s+(EPIC-\d+)/i.exec(d.facts.find(f => f.key === "Order")?.value || "")?.[1] || "" })}${inShort(d)}${grid(e, d)}${md(d.loose.filter(Boolean).join("\n\n"))}${rest}</div>`;
 }

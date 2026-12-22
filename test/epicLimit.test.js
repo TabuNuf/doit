@@ -169,16 +169,3 @@ test("the page's status route sets, warns and refuses as the CLI does", async t 
   assert.equal(refused.body.error, s.board.epicLimit("game", c).message);
   assert.equal(s.status(c), "Planned");
 });
-
-test("the epic page shows Set Active on a Planned epic and Set Planned on an Active one", async () => {
-  const { epicViewPane } = await import("../web/epicView.js");
-  Object.assign(S, { data: { tasks: [], pages: {} }, epic: null, docs: { ...S.docs, trees: {} } });
-  const doc = o => ({ project: "g", id: "EPIC-001", text: "# EPIC-001: X\n", open: true, completed: false, ...o });
-  S.epicView = doc({ status: "Planned" });
-  assert.match(epicViewPane(""), /data-epic-status="g\/EPIC-001" data-to="Active"[^>]*>Set Active</);
-  S.epicView = doc({ status: "Active" });
-  assert.match(epicViewPane(""), /data-to="Planned"[^>]*>Set Planned</);
-  S.epicView = doc({ status: "Parked", open: false });
-  assert.doesNotMatch(epicViewPane(""), /data-epic-status/);
-  S.epicView = null;
-});

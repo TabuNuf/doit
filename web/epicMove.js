@@ -3,7 +3,7 @@
 import { S, api, act } from "./state.js";
 import { toggleFold } from "./epicList.js";
 
-const ASK = {
+export const ASK = {
   completed: id => `Close ${id}? Its completed tasks move to the archive, its open tasks are hidden, and it moves to Completed.`,
   archived: id => `Close ${id}? Its completed tasks move to the archive, its open tasks are hidden, and it goes straight to Archived.`,
 };

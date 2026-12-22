@@ -1,6 +1,7 @@
 // The epic view: one epic's document, edited as text, shown in the Detail pane while its tasks fill the list.
 
-import { S, esc, api, act, toast, redraw, fmtDate } from "./state.js";
+import { S, esc, api, act, toast, redraw, fmtDate, load } from "./state.js";
+import { ASK } from "./epicMove.js";
 import { epicPage } from "./epicPage.js";
 
 /** Filters the list to the epic and shows its document in the Detail pane. */
@@ -20,20 +21,26 @@ export const closeEpic = key => {
   });
 };
 
-/** Sets the epic Planned or Active; the server holds Active to the epic limit. A refusal shows as the toast, a warning after the status is set. */
-export const setEpicStatus = (key, status) => act(async () => {
+/** Sets one property of the epic (state, deadline or after) through the set route; Completed and Archived ask first.
+ *  A refusal shows as the toast and the page is drawn again with the stored values; a warning shows after the change. */
+export const setEpicProp = async (key, prop, value) => {
   const [project, id] = key.split("/");
-  const { warning } = await api("POST", `${urlOf(project, id)}/status`, { status });
-  if (warning) alert(warning);
-  S.epicView = await api("GET", urlOf(project, id));
-});
-
-/** Set Active on an open Planned epic, Set Planned on an Active one; nothing on a parked or closed epic. */
-const statusButton = (e, key) => {
-  if (!e.open) return "";
-  const to = e.status === "Active" ? "Planned" : "Active";
-  return `<button class="fsz" data-epic-status="${esc(key)}" data-to="${to}" style="text-transform:none">Set ${to}</button>`;
+  if (prop === "state" && ASK[value.toLowerCase()] && !confirm(ASK[value.toLowerCase()](id))) return redraw();
+  try {
+    const { warning } = await api("POST", `${urlOf(project, id)}/set`, { [prop]: value });
+    S.epicView = await api("GET", urlOf(project, id));
+    await load();
+    if (warning) alert(warning);
+  } catch (e) { toast(e.message); redraw(); }
 };
+
+/** A change on one of the properties box's controls. */
+export function epicChange(ev) {
+  const prop = { "ep-state": "state", "ep-dl": "deadline", "ep-after": "after" }[ev.target.id];
+  if (!prop || !S.epicView) return false;
+  setEpicProp(S.epic || `${S.epicView.project}/${S.epicView.id}`, prop, ev.target.value.trim());
+  return true;
+}
 
 /** Makes one task per fitting contact for a campaign epic, then reloads. */
 export const addContacts = key => act(async () => {
@@ -93,6 +100,6 @@ const changeNote = e => e.updated ? `<div class="muted doc-change" style="paddin
 export function epicViewPane(tools) {
   const e = S.epicView;
   return `<section class="pane" aria-label="Epic ${esc(e.id)}">
-    <div class="pane-h">Epic · ${esc(e.id)} · ${esc(e.status)}${statusButton(e, S.epic || `${e.project}/${e.id}`)}${!e.open ? "" : `<button class="fsz" data-close-epic="${esc(S.epic || `${e.project}/${e.id}`)}" style="text-transform:none">Close epic</button>`}${isCampaign(e) ? `<button class="fsz" data-add-contacts="${esc(S.epic || `${e.project}/${e.id}`)}" style="text-transform:none">Add contacts</button>` : ""}${editButton(e)}${tools}</div>
+    <div class="pane-h">Epic · ${esc(e.id)} · ${esc(e.status)}${!e.open ? "" : `<button class="fsz" data-close-epic="${esc(S.epic || `${e.project}/${e.id}`)}" style="text-transform:none">Close epic</button>`}${isCampaign(e) ? `<button class="fsz" data-add-contacts="${esc(S.epic || `${e.project}/${e.id}`)}" style="text-transform:none">Add contacts</button>` : ""}${editButton(e)}${tools}</div>
     <div class="pane-b" data-scroll="epic:${esc(`${e.project}/${e.id}`)}">${changeNote(e)}${editing(e) ? `<textarea id="epic-text" class="doc-edit" aria-label="Epic text" spellcheck="false">${esc(S.epicEdit.draft)}</textarea>` : epicPage(e, e.tasks || (S.data ? S.data.tasks : []))}</div></section>`;
 }
