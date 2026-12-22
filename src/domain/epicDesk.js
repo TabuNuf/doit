@@ -7,18 +7,23 @@
 //   completeEpic(projectId, epicId, closed, archived) sets the epic Done, writes its close date (and archive date) and files it as completed,
 //   parkEpic(projectId, epicId), reopenEpic(projectId, epicId) (Planned, in Epics/, no Closed/Archived lines),
 //   setEpicArchived(projectId, epicId, date|null) on a completed epic,
+//   setEpicDeadline(projectId, epicId, date|null),
 //   epicText(projectId, epicId) -> the epic's text without Status, Closed, Archived and checklist | null, writeEpicText(projectId, epicId, text).
 
 import { check, epicIsOpen } from "./task.js";
-import { EpicMoves } from "./epicMoves.js";
+import { EpicMoves, placeOf } from "./epicMoves.js";
+import { stamp, DEFAULT_KEEP_DAYS } from "./rules.js";
 import { loadTasks } from "./taskLoader.js";
 import { section, replaceSection, appendToSection } from "./epicText.js";
 import { activation } from "./epicLimit.js";
+
+const STATES = ["Planned", "Active", "Parked", "Completed", "Archived"];
 
 export class EpicDesk {
   /** `write(task, what)` writes a task and logs it; `record(ref, what)` logs an epic change. The Board hands both in. */
   constructor(source, now, record, write) {
     this.source = source;
+    this.now = now;
     this.record = record;
     this.moves = new EpicMoves(source, now, write);
   }
@@ -43,6 +48,59 @@ export class EpicDesk {
     const warning = status === "Active" && epic.status !== "Active" ? this.#limit(project, epicId) : null;
     this.setHeader(project, epicId, "Status", status);
     return { status, warning };
+  }
+
+  /** Sets an epic's state (Planned, Active, Parked, Completed, Archived), deadline (YYYY-MM-DD, empty removes) and After (`EPIC-<nnn>`, empty
+   *  removes), whichever are given. Everything is checked before the first write, so a refusal writes nothing. Returns {warning} (the epic limit's). */
+  setProps(project, epicId, { state, deadline, after } = {}, keepDays = DEFAULT_KEEP_DAYS) {
+    const { epics } = loadTasks(this.source, project, true);
+    const epic = epics.find(e => e.id === epicId);
+    if (!epic) throw new Error(`No epic ${epicId} in ${project}`);
+    const today = stamp(this.now()).slice(0, 10);
+    const from = placeOf(epic, today, keepDays);
+    if (state !== undefined) check(STATES, state, "state");
+    const date = deadline === undefined ? undefined : this.#deadline(deadline);
+    const link = after === undefined ? undefined : this.#after(project, epicId, after, epics);
+    // A closed epic keeps no header line writes, so After waits until it is open again.
+    const place = state === undefined ? from : { Completed: "completed", Archived: "archived" }[state] ?? "open";
+    if (link !== undefined && (place === "completed" || place === "archived")) throw new Error(`${epicId} is ${place}; reopen it to change After`);
+    let warning = null;
+    if (state !== undefined) warning = this.#state(project, epic, from, state, keepDays);
+    if (date !== undefined) {
+      this.source.setEpicDeadline(project, epicId, date);
+      this.record(`${project}/${epicId}`, date ? `Deadline: ${date}` : "Deadline removed");
+    }
+    if (link !== undefined && link !== (epic.after ?? "")) this.setHeader(project, epicId, "Order", link ? `after ${link}` : "");
+    return { warning };
+  }
+
+  #state(project, epic, from, state, keepDays) {
+    const id = epic.id, open = from === "open";
+    if (state === "Parked" || state === "Completed" || state === "Archived") {
+      this.move(project, id, state.toLowerCase(), keepDays);
+      return null;
+    }
+    if (open) return epic.status === state ? null : this.setStatus(project, id, state).warning;
+    if (state === "Active") this.#limit(project, id);
+    this.move(project, id, "open", keepDays);
+    return state === "Active" ? this.setStatus(project, id, "Active").warning : null;
+  }
+
+  #deadline(value) {
+    const text = String(value ?? "").trim();
+    if (!text) return null;
+    const [y, m, d] = text.split("-").map(Number), date = new Date(y, m - 1, d);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(text) || date.getMonth() !== m - 1 || date.getDate() !== d) throw new Error("deadline must be a date, YYYY-MM-DD, or empty");
+    return text;
+  }
+
+  #after(project, epicId, value, epics) {
+    const id = String(value ?? "").trim().toUpperCase();
+    if (!id) return "";
+    if (!/^EPIC-\d+$/.test(id)) throw new Error("after must be an epic id, EPIC-<nnn>, or empty");
+    if (id === epicId) throw new Error(`${epicId} cannot come after itself`);
+    if (!epics.some(e => e.id === id)) throw new Error(`No epic ${id} in ${project}`);
+    return id;
   }
 
   /** What setting `epicId` (null: a new epic) Active would meet, read only: {counted, refused, message}. */

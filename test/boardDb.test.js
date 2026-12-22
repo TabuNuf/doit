@@ -14,7 +14,7 @@ test("a fresh file has the schema; nothing is created until first use", t => {
   assert.ok(!fs.existsSync(path.join(dir, "board.db")));
   const tables = db.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all().map(r => r.name);
   assert.deepEqual(tables, ["comments", "epics", "tasks"]);
-  assert.equal(db.db.prepare("PRAGMA user_version").get().user_version, 3);
+  assert.equal(db.db.prepare("PRAGMA user_version").get().user_version, 4);
   db.close();
 });
 
@@ -87,4 +87,21 @@ test("restore puts a copy back and keeps the replaced file", t => {
   assert.equal(check.db.prepare("SELECT count(*) AS n FROM epics").get().n, 2);
   assert.throws(() => db.restore(path.join(dir, "nothing.db")));
   db.close(); check.close();
+});
+
+test("a v3 file opens as v4: epics gain created, created_estimated and deadline, created filled from the earliest task", t => {
+  const dir = dataDir(); t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const first = new BoardDb(dir);
+  first.db.exec("PRAGMA user_version = 3; ALTER TABLE epics DROP COLUMN created; ALTER TABLE epics DROP COLUMN created_estimated; ALTER TABLE epics DROP COLUMN deadline");
+  first.db.exec(`INSERT INTO epics (project, id) VALUES ('p', 'EPIC-001'), ('p', 'EPIC-002');
+    INSERT INTO tasks (project, id, epic, position, title, created) VALUES
+      ('p', 'T-001.1', 'EPIC-001', 1, 'a', '2026-12-05 10:00'), ('p', 'T-001.2', 'EPIC-001', 2, 'b', '2026-12-01 09:30'), ('p', 'T-001.3', 'EPIC-001', 3, 'c', NULL)`);
+  first.close();
+  const db = new BoardDb(dir);
+  assert.equal(db.db.prepare("PRAGMA user_version").get().user_version, 4);
+  const rows = db.db.prepare("SELECT id, created, created_estimated AS est, deadline FROM epics ORDER BY id").all().map(r => ({ ...r }));
+  assert.deepEqual(rows, [
+    { id: "EPIC-001", created: "2026-12-01 09:30", est: 1, deadline: null },
+    { id: "EPIC-002", created: null, est: 0, deadline: null }]);
+  db.close();
 });

@@ -7,7 +7,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { STATES, OWNERS, TYPES, EFFORTS } from "../domain/task.js";
 
-const VERSION = 3;
+const VERSION = 4;
 const KEEP_BACKUPS = 14;
 
 // The types a v1 and v2 file knew; v3 rebuilds tasks with the current TYPES.
@@ -41,6 +41,15 @@ const V3 = `
   DROP TABLE tasks;
   ALTER TABLE tasks_new RENAME TO tasks;
   CREATE INDEX tasks_epic ON tasks(project, epic, position);
+`;
+
+// v4: an epic's created date (estimated from its earliest task for the epics that exist; none leaves it null) and its deadline.
+const V4 = `
+  ALTER TABLE epics ADD COLUMN created TEXT;
+  ALTER TABLE epics ADD COLUMN created_estimated INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE epics ADD COLUMN deadline TEXT;
+  UPDATE epics SET created = (SELECT MIN(t.created) FROM tasks t WHERE t.project = epics.project AND t.epic = epics.id AND t.created IS NOT NULL AND t.created <> '');
+  UPDATE epics SET created_estimated = 1 WHERE created IS NOT NULL;
 `;
 
 const SCHEMA_V1 = `
@@ -163,6 +172,7 @@ export class BoardDb {
         if (v < 1) this.handle.exec(SCHEMA_V1);
         if (v < 2) this.handle.exec(V2);
         if (v < 3) this.handle.exec(V3);
+        if (v < 4) this.handle.exec(V4);
         this.handle.exec(`PRAGMA user_version = ${VERSION}`);
       });
     } finally { this.handle.exec("PRAGMA foreign_keys = ON"); }

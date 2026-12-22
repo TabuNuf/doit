@@ -5,7 +5,7 @@
 //   load(projectId, {archived}) -> {epics, files: Map<id, fields>, archivedIds: Set<id>},
 //   writeTask(projectId, task), addLine(projectId, epicId, line),
 //   closedEpics(projectId) -> [{id, name, status, closed, done, total}] for Epics/Completed/, closed "YYYY-MM-DD" or null;
-//   load() epics carry completed, parked, archivedOn, brief. The epic writes go through EpicDesk (epicDesk.js).
+//   load() epics carry completed, parked, archivedOn, brief, created, createdEstimated, deadline. The epic writes go through EpicDesk (epicDesk.js).
 // `subscribe(listener)`: a listener gets a plain fact when a task with a contact is done (the root hands it to Outreach).
 // `record(ref, what)` is told every change to a task in words (the activity log); the root hands it in.
 
@@ -165,9 +165,9 @@ export class Board {
 
   /** `options` is a status, or {status, game, event, brief} for a campaign (EpicDesk.add). */
   addEpic(project, name, options) { this.#requireProject(project); return this.epics.add(project, name, options); }
-
-  /** Planned or Active for an open epic, Active held by the epic limit ({status, warning}); epicLimit reads what Active would meet (EpicDesk). */
+  /** setEpicProps: state, deadline and After, each optional, returns {warning}. setEpicStatus: Planned or Active for an open epic, Active held by the epic limit ({status, warning}); epicLimit reads what Active would meet (EpicDesk). */
   setEpicStatus(project, epicId, status) { this.#requireProject(project); return this.epics.setStatus(project, epicId, status); }
+  setEpicProps(project, epicId, props) { this.#requireProject(project); return this.epics.setProps(project, epicId, props, this.settings().keepCompletedDays); }
   epicLimit(project, epicId = null) { this.#requireProject(project); return this.epics.limit(project, epicId); }
   /** Writes one header line of an open epic and logs it (EpicDesk.setHeader). */
   setEpicHeader(project, epicId, key, value) { this.#requireProject(project); this.epics.setHeader(project, epicId, key, value); }

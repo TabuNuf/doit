@@ -145,6 +145,9 @@ export class SqliteBoard {
     this.#change(projectId, epicId, "status = 'Planned', place = 'open', closed = NULL, archived = NULL", []);
   }
 
+  /** Sets or, with null, removes the epic's deadline (YYYY-MM-DD). */
+  setEpicDeadline(projectId, epicId, date) { this.#change(projectId, epicId, "deadline = ?", [date]); }
+
   /** Adds, replaces or removes one header line of an open or parked epic; the key Status sets the status column. */
   setEpicHeader(projectId, epicId, key, value) {
     this.boardDb.atomic(() => {
@@ -162,8 +165,8 @@ export class SqliteBoard {
       const { n } = db.prepare("SELECT COALESCE(MAX(CAST(SUBSTR(id, 6) AS INTEGER)), 0) AS n FROM epics WHERE project = ?").get(projectId);
       const id = "EPIC-" + String(n + 1).padStart(3, "0");
       const text = epicTemplate(id, name, status, lines).replace(/^Status:.*\n/m, "");
-      db.prepare("INSERT INTO epics (project, id, status, place, text, updated) VALUES (?, ?, ?, ?, ?, ?)")
-        .run(projectId, id, status, status === "Parked" ? "parked" : "open", text, this.#now());
+      db.prepare("INSERT INTO epics (project, id, status, place, text, updated, created) VALUES (?, ?, ?, ?, ?, ?, ?)")
+        .run(projectId, id, status, status === "Parked" ? "parked" : "open", text, this.#now(), this.#now());
       return id;
     });
   }
@@ -188,7 +191,7 @@ export class SqliteBoard {
   /** The epic as parseEpic gives it from the file, with the row's status, place and dates. */
   #epic(row, lines) {
     const epic = parseEpic(this.#document(row));
-    return { ...epic, status: row.status, closed: row.closed, archivedOn: row.archived, completed: row.place === "completed", parked: row.place === "parked", lines };
+    return { ...epic, status: row.status, closed: row.closed, archivedOn: row.archived, created: row.created, createdEstimated: Boolean(row.created_estimated), deadline: row.deadline, completed: row.place === "completed", parked: row.place === "parked", lines };
   }
 
   /** The stored text with the Status, Closed and Archived lines put back: on the first header line (Game, Goal, Order, Design...)

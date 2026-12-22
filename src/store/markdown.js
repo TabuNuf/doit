@@ -52,9 +52,9 @@ export function setStatus(text, status) {
   return text.replace(/^(# EPIC-.*)$/m, `$1\n\nStatus: ${status}`);
 }
 
-const HEADER_ORDER = ["Status", "Closed", "Archived", "Game", "Event", ...BRIEF_KEYS.map(k => k[0].toUpperCase() + k.slice(1))];
+const HEADER_ORDER = ["Status", "Closed", "Archived", "Game", "Event", ...BRIEF_KEYS.map(k => k[0].toUpperCase() + k.slice(1)), "Design", "Order"];
 
-/** Adds, replaces or (empty value) removes one header line, keeping the order Status, Closed, Archived, Game, Event, then the brief keys. */
+/** Adds, replaces or (empty value) removes one header line, keeping the order Status, Closed, Archived, Game, Event, the brief keys, then Design and Order. */
 export function setHeader(text, key, value) {
   const at = HEADER_ORDER.indexOf(key);
   if (at < 0) throw new Error(`Not a header key: ${key}`);
