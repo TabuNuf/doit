@@ -11,7 +11,7 @@ export function boardView({ ids, source, load, today, keep, archived, hidden }) 
     for (const e of source.closedEpics(id)) closedEpics.push({ project: id, ...e, archived: !!e.archivedOn || epicArchived(e.closed, today, keep) });
     const loaded = load(id, archived);
     const open = [];
-    for (const e of loaded.epics.filter(x => !x.completed)) (epicIsParked(e) ? parkedEpics : open).push({ project: id, id: e.id, name: e.name, status: e.status, game: e.game ?? null, games: splitGames(e.game), event: e.event ?? null, after: e.after ?? null, check: e.check ?? null, brief: e.brief, done: ticksOf(e, loaded.tasks), total: e.lines.length });
+    for (const e of loaded.epics.filter(x => !x.completed)) (epicIsParked(e) ? parkedEpics : open).push({ project: id, id: e.id, name: e.name, status: e.status, game: e.game ?? null, games: splitGames(e.game), event: e.event ?? null, after: e.after ?? null, check: e.check ?? null, brief: e.brief, created: e.created ?? null, createdEstimated: !!e.createdEstimated, deadline: e.deadline ?? null, done: ticksOf(e, loaded.tasks), total: e.lines.length });
     epics.push(...open);
     pages[id] = projectPage(open, loaded.tasks);
     tasks.push(...loaded.tasks.filter(t => (archived || t.state !== "archived") && (hidden || !t.hidden)));

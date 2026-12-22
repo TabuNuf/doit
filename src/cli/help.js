@@ -12,6 +12,7 @@ export const HELP = `doit: the task board, from the command line. Every command 
   doit epic show <project> <EPIC-nnn> [--section <name>]     the epic's text (no Status, Closed, Archived or checklist), or one section's body
   doit epic write <project> <EPIC-nnn> [--section <name>]    replaces the text, or one section's body, with standard input (a Status line is refused)
   doit epic append <project> <EPIC-nnn> <section> <text>     adds one line at the end of a section (under Notes: at the top, newest first)
+  doit epic set <project>/<EPIC-nnn> key=value ...  keys: state (Planned|Active|Parked|Completed|Archived), deadline (YYYY-MM-DD or empty), after (EPIC-nnn or empty); a refusal exits 1
   doit epic status <project> <EPIC-nnn> Planned|Active       sets an open epic's status (park or close it by moving it)
            Active is held by the epic limit. An epic counts while it is open, set Active or with a task done (whatever its status word), and has an open task other than a designer's test task.
            None counted: set. One: set, with a warning naming it, its open Claude tasks and its Decide: tasks (ask the designer's yes in chat). Two or more: refused, exit 1, nothing written; finish or park one. No flag overrides it.

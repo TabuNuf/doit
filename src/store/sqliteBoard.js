@@ -86,7 +86,7 @@ export class SqliteBoard {
     if (!row) return null;
     const text = this.#document(row);
     const epic = parseEpic(text);
-    return epic && { id: epic.id, name: epic.name, status: row.status, completed: row.place === "completed", parked: row.place === "parked", path: null, text, updated: row.updated };
+    return epic && { id: epic.id, name: epic.name, status: row.status, completed: row.place === "completed", parked: row.place === "parked", path: null, text, updated: row.updated, created: row.created ?? null, createdEstimated: Boolean(row.created_estimated), deadline: row.deadline ?? null };
   }
 
   /** Writes the task row and its comments, and the title and done-when of its checklist line, in one transaction. */
@@ -123,7 +123,7 @@ export class SqliteBoard {
     this.#requireProject(projectId);
     const { epics } = this.load(projectId, { archived: false });
     return epics.filter(e => e.completed)
-      .map(e => ({ id: e.id, name: e.name, status: e.status, closed: e.closed, archivedOn: e.archivedOn, done: e.lines.filter(l => l.ticked).length, total: e.lines.length }));
+      .map(e => ({ id: e.id, name: e.name, status: e.status, closed: e.closed, archivedOn: e.archivedOn, created: e.created ?? null, createdEstimated: !!e.createdEstimated, deadline: e.deadline ?? null, done: e.lines.filter(l => l.ticked).length, total: e.lines.length }));
   }
 
   /** Sets the epic Done and completed, with its `Closed:` date (and `Archived:` when given). */

@@ -1,4 +1,4 @@
-// EpicCli: `doit epic add|show|write|append|status`, the epic text and status the board keeps in board.db. `readStdin()` gives the text for write.
+// EpicCli: `doit epic add|show|write|append|status|set`, the epic text and status the board keeps in board.db. `readStdin()` gives the text for write.
 
 export class EpicCli {
   constructor(board, print, readStdin) {
@@ -33,6 +33,25 @@ export class EpicCli {
     if (!["Planned", "Active"].includes(status)) throw new Error("Status is Planned or Active; park or close an epic by moving it");
     const { warning } = this.board.setEpicStatus(need(project, "project"), need(epic, "epic"), status);
     this.print(`${epic} is ${status}`);
+    if (warning) this.print(warning);
+  }
+
+  /** `epic set <project>/<EPIC-nnn> key=value ...`: state, deadline and after through Board.setEpicProps; a refusal throws before anything is written. */
+  set(pos) {
+    const ref = need(pos[1], "doit epic set <project>/<EPIC-nnn> key=value");
+    const [project, epic] = ref.includes("/") ? ref.split("/") : [ref, pos[2]];
+    const props = {}, shown = [];
+    for (const kv of pos.slice(ref.includes("/") ? 2 : 3)) {
+      const i = kv.indexOf("=");
+      if (i < 1) throw new Error(`Expected key=value, got: ${kv}`);
+      const key = kv.slice(0, i);
+      if (!["state", "deadline", "after"].includes(key)) throw new Error(`Unknown key "${key}": the keys are state, deadline, after`);
+      props[key] = kv.slice(i + 1);
+      shown.push(key);
+    }
+    if (!shown.length) throw new Error("Nothing to set: state, deadline or after");
+    const { warning } = this.board.setEpicProps(need(project, "project"), need(epic, "epic"), props);
+    for (const key of shown) this.print(`${epic}: ${key}=${props[key]}`);
     if (warning) this.print(warning);
   }
 

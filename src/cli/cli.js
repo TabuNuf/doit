@@ -97,7 +97,8 @@ const COMMANDS = {
   epics(pos) {
     const project = need(pos[0], "doit epics <project>");
     const { epics, parkedEpics } = this.board.view({ project });
-    for (const e of [...epics, ...parkedEpics]) this.print(`${e.id}  ${e.status.padEnd(7)} ${e.done}/${e.total}  ${e.name}`);
+    const today = new Date().toLocaleDateString("sv");
+    for (const e of [...epics, ...parkedEpics]) this.print(`${e.id}  ${e.status.padEnd(7)} ${e.done}/${e.total}  ${e.name}${e.deadline && e.deadline < today ? "  (deadline passed)" : ""}`);
   },
 
   epic(pos, flags) {
@@ -105,8 +106,8 @@ const COMMANDS = {
       const n = this.board.closeEpic(need(pos[1], "project"), need(pos[2], "epic"));
       return this.print(`Archived ${n} tasks of ${pos[2]}`);
     }
-    if (["add", "show", "write", "append", "status"].includes(pos[0])) return this.epicCommands[pos[0]](pos, flags);
-    throw new Error("Usage: doit epic add <project> <name> | doit epic close <project> <EPIC-nnn> | doit epic show|write|append|status (doit help)");
+    if (["add", "show", "write", "append", "status", "set"].includes(pos[0])) return this.epicCommands[pos[0]](pos, flags);
+    throw new Error("Usage: doit epic add <project> <name> | doit epic close <project> <EPIC-nnn> | doit epic show|write|append|status|set (doit help)");
   },
 
   board(pos, flags) { this.boardCommands.board(pos, flags); },
