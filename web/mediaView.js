@@ -77,9 +77,9 @@ export async function mediaError(ev) {
   if (el.isConnected !== false) el.outerHTML = missingBox({ area: d.media, project: d.in, path: d.path }, res.status, error);
 }
 
-/** Handles a click on a file link; true when the click was one. */
+/** Handles a click that opens a file in the browser or shows it in Finder; true when it was one. */
 export function mediaClick(d) {
-  const act = ["file", "open", "reveal"].find(k => d[k] === "docs" || d[k] === "media");
+  const act = ["open", "reveal"].find(k => d[k] === "docs" || d[k] === "media");
   if (!act) return false;
   const file = { area: d[act], project: d.in, path: d.path };
   api("POST", `/api/media/${act === "open" ? "open" : "reveal"}`, file).catch(e => toast(e.message));

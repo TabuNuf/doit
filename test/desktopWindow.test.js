@@ -11,4 +11,5 @@ test('board window options are sandboxed and sized', () => {
   assert.equal(o.webPreferences.nodeIntegration, false);
   assert.equal(o.webPreferences.sandbox, true);
   assert.equal(o.webPreferences.preload, undefined);
+  assert.equal(o.webPreferences.plugins, true);
 });

@@ -10,7 +10,7 @@ export const FUNNEL = '<svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4-2v-4z
 export const S = {
   project: "all", epic: null, tab: "open", q: "", owner: "all",
   f: { task: true, bug: true, test: true, due: "any" }, fOpen: false, projOpen: false,
-  view: "board", claude: null, mk: { contacts: null, parked: [], parkedOpen: false, profiles: [], game: "", f: { type: "", reach: "", status: "", genre: "", fits: "", contacted: "" }, genres: [], sel: null, detail: null, history: null, touchOpen: false, fitOpen: false, pane: "campaigns", newCampaign: false, newEvent: "", campaign: null, suggest: null, events: [], fest: null, campaigns: null, drafts: null, status: null, sweep: "", week: null, sort: null }, show: { epics: true, docs: true }, docs: { project: null, trees: {}, active: false, path: null, doc: null, linked: [], open: {}, editing: false, draft: "", linkedClosed: false },
+  view: "board", claude: null, mk: { contacts: null, parked: [], parkedOpen: false, profiles: [], game: "", f: { type: "", reach: "", status: "", genre: "", fits: "", contacted: "" }, genres: [], sel: null, detail: null, history: null, touchOpen: false, fitOpen: false, pane: "campaigns", newCampaign: false, newEvent: "", campaign: null, suggest: null, events: [], fest: null, campaigns: null, drafts: null, status: null, sweep: "", week: null, sort: null }, show: { epics: true, docs: true }, docs: { project: null, trees: {}, active: false, path: null, doc: null, linked: [], open: {}, editing: false, draft: "", linkedClosed: false, file: null },
   gm: { list: null, tags: { genres: [], keywords: [] }, f: { genre: "", keyword: "", scale: "", stage: "", store: "", rating: "", reviews: "", covered: "", comp: "", similar: "", noFacts: "" }, sort: null, sel: null, detail: null, compOpen: false },
   settings: { open: false, profiles: [], msg: "" },
   colMenu: "", sel: null, descEdit: null, font: 15, newProj: false, newTask: false, newEpic: null, projectPage: null, pp: {}, ppParkedOpen: {}, epicView: null, epicEdit: null, epicFold: {}, epicOpen: {}, data: null, npErr: "",
@@ -41,8 +41,8 @@ export const tabOf = st => (st === "done" || st === "archived") ? st : "open";
 export const isOpen = t => tabOf(t.state) === "open";
 /** A progress bar at `pct` percent; `select` colours it as the epic and project pages do, `tag` is its element. */
 export const progressBar = (pct, { select = true, tag = "span" } = {}) => `<${tag} class="bar"><i style="width:${pct}%${select ? ";background:var(--select)" : ""}"></i></${tag}>`;
-/** A project's docs tree from the server. */
-export const docsTree = project => api("GET", `/api/docs/tree?project=${encodeURIComponent(project)}`);
+/** A project's docs tree from the server; `files` adds its pictures, videos, PDFs and HTML files. */
+export const docsTree = (project, files) => api("GET", `/api/docs/tree?project=${encodeURIComponent(project)}${files ? "&files=1" : ""}`);
 /** The first file in a docs tree whose path satisfies `pred`, or null. */
 export function findDoc(tree, pred) {
   for (const n of tree || []) {

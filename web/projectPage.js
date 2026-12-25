@@ -45,7 +45,8 @@ export function parseShort(text) {
 export async function loadProjectPage(id) {
   try {
     const tree = await docsTree(id);
-    S.docs.trees[id] = tree;
+    // The left pane's own tree with files holds every document too, so it is not replaced by one without.
+    if (!(S.show.docs && S.show.files && S.docs.trees[id])) S.docs.trees[id] = tree;
     const path = designPath(tree);
     const doc = path ? await api("GET", `/api/docs/file?project=${encodeURIComponent(id)}&path=${encodeURIComponent(path)}`) : null;
     S.pp[id] = parseShort(doc && doc.text);

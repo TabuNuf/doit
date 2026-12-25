@@ -2,6 +2,8 @@
 
 import { S, esc, api, redraw, toast, projects, proj, fmtDate, keyOf, openOnBoard, docsTree } from "./state.js";
 import { renderMarkdown } from "./markdown.js";
+import { kindOf } from "./mediaView.js";
+import { fileHead, fileBody } from "./fileView.js";
 
 const q = (project, path) => `project=${encodeURIComponent(project)}${path ? `&path=${encodeURIComponent(path)}` : ""}`;
 
@@ -10,7 +12,7 @@ export async function refreshDocs() {
   const d = S.docs;
   const shown = S.project === "all" ? projects() : [proj(S.project)];
   try {
-    if (S.show.docs) for (const p of shown) d.trees[p.id] = await docsTree(p.id);
+    if (S.show.docs) for (const p of shown) d.trees[p.id] = await docsTree(p.id, S.show.files);
     if (d.active && d.path && !d.editing) await readDoc(d.path);
     redraw();
   } catch (e) { toast(e.message); }
@@ -31,22 +33,33 @@ export function docsLeave(d) {
   if (leavesLayout(d)) S.docs.active = false;
 }
 
+/** False when the user wants to keep an unsaved edit. */
+const mayLeaveEdit = () => !S.docs.editing || S.docs.draft === S.docs.doc.text || confirm("Discard your changes to this document?");
+
+/** Shows one file `{area, project, path}` alone in the document pane, in place of a document. */
+export function openFile({ area, project, path }) {
+  if (!mayLeaveEdit()) return;
+  Object.assign(S.docs, { file: { area, project, path, kind: kindOf(path) }, project, active: true, editing: false, path: null, doc: null, linked: [] });
+  redraw();
+}
+
 /** Handles a click on a Docs control; true when the click was one. */
 export function docsClick(d) {
   const D = S.docs;
   if (d.show) {
     S.show[d.show] = !S.show[d.show];
     try { localStorage.setItem("doit.show", JSON.stringify(S.show)); } catch { /* storage off */ }
-    if (d.show === "docs" && S.show.docs) refreshDocs(); else redraw();
+    if ((d.show === "docs" || d.show === "files") && S.show.docs) refreshDocs(); else redraw();
     return true;
   }
   if (d.fold) { const k = `${d.docProject}/${d.fold}`; D.open[k] = !(k in D.open ? D.open[k] : d.folded !== "true"); redraw(); return true; }
   if (d.doc) {
-    if (D.editing && D.draft !== D.doc.text && !confirm("Discard your changes to this document?")) return true;
-    D.editing = false; D.project = d.docProject; D.active = true;
+    if (!mayLeaveEdit()) return true;
+    D.file = null; D.editing = false; D.project = d.docProject; D.active = true;
     readDoc(d.doc).then(redraw);
     return true;
   }
+  if (d.file) { openFile({ area: d.file, project: d.in, path: d.path }); return true; }
   if ("docEdit" in d) { D.editing = true; D.draft = D.doc.text; redraw(); document.querySelector("#doc-text")?.focus(); return true; }
   if ("docDone" in d) { saveDoc(); return true; }
   if (d.linked) { openOnBoard(d.linked); return true; }
@@ -81,7 +94,13 @@ export function treeHtml(project, nodes, depth = 0) {
   const D = S.docs, pk = esc(project);
   return nodes.map(n => {
     const pad = `style="padding-left:${8 + depth * 14}px"`;
-    if (n.type === "file") return `<button class="tnode file" ${pad} aria-pressed="${D.active && D.project === project && D.path === n.path}" data-doc="${esc(n.path)}" data-doc-project="${pk}">${esc(n.name)}</button>`;
+    if (n.type === "file") {
+      // A file that is no document carries its kind: HTML opens in the browser, the rest in the pane.
+      const on = D.active && D.project === project && (n.kind ? D.file?.area === "docs" && D.file.path === n.path : D.path === n.path);
+      const what = !n.kind ? `data-doc="${esc(n.path)}" data-doc-project="${pk}"`
+        : `data-${n.kind === "html" ? "open" : "file"}="docs" data-in="${pk}" data-path="${esc(n.path)}"`;
+      return `<button class="tnode file" ${pad} aria-pressed="${on}" ${what}>${esc(n.name)}</button>`;
+    }
     const open = `${project}/${n.path}` in D.open ? D.open[`${project}/${n.path}`] : !n.folded;
     return `<button class="tnode folder" ${pad} aria-expanded="${open}" data-fold="${esc(n.path)}" data-doc-project="${pk}" data-folded="${!!n.folded}">${open ? "▾" : "▸"} ${esc(n.name)}</button>${open ? treeHtml(project, n.children, depth + 1) : ""}`;
   }).join("");
@@ -89,6 +108,7 @@ export function treeHtml(project, nodes, depth = 0) {
 
 function docBody() {
   const D = S.docs;
+  if (D.file) return fileBody(D.file);
   if (!D.doc) return `<div class="empty">Pick a document in the left pane.</div>`;
   if (D.editing) return `<textarea id="doc-text" class="doc-edit" aria-label="Document text" spellcheck="false">${esc(D.draft)}</textarea>`;
   return `<div class="doc">${renderMarkdown(D.doc.text, { project: D.project, dir: D.path.split("/").slice(0, -1).join("/") })}</div>`;
@@ -102,9 +122,10 @@ function changeNote(doc) {
 /** The document pane and the Linked pane; `tools` is the text size control from the page's header. */
 export function docsPanes(tools) {
   const D = S.docs;
-  const head = D.doc ? `<span class="mono doc-path">${esc(D.path)}</span><span class="muted doc-change">${changeNote(D.doc)}</span>
+  const at = D.file ? `file:${D.file.area}:${D.project}/${D.file.path}` : `doc:${D.project}/${D.path}`;
+  const head = D.file ? fileHead(D.file) : D.doc ? `<span class="mono doc-path">${esc(D.path)}</span><span class="muted doc-change">${changeNote(D.doc)}</span>
       <button data-${D.editing ? "doc-done" : "doc-edit"}>${D.editing ? "Done" : "Edit"}</button>` : "Document";
-  return `<section class="pane" aria-label="Document"><div class="pane-h">${head}${tools}</div><div class="pane-b" data-scroll="doc:${esc(`${D.project}/${D.path}`)}">${docBody()}</div></section>
+  return `<section class="pane" aria-label="Document"><div class="pane-h">${head}${tools}</div><div class="pane-b" data-scroll="${esc(at)}">${docBody()}</div></section>
     ${linkedPane()}`;
 }
 

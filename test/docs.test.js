@@ -115,3 +115,17 @@ test("the tree orders numbered names as numbers: 0.8, 0.9, 0.10, 0.11", async t 
   const { body } = await s.api("/api/docs/tree?project=game");
   assert.deepEqual(body.find(n => n.name === "Releases").children.map(n => n.name), ["0.8", "0.9", "0.10", "0.11"]);
 });
+
+test("the tree adds pictures, videos, PDFs and HTML files only when asked for, with their kind", async t => {
+  const s = await docsSetup(t);
+  const put = rel => { fs.mkdirSync(path.dirname(path.join(s.dir, rel)), { recursive: true }); fs.writeFileSync(path.join(s.dir, rel), "x"); };
+  for (const rel of ["Images/map.PNG", "Images/run.command", "Specs/clip.mp4", "plan.pdf", "wire.html", "Archive/a.png", "Standard/b.png", ".h/c.png", "Tools/x.py"]) put(rel);
+  const plain = (await s.api("/api/docs/tree?project=game")).body;
+  assert.deepEqual(plain.map(n => n.name), ["Epics", "Specs", "Design.md"]);
+  assert.ok(!JSON.stringify(plain).includes("kind"));
+  const all = (await s.api("/api/docs/tree?project=game&files=1")).body;
+  assert.deepEqual(all.map(n => n.name), ["Epics", "Images", "Specs", "Design.md", "plan.pdf", "wire.html"]);
+  assert.deepEqual(all[1].children, [{ type: "file", name: "map.PNG", path: "Images/map.PNG", kind: "picture" }]);
+  assert.deepEqual(all[2].children.map(n => [n.name, n.kind]), [["clip.mp4", "video"], ["Net.md", undefined]]);
+  assert.deepEqual(all.slice(3).map(n => n.kind), [undefined, "pdf", "html"]);
+});

@@ -2,7 +2,7 @@
 // which tasks cite a document, not the files. Pure: the DocsSource port does the I/O.
 //
 // The source it is given provides, per project id and docs-relative path:
-//   tree(project) -> nested {type, name, path, children?, folded?} nodes
+//   tree(project, {files}) -> nested {type, name, path, kind?, children?, folded?} nodes
 //   read(project, path) -> text | null, write(project, path, text),
 //   lastChange(project, path) -> {author, date} | null, locate(project, path) -> path on disk
 
@@ -37,7 +37,8 @@ export class DocsLibrary {
     this.board = board;
   }
 
-  tree(project) { return this.source.tree(project); }
+  /** With `files`, also the pictures, videos, PDFs and HTML files, each with its `kind`. */
+  tree(project, options) { return this.source.tree(project, options); }
 
   read(project, path) {
     const rel = checkDocPath(path);

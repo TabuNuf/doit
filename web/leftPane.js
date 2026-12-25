@@ -22,6 +22,6 @@ export function leftPane() {
     + (ep ? `<div class="part-h">Epics</div>${epics(p)}` : "") + (ep && dc ? `<hr class="part-rule">` : "") + (dc ? `<div class="part-h">Docs</div>${docs(p)}` : "")).join("");
   const toggle = (k, label) => `<button class="fsz" data-show="${k}" aria-pressed="${!!S.show[k]}" style="margin-left:0">${label}</button>`;
   const none = groups && !ep && !dc ? `<div class="empty">Epics and Docs are both off. Turn one on in the header.</div>` : "";
-  return `<section class="pane"><div class="pane-h">Projects${toggle("epics", "Epics")}${toggle("docs", "Docs")}${S.epic ? `<button class="fsz" data-clear-epic style="text-transform:none">Show all</button>` : ""}</div>
+  return `<section class="pane"><div class="pane-h">Projects${toggle("epics", "Epics")}${toggle("docs", "Docs")}${dc ? toggle("files", "Files") : ""}${S.epic ? `<button class="fsz" data-clear-epic style="text-transform:none">Show all</button>` : ""}</div>
     <div class="pane-b">${groups}${none}${groups ? "" : `<div class="empty">No projects yet. Add one under Projects ▾, + New project.</div>`}</div></section>`;
 }

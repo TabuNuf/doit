@@ -55,8 +55,8 @@ test("the Epics and Docs buttons sit in the pane header for every project; Docs 
   await docs.refreshDocs();
   render();
   const head = panes().match(/<div class="pane-h">[\s\S]*?<\/div>/)[0];
-  assert.match(head, /data-show="epics" aria-pressed="true"[\s\S]*data-show="docs" aria-pressed="true"/);
-  assert.equal(panes().split("data-show=").length - 1, 2, "none inside a project's group");
+  assert.match(head, /data-show="epics" aria-pressed="true"[\s\S]*data-show="docs" aria-pressed="true"[\s\S]*data-show="files" aria-pressed="false"/);
+  assert.equal(panes().split("data-show=").length - 1, 3, "none inside a project's group");
   docs.docsClick({ show: "docs" });
   assert.doesNotMatch(panes(), /data-doc=|part-rule|Docs<\/div>/);
   assert.equal(JSON.parse(localStorage.getItem("doit.show")).docs, false);
@@ -133,4 +133,59 @@ test("the gear beside a project opens its settings in place with Board selected;
   render();
   assert.match(panes(), />Detail</);
   assert.doesNotMatch(els.get("#views").innerHTML, /Settings/);
+});
+
+test("Files adds the docs folder's files to the tree; a picture or PDF opens alone in the pane, an HTML file opens in the browser", async t => {
+  const { S, render, docs, panes } = await setup(t);
+  const { mediaClick } = await import("../web/mediaView.js");
+  const asked = [], sent = [], board = globalThis.fetch;
+  const files = [{ type: "file", name: "map.png", path: "map.png", kind: "picture" }, { type: "file", name: "plan.pdf", path: "plan.pdf", kind: "pdf" }, { type: "file", name: "wire.html", path: "wire.html", kind: "html" }];
+  globalThis.fetch = async (url, init) => {
+    asked.push(url);
+    if (url.startsWith("/api/media/")) { sent.push([url, JSON.parse(init.body)]); return { ok: true, json: async () => ({}) }; }
+    return url.endsWith("&files=1") ? { ok: true, json: async () => [...TREE, ...files] } : board(url, init);
+  };
+  await docs.refreshDocs();
+  render();
+  assert.doesNotMatch(panes(), /map\.png/);
+  docs.docsClick({ show: "files" });
+  await flush();
+  t.after(() => { S.show.files = false; S.docs.file = null; });
+  assert.equal(JSON.parse(localStorage.getItem("doit.show")).files, true);
+  assert.match(panes(), /data-show="files" aria-pressed="true"/);
+  assert.match(panes(), /data-file="docs" data-in="a" data-path="map.png">map.png/);
+  assert.match(panes(), /data-open="docs" data-in="a" data-path="wire.html">wire.html/);
+
+  const before = panes();
+  const html = { open: "docs", in: "a", path: "wire.html" };
+  assert.equal(docs.docsClick(html), false, "the Docs view leaves it to the file click");
+  assert.equal(mediaClick(html), true);
+  await flush();
+  assert.equal(panes(), before, "the pane stays as it is");
+  assert.deepEqual(sent, [["/api/media/open", { area: "docs", project: "a", path: "wire.html" }]]);
+
+  assert.equal(docs.docsClick({ file: "docs", in: "a", path: "map.png" }), true);
+  assert.match(panes(), /aria-label="Document"[\s\S]*data-reveal="docs" data-in="a" data-path="map.png">Show in Finder[\s\S]*<img data-media="docs"[^>]*src="\/files\/docs\/a\/map.png"/);
+  assert.match(panes(), /aria-pressed="true" data-file="docs" data-in="a" data-path="map.png"/);
+  assert.doesNotMatch(panes(), /data-doc-edit/);
+  asked.length = 0;
+  await docs.refreshDocs();
+  assert.ok(!asked.some(u => u.startsWith("/api/docs/file")), "a file is not read as a document");
+  docs.docsClick({ file: "media", in: "a", path: "p.pdf" });
+  assert.match(panes(), /<iframe class="file-pdf" src="\/files\/media\/a\/p.pdf" title="p.pdf">/);
+
+  docs.docsClick({ doc: "Design.md", docProject: "a" });
+  await flush();
+  assert.equal(S.docs.file, null);
+  assert.match(panes(), /data-doc-edit/);
+
+  // An unsaved edit is asked about before a file takes its place.
+  document.querySelector("#doc-text").focus = () => {};
+  docs.docsClick({ docEdit: "" });
+  S.docs.draft = "changed";
+  globalThis.confirm = () => false;
+  t.after(() => { delete globalThis.confirm; S.docs.editing = false; });
+  docs.docsClick({ file: "docs", in: "a", path: "map.png" });
+  assert.equal(S.docs.file, null);
+  assert.equal(S.docs.editing, true);
 });

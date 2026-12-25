@@ -75,6 +75,7 @@ test("a click on a file link asks the server to open or show it", async t => {
   globalThis.fetch = async (url, init) => { sent.push([url, JSON.parse(init.body)]); return { ok: true, json: async () => ({}) }; };
   t.after(() => { delete globalThis.fetch; });
   assert.equal(mediaClick({ open: "docs", in: "game", path: "w.html" }), true);
+  assert.equal(mediaClick({ file: "media", in: "game", path: "p.pdf" }), false, "the Docs view opens it");
   assert.equal(mediaClick({ reveal: "media", in: "game", path: "a.zip" }), true);
   assert.equal(mediaClick({ doc: "Design.md" }), false);
   assert.deepEqual(sent, [["/api/media/open", { area: "docs", project: "game", path: "w.html" }], ["/api/media/reveal", { area: "media", project: "game", path: "a.zip" }]]);

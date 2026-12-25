@@ -5,14 +5,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { DocsError } from "../domain/docs.js";
+import { fileKind } from "../domain/media.js";
 
 const LEFT_OUT = new Set(["Archive", "Standard"]);
+const SHOWN = new Set(["picture", "video", "pdf", "html"]);
 
 export class DocsFiles {
   constructor(settingsFile) { this.settingsFile = settingsFile; }
 
-  /** Nested folders and .md files: folders first, then by name with numbers in order. */
-  tree(projectId) {
+  /** Nested folders and .md files, with `files` also the files Doit shows: folders first, then by name with numbers in order. */
+  tree(projectId, { files: withFiles = false } = {}) {
     const { root } = this.#project(projectId);
     const walk = rel => {
       const entries = fs.readdirSync(path.join(root, rel), { withFileTypes: true }).filter(e => !e.name.startsWith("."));
@@ -24,6 +26,7 @@ export class DocsFiles {
           const children = walk(p);
           if (children.length) folders.push({ type: "folder", name: e.name, path: p, children });
         } else if (e.isFile() && e.name.endsWith(".md")) files.push({ type: "file", name: e.name, path: p });
+        else if (e.isFile() && withFiles && SHOWN.has(fileKind(e.name))) files.push({ type: "file", name: e.name, path: p, kind: fileKind(e.name) });
       }
       // Numbers compare as numbers, so release folders read 0.8, 0.9, 0.10.
       const byName = (a, b) => a.name.localeCompare(b.name, "en", { numeric: true });

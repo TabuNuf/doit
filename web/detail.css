@@ -85,3 +85,5 @@ button.pcard { cursor: pointer }
 .mdlink { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; text-decoration: underline; overflow-wrap: anywhere }
 .media-missing { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; max-width: 100%; padding: 8px 12px; border: 1px dashed var(--line); border-radius: 3px; overflow-wrap: anywhere }
 .media-missing > span { color: var(--muted) }
+.file-view img, .file-view video { display: block; max-width: 100%; height: auto; margin: 0 auto }
+.file-pdf { display: block; width: 100%; height: 100%; min-height: 70vh; border: 0 }
