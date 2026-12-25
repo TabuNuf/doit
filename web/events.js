@@ -8,6 +8,7 @@ import { loadProjectPage, pageProject } from "./projectPage.js";
 import { openEpic, closeEpic, addContacts, epicClick, epicInput, epicChange } from "./epicView.js";
 import { toggleFold } from "./epicList.js";
 import { docsClick, docsInput, docsLeave, leavesLayout, refreshDocs } from "./docsView.js";
+import { mediaClick, mediaError } from "./mediaView.js";
 import { claudeClick, refreshClaude } from "./claudeView.js";
 import { settingsClick, settingsChange, settingsSubmit } from "./projectSettings.js";
 import { marketingKey, marketingClick, marketingChange, marketingFocusOut, marketingSubmit, refreshMarketing, openMarketing } from "./marketingView.js";
@@ -19,7 +20,7 @@ const refreshView = () => S.view === "board" ? refreshDocs().then(() => { const 
 
 document.addEventListener("click", ev => {
   const b = ev.target.closest("button, .row, tr[data-id]");
-  if ("editdesc" in (b?.dataset || {}) || (ev.target.closest(".desc-view") && !ev.target.closest("a"))) return editDescription();
+  if ("editdesc" in (b?.dataset || {}) || (ev.target.closest(".desc-view") && !ev.target.closest("a, img, video, .mdlink, .media-missing"))) return editDescription();
   if (S.projOpen && !ev.target.closest(".projmenu")) { S.projOpen = false; if (!b) return render(); }
   if (!b) { if (S.fOpen && !ev.target.closest(".pop")) { S.fOpen = false; render(); } return; }
   const d = b.dataset;
@@ -27,7 +28,7 @@ document.addEventListener("click", ev => {
   docsLeave(d);
   if (leavesLayout(d) || d.view || d.projectPage) S.settings.open = false;
   if (d.view) { S.view = d.view; render(); return d.view === "marketing" ? openMarketing() : refreshView(); }
-  if (epicClick(d) || docsClick(d) || claudeClick(d) || marketingClick(d) || settingsClick(d)) return;
+  if (epicClick(d) || docsClick(d) || mediaClick(d) || claudeClick(d) || marketingClick(d) || settingsClick(d)) return;
   if ("projmenu" in d) { S.projOpen = !S.projOpen; return render(); }
   if (d.star) { const p = S.data.projects.find(x => x.id === d.star); return act(() => api("PATCH", `/api/projects/${encodeURIComponent(d.star)}`, { starred: !p.starred })); }
   if ("newproj" in d) { S.projOpen = false; S.newProj = true; S.npErr = ""; render(); $("#np-name").focus(); return; }
@@ -121,6 +122,9 @@ document.addEventListener("change", ev => {
   if (id === "ag" || id === "mdl" || id === "eff") return patch(t, { [{ ag: "agent", mdl: "model", eff: "effort" }[id]]: ev.target.value.trim() });
   if (id === "blk") return patch(t, { blocks: ev.target.value.trim() });
 });
+
+// A picture or video that fails to load; the event does not bubble.
+document.addEventListener("error", mediaError, true);
 
 // Description saves when the field loses focus.
 document.addEventListener("focusout", ev => {

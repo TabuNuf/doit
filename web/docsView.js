@@ -91,7 +91,7 @@ function docBody() {
   const D = S.docs;
   if (!D.doc) return `<div class="empty">Pick a document in the left pane.</div>`;
   if (D.editing) return `<textarea id="doc-text" class="doc-edit" aria-label="Document text" spellcheck="false">${esc(D.draft)}</textarea>`;
-  return `<div class="doc">${renderMarkdown(D.doc.text)}</div>`;
+  return `<div class="doc">${renderMarkdown(D.doc.text, { project: D.project, dir: D.path.split("/").slice(0, -1).join("/") })}</div>`;
 }
 
 function changeNote(doc) {

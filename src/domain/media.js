@@ -10,7 +10,7 @@ export class MediaError extends Error {
 }
 
 // The one list of extensions.
-const KINDS = {
+export const KINDS = {
   picture: ["png", "jpg", "jpeg", "gif", "webp", "svg", "avif", "bmp"],
   video: ["mp4", "mov", "m4v", "webm"],
   pdf: ["pdf"],

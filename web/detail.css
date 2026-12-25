@@ -79,3 +79,9 @@ button.pcard { cursor: pointer }
 .epic-page .doc code { font-size: 1em; padding: 0 3px }
 .epic-page .ep-lead, .epic-page .ep-why { max-width: 78ch; line-height: 1.5 }
 .epic-page .ep-why { margin: .6em 0 1em }
+
+/* Files in rendered Markdown */
+.doc img, .doc video { max-width: 100%; height: auto; border-radius: 3px }
+.mdlink { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; text-decoration: underline; overflow-wrap: anywhere }
+.media-missing { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; max-width: 100%; padding: 8px 12px; border: 1px dashed var(--line); border-radius: 3px; overflow-wrap: anywhere }
+.media-missing > span { color: var(--muted) }
