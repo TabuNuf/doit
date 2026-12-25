@@ -12,9 +12,12 @@ const TYPES = {
   ".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/mp4", ".webm": "video/webm",
 };
 
-/** The JSON rows for one file: open an HTML file in the browser, show any file in Finder. */
+/** The JSON rows: the list, who refers to a file, rename, open an HTML file in the browser and show any file in Finder. */
 export function mediaRoutes(library, desk) {
   return [
+    ["GET", /^\/api\/media$/, q => library.list(q.get("project") ?? undefined)],
+    ["GET", /^\/api\/media\/uses$/, q => library.uses(q.get("ref"))],
+    ["POST", /^\/api\/media\/rename$/, (q, b) => library.rename(b.ref, b.newName)],
     ["POST", /^\/api\/media\/open$/, async (q, b) => { await desk.open(b); return {}; }],
     ["POST", /^\/api\/media\/reveal$/, async (q, b) => { await desk.reveal(b); return {}; }],
   ];

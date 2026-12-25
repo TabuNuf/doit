@@ -53,6 +53,22 @@ export class MediaFolder {
     return file;
   }
 
+  /** Gives a file a new name, never over another; a change of case alone is a rename too. */
+  rename(project, from, to) {
+    const dir = path.join(this.root(), project);
+    this.#checkInside(dir);
+    const source = path.join(dir, from), target = path.join(dir, to);
+    const inUse = () => new MediaError(`The name is in use: ${to}`);
+    const was = fs.lstatSync(source), there = fs.lstatSync(target, { throwIfNoEntry: false });
+    if (there) {
+      // The disk may ignore case, so the target can be the file itself under its old name.
+      const same = there.ino === was.ino && there.dev === was.dev && !fs.readdirSync(dir).includes(to);
+      if (!same) throw inUse();
+      fs.renameSync(source, target);
+    } else if (was.isSymbolicLink()) fs.renameSync(source, target);
+    else if (!this.#take(source, target)) throw inUse();
+  }
+
   /** Copies the chunks into a temp file, then gives it a free name; a failure leaves nothing. */
   async add(project, name, stream) {
     const state = this.state(), root = this.root();

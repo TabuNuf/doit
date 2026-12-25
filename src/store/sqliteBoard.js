@@ -62,6 +62,45 @@ export class SqliteBoard {
   /** Replaces the epic's text and stamps `updated`. */
   writeEpicText(projectId, epicId, text) { this.#change(projectId, epicId, "text = ?", [text]); }
 
+  /** Every epic text, description, done-when and comment in board.db, archived ones too. */
+  textUses() {
+    for (const p of this.projects()) this.#ensure(p.id);
+    const db = this.boardDb.db;
+    const rows = (sql, kind, part) => db.prepare(sql).all().map(r => ({ ...r, kind, part }));
+    return [
+      ...rows("SELECT project, id, text FROM epics", "epic", "text"),
+      ...rows("SELECT project, id, description AS text FROM tasks", "task", "description"),
+      ...rows("SELECT project, id, done_when AS text FROM tasks", "task", "done-when"),
+      ...rows("SELECT project, task AS id, at, who, text FROM comments", "task", "comment"),
+    ];
+  }
+
+  /** Puts `change(text)` in every such text, in one transaction; `updated` stays. Gives the edits made. */
+  replaceText(change) {
+    this.textUses();
+    return this.boardDb.atomic(() => this.textUses().flatMap(item => {
+      const to = change(item.text);
+      if (to === item.text) return [];
+      this.#setText(item, item.text, to);
+      return [{ ...item, from: item.text, to }];
+    }));
+  }
+
+  /** Undoes replaceText where the text is still what it wrote; gives the edits it left. */
+  restoreText(edits) {
+    if (!edits.length) return [];
+    return this.boardDb.atomic(() => edits.filter(e => !this.#setText(e, e.to, e.from)));
+  }
+
+  /** Writes `to` over `from`; false when the text is no longer `from`. */
+  #setText(item, from, to) {
+    const [table, column, where, keys] = item.kind === "epic" ? ["epics", "text", "id = ?", [item.id]]
+      : item.part === "comment" ? ["comments", "text", "task = ? AND at = ? AND who = ?", [item.id, item.at, item.who]]
+        : ["tasks", item.part === "description" ? "description" : "done_when", "id = ?", [item.id]];
+    return this.boardDb.db.prepare(`UPDATE ${table} SET ${column} = ? WHERE project = ? AND ${where} AND ${column} = ?`)
+      .run(to, item.project, ...keys, from).changes > 0;
+  }
+
   load(projectId, { archived }) {
     this.#requireProject(projectId);
     const db = this.boardDb.db;

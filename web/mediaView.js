@@ -26,7 +26,11 @@ const decode = s => { try { return decodeURIComponent(s); } catch { return s; } 
  *  `ctx = {project, dir}` is the document's place; without it only `media:` points anywhere. */
 export function resolveRef(address, ctx) {
   const media = /^media:([^/\\]+)\/([^/\\]+)$/.exec(address);
-  if (media) return media[1].startsWith(".") || media[2].startsWith(".") ? null : { area: "media", project: media[1], path: media[2] };
+  if (media) {
+    // A name may be written percent-encoded, as `doit media check` reads it.
+    const [, project, raw] = media, name = decode(raw);
+    return project.startsWith(".") || name.startsWith(".") || /[/\\]/.test(name) ? null : { area: "media", project, path: name };
+  }
   if (ctx?.dir === undefined || /^([a-z][a-z0-9+.-]*:|[/#\\])/i.test(address)) return null;
   const raw = address.split("#")[0].split("/").map(decode);
   const parts = ctx.dir ? ctx.dir.split("/") : [];

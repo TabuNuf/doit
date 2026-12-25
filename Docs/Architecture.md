@@ -131,17 +131,17 @@ The board in `board.db` (EPIC-035):
 
 The media library (EPIC-039; an entry marked with a task id is planned until that task is done):
 
-- `domain/media.js`: `MediaLibrary`, the facade the CLI and the server use for media, over a `MediaFolder` port and the project ids: `add(project, name, stream)` (async, gives `{ref, name, kind, markdown}`), `list(project)`, `locate(project, name)`, `location()` (`{folder, state}`) and `setLocation(folder)`; `uses(ref)`, `rename(ref, newName)` and `check(project)` come over `mediaUses.js` (T-039.9). `MediaError` carries the status. Pure helpers: `cleanName`, `checkMediaName`, `fileKind(name)` (`picture`, `video`, `pdf`, `html`, `other`; the one list of extensions in `src/`), `mediaRefs(text)` and `markdownFor(ref, name)`.
-- `store/mediaFolder.js`: `MediaFolder`, the port on disk over `SettingsFile`: the folder's place (`mediaFolder` in the settings, else the default the root gives it) and its state (`empty`: no key and no folder; `ready`; `offline`: key set and folder gone), `list`, `add` (a hidden temp file in the project's folder, then a link to a free name, so no file is replaced), `locate`, `setRoot`.
+- `domain/media.js`: `MediaLibrary`, the facade the CLI and the server use for media, over a `MediaFolder` port and the project ids: `add(project, name, stream)` (async, gives `{ref, name, kind, markdown}`), `list(project)`, `locate(project, name)`, `location()` (`{folder, state}`) and `setLocation(folder)`; `uses(ref)`, `rename(ref, newName)` and `check(project)` (`{missing, unused, found, skipped}`) are handed to `MediaUses`. `MediaError` carries the status. Pure helpers: `cleanName`, `checkMediaName`, `fileKind(name)` (`picture`, `video`, `pdf`, `html`, `other`; the one list of extensions in `src/`), `mediaRefs(text)` (each reference with its place in the text; code blocks and spans left out) and `markdownFor(ref, name)`.
+- `store/mediaFolder.js`: `MediaFolder`, the port on disk over `SettingsFile`: the folder's place (`mediaFolder` in the settings, else the default the root gives it) and its state (`empty`: no key and no folder; `ready`; `offline`: key set and folder gone), `list`, `add` (a hidden temp file in the project's folder, then a link to a free name, so no file is replaced), `rename` (never over another file), `locate`, `setRoot`.
 - `domain/fileDesk.js`: `FileDesk`, what may be done with one file of a docs folder or the library, named as `{area: "docs" | "media", project, path}`: `resolve` gives its path on disk and its kind, `open` hands an HTML file to the opener and refuses every other kind, `reveal` shows any file. Over the `DocsLibrary`, the `MediaLibrary` and a `FileOpener` port; the kind is judged on the real path, after links.
 - `store/fileOpener.js`: `FileOpener`, `real(path)`, `open(path)` and `reveal(path)` (`/usr/bin/open`, arguments as an array).
-- `server/fileRoutes.js`: `FileRoutes`, the requests that are not JSON in and JSON out: `GET /files/media/...` and `GET /files/docs/...` (streamed, one byte range, HTML refused) and the raw upload `POST /api/media/<project>?name=`; `mediaRoutes(library, desk)` gives the JSON rows (`open`, `reveal`; later the list, uses, rename and location: T-039.9 and .10). `HttpServer` takes `{library, desk}` as its last argument and hands both over. A request that cannot be read is a 400.
-- `cli/mediaCli.js`: `MediaCli`, `media add`, `list` and `location` (later `rename` and `check`), over `MediaLibrary`; the root gives it `openFile(path)`, since the CLI reads no files itself. (T-039.9)
-- `domain/mediaUses.js`: pure: finds and replaces whole references in a text. The searches are ports: `DocsFiles.search` and `SqliteBoard.textUses` and `replaceText`. (T-039.9)
+- `server/fileRoutes.js`: `FileRoutes`, the requests that are not JSON in and JSON out: `GET /files/media/...` and `GET /files/docs/...` (streamed, one byte range, HTML refused) and the raw upload `POST /api/media/<project>?name=`; `mediaRoutes(library, desk)` gives the JSON rows (`GET /api/media?project=`, `GET /api/media/uses?ref=`, `POST /api/media/rename`, `open`, `reveal`; later the location: T-039.10). `HttpServer` takes `{library, desk}` as its last argument and hands both over. A request that cannot be read is a 400.
+- `cli/mediaCli.js`: `MediaCli`, `media add`, `list`, `rename`, `check` and `location`, over `MediaLibrary`; the root gives it `openFile(path)`, since the CLI reads no files itself.
+- `domain/mediaUses.js`: finds and replaces whole references in a text (`findRefs`, `replaceRefs`, `resolveName`, `placeLine`), and `MediaUses`, the uses, check and rename over three ports: the `MediaFolder`, `DocsFiles` (`search`, `read`, `write`) and `SqliteBoard` (`textUses`, `replaceText`, `restoreText`). A rename writes board.db in one transaction, then the documents, then the file, and puts back on a failure.
 - `domain/boardExport.js` (`BoardExport`), `store/exportFolder.js` (`ExportFolder`) and `cli/exportCli.js` (`ExportCli`): `doit export`; the texts and links are pure, the folder writes. (T-039.11)
 - `web/mediaView.js` (kinds, the missing-file box, the open and reveal clicks), `web/fileView.js` (one file in the document pane: its head and body; `docsView.openFile` puts it there), `web/mediaDrop.js` (drop and paste into a text box; its `uploadsDone` is what the three saves wait for) and `web/mediaList.js` (a project's Media list; T-039.10).
 - `web/keepMedia.js`: `draw(root, html)`, how `render.js` writes the panes: like `innerHTML`, but a block with a picture, video or PDF whose content and place are unchanged stays attached, so it keeps playing.
-- `root.js`: `makeMedia` builds the library over the same `SettingsFile`, `makeFiles` the desk over docs, library and opener. `ChangeWatcher` also watches the library's folder and passes over its temp files.
+- `root.js`: `makeMedia` builds the library and its `MediaUses` over the same `SettingsFile` and the board's store, `makeFiles` the desk over docs, library and opener. `ChangeWatcher` also watches the library's folder and passes over its temp files.
 
 ## Class diagram
 
@@ -205,7 +205,7 @@ classDiagram
   class ActivityLog { +record(entries) +recent(project, limit) }
   class ActivityFile { +lines() +append(lines) +replace(lines) }
   class DocsLibrary { +locate(project, path) +tree(project, options) +read(project, path) +save(project, path, text) +linked(project, path) }
-  class DocsFiles { +locate(id, path) +tree(id, options) +read(id, path) +write(id, path, text) +lastChange(id, path) }
+  class DocsFiles { +locate(id, path) +tree(id, options) +read(id, path) +write(id, path, text) +lastChange(id, path) +search() }
   class ContactBook { +list(filter) +get(id) +genres() +add(input) +update(id, changes) +setChannel(id, channel) +setFit(id, game, reason) +removeFit(id, game) +addTouch(id, touch) +profiles() +addProfile(project, kind) +saveProfile(project, input) +setProfile(project, changes) +addGame(id, game) +removeGame(id, title) +import(rows) +importCsv(text) }
   class FestivalBook { +festivals(filter) +upsertFestival(name, year, fields) +setFestivalState(id, state) }
   class EventMatch { +check(profile, festival) }
@@ -232,7 +232,7 @@ classDiagram
   class TaskEdit { +applyChanges(task, changes, now) }
   class TaskMover { +plan(task, tasks, placement) changes }
   class EpicMoves { +close() +move(project, epic, to) }
-  class SqliteBoard { +projects() +addProject() +settings() +load(id) +writeTask() +addLine() +createEpic() +completeEpic() +parkEpic() +reopenEpic() +setEpicArchived() +setEpicDeadline() +setEpicHeader() +closedEpics() +epicDocument() +epicText() +writeEpicText() +importProject() }
+  class SqliteBoard { +projects() +addProject() +settings() +load(id) +writeTask() +addLine() +createEpic() +completeEpic() +parkEpic() +reopenEpic() +setEpicArchived() +setEpicDeadline() +setEpicHeader() +closedEpics() +epicDocument() +epicText() +writeEpicText() +importProject() +textUses() +replaceText(change) +restoreText(edits) }
   class ProjectList { +projects() +settings() +saveSettings() +addProject() +setStarred() +setKind() +setMarketed() }
   class BoardDb { +db() +atomic(fn) +restore(file) +close() }
   class BoardImport { +load(id, archived) +hasEpicFiles(id) }
@@ -327,8 +327,8 @@ classDiagram
   DocsLibrary --> DocsFiles : port
   DocsFiles --> SettingsFile
   class MediaLibrary { +add(project, name, stream) +list(project) +locate(project, name) +location() +setLocation(folder) +uses(ref) +rename(ref, name) +check(project) }
-  class MediaFolder { +root() +state() +list(project) +add(project, name, stream) +locate(project, name) +setRoot(folder) }
-  class MediaUses { +findRefs(text, ref) +replaceRefs(text, from, to) }
+  class MediaFolder { +root() +state() +list(project) +add(project, name, stream) +locate(project, name) +setRoot(folder) +rename(project, from, to) }
+  class MediaUses { +uses(ref) +check(project) +rename(ref, name) }
   class FileDesk { +resolve(file) +open(file) +reveal(file) }
   class FileOpener { +real(path) +open(path) +reveal(path) }
   class FileRoutes { +handles(method, url) +handle(req, res, url) +mediaRoutes(library, desk) }
@@ -338,8 +338,8 @@ classDiagram
   class ExportCli { +export() }
   MediaLibrary --> MediaFolder : port
   MediaLibrary ..> MediaUses
-  MediaLibrary --> DocsFiles : search port
-  MediaLibrary --> SqliteBoard : text port
+  MediaUses --> DocsFiles : search port
+  MediaUses --> SqliteBoard : text port
   MediaFolder --> SettingsFile
   FileDesk --> MediaLibrary
   FileDesk --> DocsLibrary

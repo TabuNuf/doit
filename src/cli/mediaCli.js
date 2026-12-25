@@ -1,6 +1,8 @@
-// MediaCli: `doit media add|list|location`, over the MediaLibrary. `openFile(path)` gives the file's stream.
+// MediaCli: `doit media add|list|rename|check|location`, over the MediaLibrary. `openFile(path)` gives the file's stream.
 
-const USAGE = "Usage: doit media add <project> <file> [--name <name>] | doit media list [<project>] | doit media location [<folder>]";
+import { placeLine } from "../domain/mediaUses.js";
+
+const USAGE = "Usage: doit media add <project> <file> [--name <name>] | doit media list [<project>] | doit media rename <project>/<file> <name> | doit media check [<project>] | doit media location [<folder>]";
 
 export class MediaCli {
   constructor(library, print, openFile) {
@@ -15,6 +17,8 @@ export class MediaCli {
     const [sub, arg, file] = pos;
     if (sub === "add") return this.#add(need(arg, "project"), need(file, "file"), flags.name);
     if (sub === "list") return this.#list(arg);
+    if (sub === "rename") return this.#rename(need(arg, "<project>/<file>"), need(file, "new name"));
+    if (sub === "check") return this.#check(arg);
     if (sub === "location") return this.#location(arg);
     throw new Error(USAGE);
   }
@@ -36,6 +40,30 @@ export class MediaCli {
     const files = this.library.list(project);
     if (!files.length) return this.print("No files.");
     for (const f of files) this.print(`${f.ref}  ${f.kind}  ${size(f.size)}`);
+  }
+
+  #rename(ref, name) {
+    const done = this.library.rename(ref, name);
+    this.print(`${done.from} is now ${done.ref}`);
+    for (const p of done.changed) this.print(`  changed ${placeLine(p)}`);
+    for (const p of done.left) this.print(`  left ${placeLine(p)} (Standard/ is never written)`);
+    this.#notSearched(done.skipped);
+  }
+
+  #check(project) {
+    const { missing, unused, skipped } = this.library.check(project);
+    for (const m of missing) {
+      this.print(`missing ${m.ref}`);
+      for (const p of m.places) this.print(`  in ${placeLine(p)}`);
+    }
+    for (const f of unused) this.print(`unused ${f.ref}  ${size(f.size)}`);
+    this.#notSearched(skipped);
+    if (!missing.length && !unused.length) this.print("Nothing missing or unused.");
+    if (missing.length) throw new Error(`${missing.length} missing ${missing.length === 1 ? "file" : "files"}`);
+  }
+
+  #notSearched(projects) {
+    for (const id of projects) this.print(`not searched: the docs folder of ${id} is not there`);
   }
 
   #location(folder) {

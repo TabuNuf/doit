@@ -35,6 +35,32 @@ export class DocsFiles {
     return walk("");
   }
 
+  /** Every .md file of every project's docs folder, each file once; `standard` marks a copy that is never written. */
+  search() {
+    const found = new Map(), skipped = [];
+    for (const project of this.settingsFile.read().projects) {
+      const root = path.join(project.path, project.docs);
+      if (!fs.existsSync(root)) { skipped.push(project.id); continue; }
+      // No link is followed, so nothing outside the docs folder is read or written.
+      const walk = rel => {
+        for (const e of fs.readdirSync(path.join(root, rel), { withFileTypes: true })) {
+          if (e.name.startsWith(".") || e.name === "node_modules") continue;
+          const p = rel ? `${rel}/${e.name}` : e.name;
+          if (e.isDirectory()) walk(p);
+          else if (e.isFile() && e.name.toLowerCase().endsWith(".md")) {
+            const file = path.join(root, p), { dev, ino } = fs.statSync(file);
+            const standard = `${project.docs}/${p}`.split("/").includes("Standard");
+            const known = found.get(`${dev}:${ino}`);
+            if (known) known.standard ||= standard;
+            else found.set(`${dev}:${ino}`, { project: project.id, path: p, text: fs.readFileSync(file, "utf8"), standard });
+          }
+        }
+      };
+      walk("");
+    }
+    return { files: [...found.values()], skipped };
+  }
+
   /** The document's text, or null when there is no such file. */
   read(projectId, rel) {
     const file = this.#inside(projectId, rel);
@@ -53,8 +79,13 @@ export class DocsFiles {
     const file = this.#inside(projectId, rel);
     if (!fs.existsSync(path.dirname(file))) throw new DocsError(`No folder for ${rel}`);
     const tmp = file + ".tmp-" + process.pid;
-    fs.writeFileSync(tmp, text);
-    fs.renameSync(tmp, file);
+    try {
+      fs.writeFileSync(tmp, text);
+      fs.renameSync(tmp, file);
+    } catch (e) {
+      fs.rmSync(tmp, { force: true });
+      throw e;
+    }
   }
 
   /** Author and date of the last commit that touched the file; null when uncommitted or not in git. */

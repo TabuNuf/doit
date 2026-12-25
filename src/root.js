@@ -11,6 +11,7 @@ import { Mailroom } from "./domain/mailroom.js";
 import { ActivityLog } from "./domain/activity.js";
 import { DocsLibrary } from "./domain/docs.js";
 import { MediaLibrary } from "./domain/media.js";
+import { MediaUses } from "./domain/mediaUses.js";
 import { MediaFolder } from "./store/mediaFolder.js";
 import { FileOpener } from "./store/fileOpener.js";
 import { FileDesk } from "./domain/fileDesk.js";
@@ -74,14 +75,17 @@ export function makeDocs({ home = dataDir(), board }) {
 
 const makeMediaFolder = home => new MediaFolder(new SettingsFile(home), defaultLibrary(home));
 
-export function makeMedia({ home = dataDir() } = {}) {
+/** The library; `source` is the board's store, whose texts hold references. */
+export function makeMedia({ home = dataDir(), now, source = makeBoardDb({ home, now }).source } = {}) {
   const settings = new SettingsFile(home);
-  return new MediaLibrary(makeMediaFolder(home), () => settings.read().projects.map(p => p.id));
+  const folder = makeMediaFolder(home);
+  const projects = () => settings.read().projects.map(p => p.id);
+  return new MediaLibrary(folder, projects, new MediaUses(folder, projects, new DocsFiles(settings), source));
 }
 
 /** The library and the desk over it and the docs; `opener` replaces the Mac's own, for tests. */
-export function makeFiles({ home = dataDir(), docs, opener = new FileOpener() }) {
-  const library = makeMedia({ home });
+export function makeFiles({ home = dataDir(), now, source, docs, opener = new FileOpener() }) {
+  const library = makeMedia({ home, now, source });
   return { library, desk: new FileDesk(docs, library, opener) };
 }
 
@@ -145,18 +149,19 @@ export function makeCli(options = {}) {
   const readText = file => fs.readFileSync(file, "utf8");
   const { book, festivals, mailroom, games, ratings } = makeMarketing(options);
   const outreach = makeOutreach({ board, book, festivals, ratings, now: options.now, home: options.home });
-  const tools = { readStdin: options.readStdin || (() => fs.readFileSync(0, "utf8")), migration: store.migration, media: makeMedia(options), openFile };
+  const tools = { readStdin: options.readStdin || (() => fs.readFileSync(0, "utf8")), migration: store.migration, media: makeMedia({ ...options, source: store.source }), openFile };
   return new Cli(board, options.out || process.stdout, options.err || process.stderr, new ClaudeView(board, log, options.now, outreach), book, readText, mailroom, outreach, games, festivals, ratings, tools);
 }
 
 export function makeServer(options = {}) {
   const webDir = path.join(path.dirname(new URL(import.meta.url).pathname), "..", "web");
   const log = makeActivity(options);
-  const board = makeBoard({ ...options, log });
+  const store = makeBoardDb(options);
+  const board = makeBoard({ ...options, log, store });
   const home = options.home ?? dataDir();
   const changes = new ChangeWatcher(new SettingsFile(home), home, { media: makeMediaFolder(home) });
   const { book, festivals, mailroom, games, ratings } = makeMarketing({ ...options, home });
   const outreach = makeOutreach({ board, book, festivals, ratings, now: options.now, home });
   const docs = makeDocs({ home, board });
-  return new HttpServer(board, webDir, options.commit ?? null, docs, new ClaudeView(board, log, options.now, outreach), changes, book, mailroom, outreach, games, festivals, ratings, makeFiles({ home, docs, opener: options.opener }));
+  return new HttpServer(board, webDir, options.commit ?? null, docs, new ClaudeView(board, log, options.now, outreach), changes, book, mailroom, outreach, games, festivals, ratings, makeFiles({ home, now: options.now, source: store.source, docs, opener: options.opener }));
 }

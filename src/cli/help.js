@@ -21,6 +21,8 @@ export const HELP = `doit: the task board, from the command line. Every command 
   doit board restore <file>                       puts a backup (data folder, backups/) in place of board.db; the replaced file is kept beside it
   doit media add <project> <file> [--name <name>]  copies the file into the media library and prints its Markdown reference (media:<project>/<file>)
   doit media list [<project>]                     the library's files: reference, type and size
+  doit media rename <project>/<file> <name>       renames the file and every reference to it, and lists what changed (Standard/ is left)
+  doit media check [<project>]                    references with no file (exit 1) and files nothing refers to
   doit media location [<folder>]                  the library's folder and its state; with a folder (it must exist) points the library there, moving nothing
   doit list [--project p] [--epic EPIC-nnn] [--state open|active|backlog|done|archived] [--owner ai|human] [--json]  (open tasks of a parked, completed or archived epic only with --epic)
   doit show <project>/<T-id> [--json]

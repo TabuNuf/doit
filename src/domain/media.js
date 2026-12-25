@@ -51,30 +51,31 @@ export function checkMediaName(project, name, projects) {
   return { project, name };
 }
 
-/** The text without fenced blocks and code spans, where a reference is only an example. */
+/** The text with fenced blocks and code spans blanked (a reference there is only an example); every position stays. */
 function prose(text) {
-  const lines = [];
+  const blank = s => s.replace(/[^\n]/g, " ");
   let fence = null;
-  for (const line of String(text ?? "").split("\n")) {
-    const mark = line.match(/^\s*(`{3,}|~{3,})(.*)$/);
+  const lines = text.split("\n").map(line => {
+    const mark = line.replace(/\r$/, "").match(/^\s*(`{3,}|~{3,})(.*)$/);
     if (fence) {
       if (mark && mark[1].startsWith(fence) && !mark[2].trim()) fence = null;
-      lines.push("");
-    } else if (mark && !(mark[1][0] === "`" && mark[2].includes("`"))) {
-      fence = mark[1];
-      lines.push("");
-    } else lines.push(line);
-  }
-  return lines.join("\n").split(/\n\s*\n/)
-    .map(block => block.replace(/(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g, " ")).join("\n\n");
+      return blank(line);
+    }
+    if (!mark || (mark[1][0] === "`" && mark[2].includes("`"))) return line;
+    fence = mark[1];
+    return blank(line);
+  });
+  // Blocks at the even places, the blank lines between them at the odd ones.
+  return lines.join("\n").split(/(\n\s*\n)/)
+    .map((block, i) => i % 2 ? block : block.replace(/(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g, blank)).join("");
 }
 
-/** Every `media:<project>/<file>` in Markdown, in order. */
+/** Every `media:<project>/<file>` in Markdown, in order; `at` is where `ref` starts in the text. */
 export function mediaRefs(text) {
-  const found = prose(text).matchAll(/(?<![\p{L}\p{N}_-])media:([^\s/()<>[\]"'`]+)\/([^\s/()<>[\]"'`]+)/gu);
-  return [...found].map(([, project, raw]) => {
-    const name = raw.replace(/[.,;:!?*]+$/, "");
-    return { project, name, ref: `media:${project}/${name}` };
+  const found = prose(String(text ?? "")).matchAll(/(?<![\p{L}\p{N}_-])media:([^\s/()<>[\]"'`]+)\/([^\s/()<>[\]"'`]+)/gu);
+  return [...found].map(m => {
+    const [, project, raw] = m, name = raw.replace(/[.,;:!?*]+$/, "");
+    return { project, name, ref: `media:${project}/${name}`, at: m.index };
   }).filter(r => r.name);
 }
 
@@ -84,10 +85,11 @@ export function markdownFor(ref, name) {
 }
 
 export class MediaLibrary {
-  /** `projects()` gives the known project ids. */
-  constructor(folder, projects) {
+  /** `projects()` gives the known project ids; `texts` (MediaUses) answers who refers to a file, and renames. */
+  constructor(folder, projects, texts = null) {
     this.folder = folder;
     this.projects = projects;
+    this.texts = texts;
   }
 
   /** Copies the chunks of `stream` into the library under a cleaned name. */
@@ -117,6 +119,24 @@ export class MediaLibrary {
   setLocation(folder) {
     this.folder.setRoot(folder);
     return this.location();
+  }
+
+  /** The places that refer to a file. */
+  uses(ref) { return this.#texts().uses(ref); }
+
+  /** A new name for a file, written into every reference. */
+  rename(ref, newName) { return this.#texts().rename(ref, newName); }
+
+  /** References with no file and files nothing refers to, of one project or of all. */
+  check(project) {
+    if (project !== undefined) checkProject(project, this.projects());
+    return this.#texts().check(project);
+  }
+
+  #texts() {
+    if (!this.texts) throw new MediaError("Media references are not available here");
+    this.#online();
+    return this.texts;
   }
 
   #online() {
