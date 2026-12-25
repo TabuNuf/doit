@@ -2,6 +2,7 @@
 // `mediaFolder` setting names, else the default the root gives.
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { MediaError } from "../domain/media.js";
 
@@ -27,7 +28,8 @@ export class MediaFolder {
 
   /** Points the library at an existing folder; nothing is moved. */
   setRoot(folder) {
-    const dir = path.resolve(folder);
+    if (!String(folder).trim()) throw new MediaError("A folder is needed");
+    const dir = path.resolve(String(folder).replace(/^~(?=\/|$)/, os.homedir()));
     if (!isFolder(dir)) throw new MediaError(`No folder ${dir}`);
     this.settingsFile.write({ ...this.settingsFile.read(), mediaFolder: dir });
   }

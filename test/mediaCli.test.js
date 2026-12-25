@@ -48,7 +48,7 @@ test("media location prints the folder and takes an existing one", async t => {
   assert.equal((await s.run("media", "location")).out, `${s.lib}  (offline)\n`);
   assert.equal((await s.run("media", "list")).code, 1);
   assert.equal((await s.run("media", "location", path.join(s.root, "none"))).code, 1);
-  assert.equal((await s.run("media", "location", moved)).out, `Library is now ${moved}: 1 file listed\n`);
+  assert.equal((await s.run("media", "location", moved)).out, `Library is now ${moved}: 1 file listed, 0 referenced files found, 0 missing\n`);
 });
 
 test("a refusal prints the message and exits 1", async t => {

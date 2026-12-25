@@ -3,7 +3,9 @@
 import { S, esc, api, redraw, toast, projects, proj, fmtDate, keyOf, openOnBoard, docsTree } from "./state.js";
 import { renderMarkdown } from "./markdown.js";
 import { kindOf } from "./mediaView.js";
-import { fileHead, fileBody } from "./fileView.js";
+import { fileHead, fileBody, loadFile } from "./fileView.js";
+import { refreshMedia } from "./mediaList.js";
+import { settingsShown, refreshLibrary } from "./projectSettings.js";
 import { uploading, uploadsDone } from "./mediaDrop.js";
 
 const q = (project, path) => `project=${encodeURIComponent(project)}${path ? `&path=${encodeURIComponent(path)}` : ""}`;
@@ -13,8 +15,13 @@ export async function refreshDocs() {
   const d = S.docs;
   const shown = S.project === "all" ? projects() : [proj(S.project)];
   try {
-    if (S.show.docs) for (const p of shown) d.trees[p.id] = await docsTree(p.id, S.show.files);
+    if (S.show.docs) {
+      await refreshMedia(shown);
+      for (const p of shown) d.trees[p.id] = await docsTree(p.id, S.show.files);
+    }
+    if (d.active && d.file && !S.media.renaming) await loadFile(d.file);
     if (d.active && d.path && !d.editing) await readDoc(d.path);
+    if (settingsShown()) await refreshLibrary();
     redraw();
   } catch (e) { toast(e.message); }
 }
@@ -40,8 +47,11 @@ const mayLeaveEdit = () => !S.docs.editing || S.docs.draft === S.docs.doc.text |
 /** Shows one file `{area, project, path}` alone in the document pane, in place of a document. */
 export function openFile({ area, project, path }) {
   if (!mayLeaveEdit()) return;
-  Object.assign(S.docs, { file: { area, project, path, kind: kindOf(path) }, project, active: true, editing: false, path: null, doc: null, linked: [] });
+  const file = { area, project, path, kind: kindOf(path) };
+  Object.assign(S.docs, { file, project, active: true, editing: false, path: null, doc: null, linked: [] });
+  S.media.renaming = false;
   redraw();
+  loadFile(file).then(redraw);
 }
 
 /** Handles a click on a Docs control; true when the click was one. */
@@ -56,7 +66,7 @@ export function docsClick(d) {
   if (d.fold) { const k = `${d.docProject}/${d.fold}`; D.open[k] = !(k in D.open ? D.open[k] : d.folded !== "true"); redraw(); return true; }
   if (d.doc) {
     if (!mayLeaveEdit()) return true;
-    D.file = null; D.editing = false; D.project = d.docProject; D.active = true;
+    D.file = null; D.editing = false; S.media.renaming = false; D.project = d.docProject; D.active = true;
     readDoc(d.doc).then(redraw);
     return true;
   }

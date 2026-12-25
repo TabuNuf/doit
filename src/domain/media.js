@@ -133,6 +133,14 @@ export class MediaLibrary {
     return this.#texts().check(project);
   }
 
+  /** The library's place and state, and with a readable library the counts of its references and files. */
+  summary() {
+    const at = this.location();
+    if (at.state === "offline" || !this.texts) return at;
+    const { missing, unused, found, skipped } = this.check();
+    return { ...at, found, missing: missing.length, unused: unused.length, skipped };
+  }
+
   #texts() {
     if (!this.texts) throw new MediaError("Media references are not available here");
     this.#online();

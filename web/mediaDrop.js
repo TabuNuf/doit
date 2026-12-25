@@ -1,7 +1,8 @@
 // Dropping or pasting a file into a text box: a marker goes in at the cursor, the file is copied into the library,
 // and the reference takes the marker's place. A save waits for `uploadsDone`, so a marker is never stored.
 
-import { S, $, upload, toast } from "./state.js";
+import { S, $, upload, toast, proj, redraw } from "./state.js";
+import { refreshMedia } from "./mediaList.js";
 
 const BOXES = ["doc-text", "epic-text", "desc"];
 const running = new Set(), marks = new Set();
@@ -13,6 +14,8 @@ export async function uploadsDone() { while (running.size) await Promise.allSett
 const projectOf = box => (box.id === "doc-text" ? S.docs.project
   : (box.id === "epic-text" ? S.epicEdit?.key : S.descEdit || S.sel)?.split("/")[0]);
 const boxAt = target => (BOXES.includes(target?.id) ? target : null);
+// A project's Media headline and list take files too; a text node under the pointer counts as its element.
+const listAt = target => (target?.closest ? target : target?.parentElement)?.closest?.("[data-drop-library]") ?? null;
 
 /** Where `mark` stands and how much goes with it; a line that loses its marker for nothing goes too. */
 function spot(text, mark, ref) {
@@ -62,9 +65,28 @@ export function addFiles(box, files) {
       marks.delete(mark);
     }
   })();
+  return track(work);
+}
+
+function track(work) {
   running.add(work);
   work.finally(() => running.delete(work));
   return work;
+}
+
+/** Adds files `{name, blob}` to a project's library without writing a reference. */
+export function addToLibrary(project, files) {
+  return track((async () => {
+    let added = 0;
+    const refused = [];
+    for (const { name, blob } of files) {
+      try { await upload(project, name, blob); added++; }
+      catch (e) { refused.push(`${name}: ${e.message}`); }
+    }
+    toast(refused.length ? refused.join(". ") : `Added ${added} ${added === 1 ? "file" : "files"} to Media of ${proj(project).name}`);
+    await refreshMedia([{ id: project }]);
+    redraw();
+  })());
 }
 
 // Task and epic drags carry no files and are left to their own handlers.
@@ -74,19 +96,21 @@ const carriesFiles = ev => Boolean(ev.dataTransfer?.types.includes("Files"));
 export function fileDrag(ev) {
   if (!carriesFiles(ev)) return;
   ev.preventDefault();
-  ev.dataTransfer.dropEffect = boxAt(ev.target) ? "copy" : "none";
+  ev.dataTransfer.dropEffect = boxAt(ev.target) || listAt(ev.target) ? "copy" : "none";
 }
 
 export function fileDrop(ev) {
   if (!carriesFiles(ev)) return;
   ev.preventDefault();
-  const box = boxAt(ev.target);
-  if (!box) return;
+  const box = boxAt(ev.target), list = box ? null : listAt(ev.target);
+  if (!box && !list) return;
   // A folder has no bytes to read; it must be asked for now, while the drop's items still exist.
   const folder = [...ev.dataTransfer.items].filter(i => i.kind === "file").map(i => Boolean(i.webkitGetAsEntry?.()?.isDirectory));
   const files = [...ev.dataTransfer.files].filter((f, i) => !folder[i]);
   if (folder.includes(true)) toast("A folder cannot be added. Drop the files in it.");
-  if (files.length) return addFiles(box, files.map(f => ({ name: f.name, blob: f })));
+  if (!files.length) return;
+  const named = files.map(f => ({ name: f.name, blob: f }));
+  return box ? addFiles(box, named) : addToLibrary(list.dataset.dropLibrary, named);
 }
 
 export function pasteName(now) {

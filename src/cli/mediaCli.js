@@ -72,8 +72,9 @@ export class MediaCli {
       return this.print(`${at.folder}  (${at.state})`);
     }
     const at = this.library.setLocation(folder);
-    const n = this.library.list().length;
-    this.print(`Library is now ${at.folder}: ${n} ${n === 1 ? "file" : "files"} listed`);
+    const n = this.library.list().length, { found, missing } = this.library.summary();
+    const refs = found === undefined ? "" : `, ${found} referenced ${found === 1 ? "file" : "files"} found, ${missing} missing`;
+    this.print(`Library is now ${at.folder}: ${n} ${n === 1 ? "file" : "files"} listed${refs}`);
   }
 }
 

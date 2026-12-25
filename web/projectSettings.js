@@ -12,13 +12,43 @@ const opt = (v, l, sel) => `<option value="${esc(v)}" ${sel === v ? "selected" :
 /** The gear beside a project's name in the left pane; pressed while that project's settings are open. */
 export const gearButton = (project, open) => `<button class="gear" data-settings="${esc(project)}" aria-pressed="${open}" aria-label="Settings of ${esc(project)}" title="Kind and marketing profile of ${esc(project)}">\u2699</button>`;
 
-/** The middle column: what the project is. */
-export function kindPane(p) {
+/** The media library's part, the same on every project's page; `lib` is what GET /api/media/location gave. */
+export function libraryPart(lib, place = "") {
+  const counts = lib && lib.missing !== undefined ? `<div class="muted">${lib.missing} missing, ${lib.unused} unused. <span class="mono">doit media check</span> lists them.</div>` : "";
+  const state = { ready: "ready", empty: "not made yet: the first file added makes it", offline: "offline: connect its drive or set a new place" };
+  const now = lib?.folder ? `<dl class="kv"><dt>Folder</dt><dd class="mono">${esc(lib.folder)}</dd><dt>State</dt><dd>${state[lib.state] ?? esc(lib.state)}</dd></dl>` : `<div class="muted">Loading…</div>`;
+  return `<div class="sect">Media library</div><div class="muted">Shared by all projects.</div>${now}${counts}
+    <form class="form" id="ps-library" aria-label="Place of the media library"><label for="ps-folder">New place<input id="ps-folder" value="${esc(place)}" placeholder="/Volumes/Disk/Doit Library"></label><button type="submit">Use folder</button></form>
+    <div class="muted">Move the folder in Finder first. No file and no text is moved.</div>`;
+}
+
+export async function refreshLibrary() {
+  try { S.media.location = await api("GET", "/api/media/location"); } catch (e) { toast(e.message); }
+}
+
+async function moveLibrary() {
+  try {
+    const lib = await api("PUT", "/api/media/location", { folder: S.media.place });
+    S.media.location = lib; S.media.place = "";
+    toast(lib.found === undefined ? "Library moved" : `Library moved: ${lib.found} referenced files found, ${lib.missing} missing`);
+    redraw();
+  } catch (e) { toast(e.message); }
+}
+
+/** Keeps the typed folder through a redraw. */
+export function settingsInput(ev) {
+  if (ev.target.id !== "ps-folder") return false;
+  S.media.place = ev.target.value;
+  return true;
+}
+
+/** The middle column: what the project is, and the media library. */
+export function kindPane(p, lib, place) {
   const why = p.kind ? `Marketing lists ${esc(p.name)} as a ${esc(p.kind)}: it has a profile, campaigns and contacts that fit it.` : `${esc(p.name)} has no kind, so Marketing does not list it. Pick game, application or podcast to give it a profile and campaigns.`;
   return `<section class="pane" aria-label="Project settings"><div class="pane-h">Settings<span class="c">${esc(p.name)}</span></div><div class="pane-b detail">
     <dl class="kv"><dt>Kind</dt><dd><select id="ps-kind" aria-label="Kind of ${esc(p.name)}">${PROJECT_KINDS.map(([v, l]) => opt(v, l, p.kind || "")).join("")}</select></dd></dl>
     ${p.kind ? `<label class="ps-marketed"><input type="checkbox" id="ps-marketed" ${p.marketed === false ? "" : "checked"}> Marketed</label>
-    <div class="muted">${p.marketed === false ? `${esc(p.name)} keeps its kind but is not marketed for now: Marketing leaves it out of its picker, + Campaign, Overview and fit.` : why}</div>` : `<div class="muted">${why}</div>`}</div></section>`;
+    <div class="muted">${p.marketed === false ? `${esc(p.name)} keeps its kind but is not marketed for now: Marketing leaves it out of its picker, + Campaign, Overview and fit.` : why}</div>` : `<div class="muted">${why}</div>`}${libraryPart(lib, place)}</div></section>`;
 }
 
 /** The personas, the beats and any problems found in the file, read only; they are edited in the file. */
@@ -50,7 +80,7 @@ export function profilePane(p, profile, msg = "") {
 }
 
 /** Both panes for the project shown. */
-export const settingsPanes = (p, profile, msg) => kindPane(p) + profilePane(p, profile, msg);
+export const settingsPanes = (p, profile, msg, lib, place) => kindPane(p, lib, place) + profilePane(p, profile, msg);
 
 /** The requests the two controls send: the kind on the project, the profile fields under it. */
 export const kindRequest = (project, kind) => ({ method: "PATCH", path: `/api/projects/${encodeURIComponent(project)}`, body: { kind } });
@@ -73,10 +103,10 @@ export function settingsClick(d) {
   if (S.project !== d.settings) {
     S.project = d.settings; S.epic = null; S.epicView = null;
     try { localStorage.setItem("doit.project", d.settings); } catch { /* storage off */ }
-    load().then(refreshProfiles).then(redraw);
+    load().then(refreshProfiles).then(refreshLibrary).then(redraw);
     return true;
   }
-  refreshProfiles().then(redraw);
+  refreshProfiles().then(refreshLibrary).then(redraw);
   return true;
 }
 
@@ -90,6 +120,7 @@ export function settingsChange(ev) {
 
 /** The profile form's submit; true when the form was this one. */
 export function settingsSubmit(f) {
+  if (f.id === "ps-library") { moveLibrary(); return true; }
   if (f.id !== "ps-form") return false;
   const req = profileRequest(S.project, read());
   act(async () => { await api(req.method, req.path, req.body); S.settings.msg = "Saved to Marketing/Profile.md."; await refreshProfiles(); });
@@ -98,10 +129,10 @@ export function settingsSubmit(f) {
 
 /** The settings replace the epic and task columns while they are open on one project of the Board. */
 export const settingsShown = () => S.view === "board" && S.settings.open && S.project !== "all";
-export const settingsHtml = () => { const p = proj(S.project); return settingsPanes(p, (S.settings.profiles || []).find(x => x.game === p.id), S.settings.msg); };
+export const settingsHtml = () => { const p = proj(S.project); return settingsPanes(p, (S.settings.profiles || []).find(x => x.game === p.id), S.settings.msg, S.media.location, S.media.place); };
 
 /** Opens a project's settings on the Board (from the Marketing view's profile pane). */
 export function openSettingsFor(project) {
   S.view = "board"; S.project = project; S.epic = null; S.epicView = null; S.docs.active = false; S.settings.open = true; S.settings.msg = "";
-  return Promise.all([refreshProfiles(), load()]);
+  return Promise.all([refreshProfiles(), refreshLibrary(), load()]);
 }

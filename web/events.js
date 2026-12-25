@@ -9,9 +9,11 @@ import { openEpic, closeEpic, addContacts, epicClick, epicInput, epicChange } fr
 import { toggleFold } from "./epicList.js";
 import { docsClick, docsInput, docsLeave, leavesLayout, refreshDocs } from "./docsView.js";
 import { mediaClick, mediaError } from "./mediaView.js";
+import { mediaListClick } from "./mediaList.js";
+import { fileClick, fileInput, fileSubmit } from "./fileView.js";
 import { uploading, uploadsDone, fileDrag, fileDrop, filePaste } from "./mediaDrop.js";
 import { claudeClick, refreshClaude } from "./claudeView.js";
-import { settingsClick, settingsChange, settingsSubmit } from "./projectSettings.js";
+import { settingsClick, settingsChange, settingsSubmit, settingsInput } from "./projectSettings.js";
 import { marketingKey, marketingClick, marketingChange, marketingFocusOut, marketingSubmit, refreshMarketing, openMarketing } from "./marketingView.js";
 
 /** Loads what the current view shows beyond the board data. */
@@ -29,7 +31,14 @@ document.addEventListener("click", ev => {
   docsLeave(d);
   if (leavesLayout(d) || d.view || d.projectPage) S.settings.open = false;
   if (d.view) { S.view = d.view; render(); return d.view === "marketing" ? openMarketing() : refreshView(); }
-  if (epicClick(d) || docsClick(d) || mediaClick(d) || claudeClick(d) || marketingClick(d) || settingsClick(d)) return;
+  if (mediaListClick(d) || fileClick(d) || epicClick(d) || docsClick(d) || mediaClick(d) || claudeClick(d) || marketingClick(d) || settingsClick(d)) return;
+  // An epic that uses a media file, opened from the file's page.
+  if (d.useEpic) {
+    const project = d.useEpic.split("/")[0];
+    S.docs.active = false;
+    if (S.project !== "all" && S.project !== project) S.project = project;
+    return openEpic(d.useEpic);
+  }
   if ("projmenu" in d) { S.projOpen = !S.projOpen; return render(); }
   if (d.star) { const p = S.data.projects.find(x => x.id === d.star); return act(() => api("PATCH", `/api/projects/${encodeURIComponent(d.star)}`, { starred: !p.starred })); }
   if ("newproj" in d) { S.projOpen = false; S.newProj = true; S.npErr = ""; render(); $("#np-name").focus(); return; }
@@ -71,7 +80,7 @@ document.addEventListener("click", ev => {
 document.addEventListener("submit", ev => {
   ev.preventDefault();
   const f = ev.target;
-  if (marketingSubmit(f) || settingsSubmit(f)) return;
+  if (marketingSubmit(f) || settingsSubmit(f) || fileSubmit(f)) return;
   if (f.id === "np") {
     const body = { name: $("#np-name").value, path: $("#np-path").value, docs: $("#np-docs").value || "Docs" };
     api("POST", "/api/projects", body)
@@ -93,11 +102,11 @@ document.addEventListener("keydown", ev => {
   const r = ev.target.closest && ev.target.closest(".row");
   if (r && (ev.key === "Enter" || ev.key === " ") && ev.target === r) { ev.preventDefault(); S.sel = r.dataset.id; docsLeave({ id: 1 }); render(); }
   if (r && ev.altKey && (ev.key === "ArrowUp" || ev.key === "ArrowDown") && r.draggable) { ev.preventDefault(); nudge(r.dataset.id, ev.key === "ArrowUp" ? -1 : 1); }
-  if (ev.key === "Escape") { S.fOpen = false; S.projOpen = false; S.newProj = false; S.newTask = false; S.newEpic = null; S.mk.touchOpen = false; S.mk.newCampaign = false; render(); }
+  if (ev.key === "Escape") { S.fOpen = false; S.projOpen = false; S.newProj = false; S.newTask = false; S.newEpic = null; S.mk.touchOpen = false; S.mk.newCampaign = false; S.media.renaming = false; render(); }
 });
 
 document.addEventListener("input", ev => {
-  if (docsInput(ev) || epicInput(ev)) return;
+  if (docsInput(ev) || epicInput(ev) || fileInput(ev) || settingsInput(ev)) return;
   if (ev.target.id !== "q") return;
   S.q = ev.target.value;
   const pos = ev.target.selectionStart;

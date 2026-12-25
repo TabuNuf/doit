@@ -3,6 +3,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { MediaError } from "../domain/media.js";
 
 // Only types a browser shows without running them. Anything else goes out as plain bytes.
 const TYPES = {
@@ -15,6 +16,14 @@ const TYPES = {
 /** The JSON rows: the list, who refers to a file, rename, open an HTML file in the browser and show any file in Finder. */
 export function mediaRoutes(library, desk) {
   return [
+    ["GET", /^\/api\/media\/location$/, () => library.summary()],
+    ["PUT", /^\/api\/media\/location$/, (q, b) => {
+      // The server's own working folder means nothing to the page.
+      const folder = String(b.folder ?? "").trim();
+      if (!/^(\/|~(\/|$))/.test(folder)) throw new MediaError("Write the folder's whole path, from / or ~");
+      library.setLocation(folder);
+      return library.summary();
+    }],
     ["GET", /^\/api\/media$/, q => library.list(q.get("project") ?? undefined)],
     ["GET", /^\/api\/media\/uses$/, q => library.uses(q.get("ref"))],
     ["POST", /^\/api\/media\/rename$/, (q, b) => library.rename(b.ref, b.newName)],
