@@ -16,7 +16,7 @@ function fixtures(s) {
   b.addTask({ project: "game", epic: "EPIC-014", title: "Play the build", owner: "human" });
   b.addTask({ project: "game", epic: "EPIC-014", title: "Old idea", owner: "human", state: "backlog" });
   b.update("game/T-014.6", { blocks: "T-014.2" });
-  return new ClaudeView(b, makeActivity({ home: s.home, now: () => s.clock.t }));
+  return new ClaudeView(b, makeActivity({ home: s.home, now: () => s.clock.t }), () => s.clock.t);
 }
 
 test("each pane lists the right tasks, in rank order", t => {
