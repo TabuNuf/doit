@@ -1,14 +1,16 @@
 // ChangeWatcher: tells listeners when what the board shows changes on disk. Watches the data folder
-// (board.db, settings) and each project's docs folder (docs); many events become one.
+// (board.db, settings), each project's docs folder (docs) and the media library; many events become one.
 
 import fs from "node:fs";
 import path from "node:path";
+import { TEMP_PREFIX } from "./mediaFolder.js";
 
 export class ChangeWatcher {
-  /** `home` is the data folder. `debounce` and `rescan` are in ms (rescan finds docs folders that appeared). */
-  constructor(settingsFile, home, { debounce = 300, rescan = 5000 } = {}) {
+  /** `home` is the data folder. `debounce` and `rescan` are in ms (rescan finds folders that appeared); `media.root()` is the library's folder. */
+  constructor(settingsFile, home, { debounce = 300, rescan = 5000, media = null } = {}) {
     this.settingsFile = settingsFile;
     this.home = home;
+    this.media = media;
     this.debounce = debounce;
     this.listeners = new Set();
     this.watchers = new Map();
@@ -49,6 +51,7 @@ export class ChangeWatcher {
     let projects = [];
     try { projects = this.settingsFile.read().projects; } catch { /* unreadable settings: watch what we can */ }
     for (const p of projects) out.push(path.join(p.path, p.docs));
+    try { if (this.media) out.push(this.media.root()); } catch { /* as above */ }
     return out;
   }
 
@@ -61,7 +64,8 @@ export class ChangeWatcher {
   }
 
   #changed(dir, name) {
-    if (this.closed) return;
+    // A file still being copied into the library; it may sit under the data folder.
+    if (this.closed || path.basename(String(name || "")).startsWith(TEMP_PREFIX)) return;
     if (dir === this.home && String(name || "").startsWith("settings.json")) this.#sync();
     clearTimeout(this.timer);
     this.timer = setTimeout(() => { for (const l of [...this.listeners]) l(); }, this.debounce);

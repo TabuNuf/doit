@@ -10,6 +10,8 @@ import { GameCatalog } from "./domain/gameCatalog.js";
 import { Mailroom } from "./domain/mailroom.js";
 import { ActivityLog } from "./domain/activity.js";
 import { DocsLibrary } from "./domain/docs.js";
+import { MediaLibrary } from "./domain/media.js";
+import { MediaFolder } from "./store/mediaFolder.js";
 import { ClaudeView } from "./domain/claude.js";
 import { Outreach } from "./domain/outreach.js";
 import { Ratings } from "./domain/ratings.js";
@@ -35,8 +37,15 @@ import { ChangeWatcher } from "./store/changeWatcher.js";
 import { Cli } from "./cli/cli.js";
 import { HttpServer } from "./server/server.js";
 
+const realHome = () => path.join(os.homedir(), "Library", "Application Support", "Doit");
+
 export function dataDir() {
-  return process.env.DOIT_HOME || path.join(os.homedir(), "Library", "Application Support", "Doit");
+  return process.env.DOIT_HOME || realHome();
+}
+
+/** `~/Doit Library` for the real data folder only; any other (DOIT_HOME, tests) keeps its own `Library/`. */
+export function defaultLibrary(home) {
+  return path.resolve(home) === realHome() ? path.join(os.homedir(), "Doit Library") : path.join(path.resolve(home), "Library");
 }
 
 export function makeActivity({ home = dataDir(), now } = {}) {
@@ -59,6 +68,13 @@ export function makeBoardDb({ home = dataDir(), now = () => new Date() } = {}) {
 
 export function makeDocs({ home = dataDir(), board }) {
   return new DocsLibrary(new DocsFiles(new SettingsFile(home)), board);
+}
+
+const makeMediaFolder = home => new MediaFolder(new SettingsFile(home), defaultLibrary(home));
+
+export function makeMedia({ home = dataDir() } = {}) {
+  const settings = new SettingsFile(home);
+  return new MediaLibrary(makeMediaFolder(home), () => settings.read().projects.map(p => p.id));
 }
 
 /** The contact book over `marketing.db` in `home` (or the given `db`) and the profiles of the marketing project. */
@@ -119,7 +135,7 @@ export function makeServer(options = {}) {
   const log = makeActivity(options);
   const board = makeBoard({ ...options, log });
   const home = options.home ?? dataDir();
-  const changes = new ChangeWatcher(new SettingsFile(home), home);
+  const changes = new ChangeWatcher(new SettingsFile(home), home, { media: makeMediaFolder(home) });
   const { book, festivals, mailroom, games, ratings } = makeMarketing({ ...options, home });
   const outreach = makeOutreach({ board, book, festivals, ratings, now: options.now, home });
   return new HttpServer(board, webDir, options.commit ?? null, makeDocs({ home, board }), new ClaudeView(board, log, options.now, outreach), changes, book, mailroom, outreach, games, festivals, ratings);

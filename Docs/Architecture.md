@@ -131,8 +131,8 @@ The board in `board.db` (EPIC-035):
 
 The media library (EPIC-039; an entry marked with a task id is planned until that task is done):
 
-- `domain/media.js`: `MediaLibrary`, the facade the CLI and the server use for media, over a `MediaFolder` port and the project ids: `add(project, name, stream)` (async, gives `{ref, name, kind, markdown}`), `list(project)`, `locate(project, name)`, `location()` (`{folder, state}`) and `setLocation(folder)`; `uses(ref)`, `rename(ref, newName)` and `check(project)` come over `mediaUses.js` (T-039.9). `MediaError` carries the status. Pure helpers: `cleanName`, `checkMediaName`, `fileKind(name)` (`picture`, `video`, `pdf`, `html`, `other`; the one list of extensions in `src/`), `mediaRefs(text)` and `markdownFor(ref, name)`. (T-039.2)
-- `store/mediaFolder.js`: `MediaFolder`, the port on disk over `SettingsFile`: the folder's place (`mediaFolder` in the settings, else the default the root gives it) and its state (`empty`: no key and no folder; `ready`; `offline`: key set and folder gone), `list`, `add` (a hidden temp file in the project's folder, then a rename), `locate`, `setRoot`. (T-039.2)
+- `domain/media.js`: `MediaLibrary`, the facade the CLI and the server use for media, over a `MediaFolder` port and the project ids: `add(project, name, stream)` (async, gives `{ref, name, kind, markdown}`), `list(project)`, `locate(project, name)`, `location()` (`{folder, state}`) and `setLocation(folder)`; `uses(ref)`, `rename(ref, newName)` and `check(project)` come over `mediaUses.js` (T-039.9). `MediaError` carries the status. Pure helpers: `cleanName`, `checkMediaName`, `fileKind(name)` (`picture`, `video`, `pdf`, `html`, `other`; the one list of extensions in `src/`), `mediaRefs(text)` and `markdownFor(ref, name)`.
+- `store/mediaFolder.js`: `MediaFolder`, the port on disk over `SettingsFile`: the folder's place (`mediaFolder` in the settings, else the default the root gives it) and its state (`empty`: no key and no folder; `ready`; `offline`: key set and folder gone), `list`, `add` (a hidden temp file in the project's folder, then a link to a free name, so no file is replaced), `locate`, `setRoot`.
 - `domain/fileDesk.js`: `FileDesk`, what may be done with one file of a docs folder or the library, named as `{area: "docs" | "media", project, path}`: `resolve` gives its path on disk and its kind, `open` hands an HTML file to the opener and refuses every other kind, `reveal` shows any file. Over the `DocsLibrary`, the `MediaLibrary` and a `FileOpener` port; the kind is judged on the real path, after links. (T-039.4)
 - `store/fileOpener.js`: `FileOpener`, `real(path)`, `open(path)` and `reveal(path)` (`/usr/bin/open`, arguments as an array). (T-039.4)
 - `server/fileRoutes.js`: `FileRoutes`, the requests that are not JSON in and JSON out: `GET /files/media/...` and `GET /files/docs/...` (streamed, one byte range, HTML refused) and the raw upload `POST /api/media/<project>?name=`; `mediaRoutes(library, desk)` gives the JSON rows (`open`, `reveal`; later the list, uses, rename and location). `HttpServer` takes `{library, desk}` as its last argument and hands both over. (T-039.4, .9, .10)
@@ -319,6 +319,7 @@ classDiagram
   FestivalRoutes --> FestivalBook
   HttpServer ..> ChangeWatcher : changes port
   ChangeWatcher --> SettingsFile
+  ChangeWatcher --> MediaFolder : library folder
   ClaudeView --> Board
   ClaudeView --> ActivityLog
   DocsLibrary --> Board
