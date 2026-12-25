@@ -17,6 +17,8 @@ import { renderMarkdown, inline } from "./markdown.js";
 import { headline } from "./headline.js";
 import { PROJECT_KINDS, settingsShown, settingsHtml } from "./projectSettings.js";
 import { keepScroll } from "./scrollKeep.js";
+import { draw } from "./keepMedia.js";
+import { retryMissing } from "./mediaView.js";
 
 const TYPE_LABEL = { task: "Task", bug: "Bug", test: "Test" };
 
@@ -32,16 +34,17 @@ export function render() {
   const restoreScroll = keepScroll($("#panes"));
   renderPanes();
   restoreScroll();
+  retryMissing($("#panes"));
 }
 
 function renderPanes() {
   const docLayout = S.view === "board" && S.docs.active;
   setLayout(docLayout ? "docs" : S.view, docLayout && S.docs.linkedClosed);
-  if (docLayout) { $("#panes").innerHTML = leftPane() + docsPanes(fontCtl()); return; }
-  if (S.view === "claude") { $("#panes").innerHTML = claudePanes(); return; }
-  if (S.view === "marketing") { $("#panes").innerHTML = marketingPanes(); return; }
-  if (settingsShown()) { $("#panes").innerHTML = leftPane() + settingsHtml(); return; }
-  $("#panes").innerHTML = leftPane() + listPane() + detailPane();
+  if (docLayout) { draw($("#panes"), leftPane() + docsPanes(fontCtl())); return; }
+  if (S.view === "claude") { draw($("#panes"), claudePanes()); return; }
+  if (S.view === "marketing") { draw($("#panes"), marketingPanes()); return; }
+  if (settingsShown()) { draw($("#panes"), leftPane() + settingsHtml()); return; }
+  draw($("#panes"), leftPane() + listPane() + detailPane());
   bindDrag();
   bindEpicDrag();
 }

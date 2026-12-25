@@ -62,10 +62,12 @@ test("a failed file gets a box that says why, with Show in Finder only when it i
   assert.match(missingBox(file, 206), /Cannot be shown here[\s\S]*data-reveal="media" data-in="game" data-path="x.mp4">Show in Finder/);
   const asked = [];
   globalThis.fetch = async (url, init) => { asked.push([url, init.headers.Range]); return { ok: false, status: 404, json: async () => ({ error: "Library offline: /v" }) }; };
-  t.after(() => { delete globalThis.fetch; });
-  const el = { dataset: { media: "media", in: "game", path: "x.mp4" }, getAttribute: () => "/files/media/game/x.mp4" };
+  globalThis.document = { createElement: () => ({ content: {}, set innerHTML(html) { this.content.firstChild = { html }; } }) };
+  t.after(() => { delete globalThis.fetch; delete globalThis.document; });
+  let box;
+  const el = { dataset: { media: "media", in: "game", path: "x.mp4" }, getAttribute: () => "/files/media/game/x.mp4", replaceWith: b => { box = b; } };
   await mediaError({ target: el });
-  assert.match(el.outerHTML, /Library offline/);
+  assert.match(box.html, /Library offline/);
   await mediaError({ target: { dataset: {} } });
   assert.deepEqual(asked, [["/files/media/game/x.mp4", "bytes=0-0"]]);
 });

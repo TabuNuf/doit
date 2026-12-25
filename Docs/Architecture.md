@@ -140,6 +140,7 @@ The media library (EPIC-039; an entry marked with a task id is planned until tha
 - `domain/mediaUses.js`: pure: finds and replaces whole references in a text. The searches are ports: `DocsFiles.search` and `SqliteBoard.textUses` and `replaceText`. (T-039.9)
 - `domain/boardExport.js` (`BoardExport`), `store/exportFolder.js` (`ExportFolder`) and `cli/exportCli.js` (`ExportCli`): `doit export`; the texts and links are pure, the folder writes. (T-039.11)
 - `web/mediaView.js` (kinds, the missing-file box, the open and reveal clicks), `web/fileView.js` (one file in the document pane: its head and body; `docsView.openFile` puts it there), `web/mediaDrop.js` (drop and paste into a text box; its `uploadsDone` is what the three saves wait for) and `web/mediaList.js` (a project's Media list; T-039.10).
+- `web/keepMedia.js`: `draw(root, html)`, how `render.js` writes the panes: like `innerHTML`, but a block with a picture, video or PDF whose content and place are unchanged stays attached, so it keeps playing.
 - `root.js`: `makeMedia` builds the library over the same `SettingsFile`, `makeFiles` the desk over docs, library and opener. `ChangeWatcher` also watches the library's folder and passes over its temp files.
 
 ## Class diagram

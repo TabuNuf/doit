@@ -74,7 +74,28 @@ export async function mediaError(ev) {
     if (!res.ok) error = (await res.json().catch(() => ({}))).error || "";
   } catch { return; }
   // A redraw may have replaced the element meanwhile; the new one fails on its own.
-  if (el.isConnected !== false) el.outerHTML = missingBox({ area: d.media, project: d.in, path: d.path }, res.status, error);
+  if (el.isConnected === false) return;
+  const holder = document.createElement("template");
+  holder.innerHTML = missingBox({ area: d.media, project: d.in, path: d.path }, res.status, error);
+  const box = holder.content.firstChild;
+  if (!res.ok) failed.set(box, el);
+  el.replaceWith(box);
+}
+
+// The picture or video each missing-file box stands for.
+const failed = new WeakMap();
+
+/** Asks again for the files that were missing, since a redraw keeps their boxes; one that is there now shows. */
+export function retryMissing(root) {
+  for (const box of root.querySelectorAll(".media-missing")) {
+    const el = failed.get(box);
+    if (!el) continue;
+    fetch(el.getAttribute("src"), { headers: { Range: "bytes=0-0" } }).then(async res => {
+      const said = res.ok ? "" : (await res.json()).error || "";
+      const offline = box.textContent.includes("Library offline");
+      if (box.isConnected && (res.ok || offline !== said.startsWith("Library offline"))) box.replaceWith(el.cloneNode(true));
+    }).catch(() => { /* the server is away; the next redraw asks again */ });
+  }
 }
 
 /** Handles a click that opens a file in the browser or shows it in Finder; true when it was one. */
