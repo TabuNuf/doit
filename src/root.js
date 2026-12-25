@@ -77,6 +77,17 @@ export function makeMedia({ home = dataDir() } = {}) {
   return new MediaLibrary(makeMediaFolder(home), () => settings.read().projects.map(p => p.id));
 }
 
+/** A file the CLI was given, as a stream; a missing path or a folder is refused before anything is read. */
+export function openFile(file) {
+  let fd;
+  try { fd = fs.openSync(file, "r"); } catch (e) { throw new Error(e.code === "ENOENT" ? `No file ${file}` : `Cannot read ${file}: ${e.message}`); }
+  if (!fs.fstatSync(fd).isFile()) {
+    fs.closeSync(fd);
+    throw new Error(`Not a file: ${file}`);
+  }
+  return fs.createReadStream(null, { fd });
+}
+
 /** The contact book over `marketing.db` in `home` (or the given `db`) and the profiles of the marketing project. */
 export function makeContacts({ home = dataDir(), now, db = new MarketingDb(home) } = {}) {
   return new ContactBook(new SqliteContacts(db), new ProfileShelf(new SettingsFile(home)), now);
@@ -126,7 +137,7 @@ export function makeCli(options = {}) {
   const readText = file => fs.readFileSync(file, "utf8");
   const { book, festivals, mailroom, games, ratings } = makeMarketing(options);
   const outreach = makeOutreach({ board, book, festivals, ratings, now: options.now, home: options.home });
-  const tools = { readStdin: options.readStdin || (() => fs.readFileSync(0, "utf8")), migration: store.migration };
+  const tools = { readStdin: options.readStdin || (() => fs.readFileSync(0, "utf8")), migration: store.migration, media: makeMedia(options), openFile };
   return new Cli(board, options.out || process.stdout, options.err || process.stderr, new ClaudeView(board, log, options.now, outreach), book, readText, mailroom, outreach, games, festivals, ratings, tools);
 }
 

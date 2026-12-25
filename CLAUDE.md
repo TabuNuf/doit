@@ -57,3 +57,5 @@ What Doit learns goes in `Docs/ProjectStandards.md`: at an epic's close, when a 
 ## Using Doit as Claude (any project)
 
 Claude reads and changes epics and tasks only through the CLI: `node /Users/tabu/Repos/doit/bin/doit.js help` (`doit epic show/write/append` for an epic's text). No project holds epic or task files any more; they live in Doit's `board.db`. Archived tasks are never read unless Tabu asks.
+
+A picture, video or other file for a document, epic or task is added with `doit media add <project> <file>`; paste the reference it prints.
