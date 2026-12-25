@@ -153,3 +153,16 @@ test("the settings page shows the library's place and counts, and the location r
   for (const folder of ["", "moved"]) assert.match((await call("PUT", { folder })).error, /whole path/);
   assert.deepEqual(await call("PUT", { folder: moved }), { folder: moved, state: "ready", found: 1, missing: 1, unused: 0, skipped: [] });
 });
+
+test("a link to an archived task opens it on the Archive tab, another stays on Open", async t => {
+  const { S, openOnBoard, setRenderer } = await import("../web/state.js");
+  const asked = [], task = { project: "a", id: "T-1.1" };
+  globalThis.fetch = async url => { asked.push(url); return { ok: true, json: async () => ({ projects: [{ id: "a" }], tasks: url.includes("archived=1") ? [task, { project: "a", id: "T-1.2" }] : [task] }) }; };
+  t.after(() => { delete globalThis.fetch; });
+  S.project = "a";
+  setRenderer(() => {});
+  await openOnBoard("a/T-1.1");
+  assert.deepEqual([S.tab, asked.length], ["open", 1]);
+  await openOnBoard("a/T-1.2");
+  assert.deepEqual([S.tab, S.sel, asked.length], ["archived", "a/T-1.2", 3]);
+});

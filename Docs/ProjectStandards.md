@@ -185,8 +185,12 @@ Filled when the epic closes: what moved into this file (the section and the rule
 - A request path is decoded once, where the server reads it; a route handler takes its parts as they are. A route whose last part is free text (a title) matches the rest of the path, slashes included. Tests send a name with `%` and one with `/`.
   Why: a handler that decoded a part the server had already decoded threw on a title with `%`, and a pattern that stopped at `/` found no route for a title with one. Neither failed until such a title was in the data (EPIC-031).
 
+- A change to how the page draws, or to what holds state in the page (a player, a frame, a text box), is tried in a real browser on a throwaway `DOIT_HOME` and port before its commit, with the board changed from outside meanwhile.
+  Why: the redraw that keeps a playing video passed its tests on a stand-in page, and in the browser the video still started over: a box put in for a missing picture had changed the page behind the redraw's back (EPIC-039).
+
 ## Changelog
 
+- 2026-12-25, EPIC-039: Pages and server: a drawing change is tried in a real browser.
 - 2026-12-18, EPIC-035: Board pages: `doit epic append` puts a Notes line at the top.
 - 2026-12-17, EPIC-035: Board pages: Epics live in board.db (planned, changed and closed through the CLI).
 - 2026-12-17, EPIC-033: Code: a research agent leaves its task open for the coordinator.

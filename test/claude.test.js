@@ -59,7 +59,7 @@ test("GET /api/claude serves the panes for a project", async t => {
 test("clicking a card opens its task on the Board, in its project", async () => {
   const fake = { textContent: "", hidden: true, innerHTML: "" };
   globalThis.document = { querySelector: () => fake };
-  globalThis.fetch = async () => ({ ok: true, json: async () => ({ projects: [{ id: "game" }, { id: "other" }], tasks: [] }) });
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ projects: [{ id: "game" }, { id: "other" }], tasks: [{ project: "game", id: "T-014.3" }] }) });
   try {
     const { S } = await import("../web/state.js");
     const { claudeClick } = await import("../web/claudeView.js");

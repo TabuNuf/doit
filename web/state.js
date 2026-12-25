@@ -98,7 +98,12 @@ export async function act(fn) {
 export function openOnBoard(key) {
   S.view = "board"; S.docs.active = false; S.epic = null; S.epicView = null; S.sel = key; S.tab = "open";
   if (S.project !== "all" && S.project !== key.split("/")[0]) S.project = key.split("/")[0];
-  load();
+  // An archived task is only loaded with its own tab.
+  return load().then(() => {
+    if (S.sel !== key || !S.data || S.data.tasks.some(t => keyOf(t) === key)) return;
+    S.tab = "archived";
+    return load();
+  });
 }
 
 export const patch = (t, changes) => act(() => api("PATCH", `/api/tasks/${t.project}/${t.id}`, changes));
