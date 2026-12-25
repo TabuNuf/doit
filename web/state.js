@@ -57,7 +57,15 @@ export const hasFilter = () => !S.f.task || !S.f.bug || !S.f.test || S.f.due !==
 /* ---------- API ---------- */
 
 export async function api(method, path, body) {
-  const res = await fetch(path, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+  return answer(await fetch(path, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined }));
+}
+
+/** Sends a file's bytes into a project's media library; gives `{ref, name, kind, markdown}`. */
+export async function upload(project, name, blob) {
+  return answer(await fetch(`/api/media/${encodeURIComponent(project)}?name=${encodeURIComponent(name)}`, { method: "POST", body: blob }));
+}
+
+async function answer(res) {
   const data = await res.json().catch(() => ({ error: "The server sent something unreadable" }));
   if (!res.ok) throw new Error(data.error || res.statusText);
   return data;

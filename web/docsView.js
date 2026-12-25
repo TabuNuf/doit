@@ -4,6 +4,7 @@ import { S, esc, api, redraw, toast, projects, proj, fmtDate, keyOf, openOnBoard
 import { renderMarkdown } from "./markdown.js";
 import { kindOf } from "./mediaView.js";
 import { fileHead, fileBody } from "./fileView.js";
+import { uploading, uploadsDone } from "./mediaDrop.js";
 
 const q = (project, path) => `project=${encodeURIComponent(project)}${path ? `&path=${encodeURIComponent(path)}` : ""}`;
 
@@ -82,6 +83,12 @@ export function docsInput(ev) {
 async function saveDoc() {
   const D = S.docs;
   try {
+    if (uploading()) {
+      const at = `${D.project}/${D.path}`;
+      await uploadsDone();
+      // Meanwhile the user may have closed the box or gone to another document.
+      if (!D.editing || `${D.project}/${D.path}` !== at) return;
+    }
     D.doc = await api("PUT", `/api/docs/file?${q(D.project, D.path)}`, { text: D.draft });
     D.editing = false;
     D.linked = await api("GET", `/api/docs/linked?${q(D.project, D.path)}`);

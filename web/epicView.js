@@ -3,6 +3,7 @@
 import { S, esc, api, act, toast, redraw, fmtDate, load } from "./state.js";
 import { ASK } from "./epicMove.js";
 import { epicPage } from "./epicPage.js";
+import { uploading, uploadsDone } from "./mediaDrop.js";
 
 /** Filters the list to the epic and shows its document in the Detail pane. */
 export const openEpic = key => act(async () => {
@@ -84,6 +85,8 @@ export function epicInput(ev) {
 async function saveText(key) {
   const [project, id] = key.split("/");
   try {
+    if (uploading()) await uploadsDone();
+    if (S.epicEdit?.key !== key) return;
     await api("PUT", `${urlOf(project, id)}/text`, { text: S.epicEdit.draft });
     S.epicEdit = null;
     S.epicView = await api("GET", urlOf(project, id));

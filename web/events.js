@@ -1,6 +1,6 @@
 // Every listener on the page, and the live reload from the server's change events.
 
-import { S, $, keyOf, api, act, load, patch, task, reloadHeld } from "./state.js";
+import { S, $, keyOf, api, act, load, patch, task, reloadHeld, toast } from "./state.js";
 import { render } from "./render.js";
 import { nudge, dragKey } from "./ordering.js";
 import { epicDragging } from "./epicMove.js";
@@ -9,6 +9,7 @@ import { openEpic, closeEpic, addContacts, epicClick, epicInput, epicChange } fr
 import { toggleFold } from "./epicList.js";
 import { docsClick, docsInput, docsLeave, leavesLayout, refreshDocs } from "./docsView.js";
 import { mediaClick, mediaError } from "./mediaView.js";
+import { uploading, uploadsDone, fileDrag, fileDrop, filePaste } from "./mediaDrop.js";
 import { claudeClick, refreshClaude } from "./claudeView.js";
 import { settingsClick, settingsChange, settingsSubmit } from "./projectSettings.js";
 import { marketingKey, marketingClick, marketingChange, marketingFocusOut, marketingSubmit, refreshMarketing, openMarketing } from "./marketingView.js";
@@ -126,16 +127,34 @@ document.addEventListener("change", ev => {
 // A picture or video that fails to load; the event does not bubble.
 document.addEventListener("error", mediaError, true);
 
+// A file dropped or pasted into a text box.
+document.addEventListener("dragover", fileDrag);
+document.addEventListener("drop", fileDrop);
+document.addEventListener("paste", filePaste);
+
 // Description saves when the field loses focus.
 document.addEventListener("focusout", ev => {
   if (marketingFocusOut(ev)) return;
   if (ev.target.id !== "desc") return;
-  const t = task(S.sel);
-  const editing = S.descEdit;
-  S.descEdit = null;
-  if (!t || ev.target.value === t.description) { if (editing) render(); return; }
-  act(async () => { await api("PATCH", `/api/tasks/${t.project}/${t.id}`, { description: ev.target.value }); });
+  // A box still active here means the window lost focus, not the box: a file may be on its way to it.
+  saveDescription(ev.target, ev.target === document.activeElement);
 });
+
+async function saveDescription(box, away) {
+  const t = task(S.sel);
+  if (uploading()) await uploadsDone();
+  const url = t && `/api/tasks/${t.project}/${t.id}`;
+  if (away) {
+    // Saved without a redraw, so the box and its cursor stay.
+    if (!t || box.value === t.description) return;
+    const description = box.value;
+    return api("PATCH", url, { description }).then(() => { t.description = description; }, e => toast(e.message));
+  }
+  const editing = S.descEdit;
+  if (!t || editing === keyOf(t)) S.descEdit = null;
+  if (!t || box.value === t.description) { if (editing) render(); return; }
+  act(async () => { await api("PATCH", url, { description: box.value }); });
+}
 
 function editDescription() {
   S.descEdit = S.sel;
@@ -146,7 +165,7 @@ function editDescription() {
 // The server says "changed" on any disk change. Reload at once unless the user is mid-edit, else
 // remember it and reload when the hold ends.
 let pending = false;
-const held = () => reloadHeld(S, document.activeElement, Boolean(dragKey || epicDragging()));
+const held = () => uploading() || reloadHeld(S, document.activeElement, Boolean(dragKey || epicDragging()));
 function reloadNow() {
   pending = false;
   load().then(refreshView);
