@@ -4,7 +4,7 @@
 // The source it is given provides, per project id and docs-relative path:
 //   tree(project) -> nested {type, name, path, children?, folded?} nodes
 //   read(project, path) -> text | null, write(project, path, text),
-//   lastChange(project, path) -> {author, date} | null
+//   lastChange(project, path) -> {author, date} | null, locate(project, path) -> path on disk
 
 /** An error the interfaces turn into a status: 400 for a refused path, 404 for a missing file. */
 export class DocsError extends Error {
@@ -13,6 +13,13 @@ export class DocsError extends Error {
 
 /** The normalized relative path of a Markdown document inside the docs folder; throws when it may not be used. */
 export function checkDocPath(input) {
+  const p = checkFilePath(input);
+  if (!p.endsWith(".md")) throw new DocsError(`Only .md documents can be used: ${p}`);
+  return p;
+}
+
+/** The same for a file of any type. */
+export function checkFilePath(input) {
   const p = typeof input === "string" ? input.trim() : "";
   if (!p) throw new DocsError("A document path is needed");
   if (p.includes("\\")) throw new DocsError(`Path may not contain a backslash: ${p}`);
@@ -20,7 +27,7 @@ export function checkDocPath(input) {
   const parts = p.split("/").filter(Boolean);
   if (parts.includes("..")) throw new DocsError(`Path may not contain "..": ${p}`);
   if (parts.some(s => s.startsWith("."))) throw new DocsError(`Path may not enter a hidden file or folder: ${p}`);
-  if (!parts.length || !parts[parts.length - 1].endsWith(".md")) throw new DocsError(`Only .md documents can be used: ${p}`);
+  if (!parts.length) throw new DocsError("A document path is needed");
   return parts.join("/");
 }
 
@@ -45,6 +52,9 @@ export class DocsLibrary {
     this.source.write(project, rel, text);
     return this.read(project, rel);
   }
+
+  /** The path on disk of a file of any type in the docs folder. */
+  locate(project, path) { return this.source.locate(project, checkFilePath(path)); }
 
   /** Open tasks of the project whose description or done-when names the document's file name. */
   linked(project, path) {

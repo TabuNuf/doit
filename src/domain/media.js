@@ -14,7 +14,7 @@ const KINDS = {
   picture: ["png", "jpg", "jpeg", "gif", "webp", "svg", "avif", "bmp"],
   video: ["mp4", "mov", "m4v", "webm"],
   pdf: ["pdf"],
-  html: ["html", "htm"],
+  html: ["html", "htm", "xhtml", "xht"],
 };
 const LONGEST_STEM = 80;
 

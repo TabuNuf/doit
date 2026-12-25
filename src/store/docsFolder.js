@@ -38,6 +38,13 @@ export class DocsFiles {
     return fs.existsSync(file) && fs.statSync(file).isFile() ? fs.readFileSync(file, "utf8") : null;
   }
 
+  /** The path on disk of an existing file of any type. */
+  locate(projectId, rel) {
+    const file = this.#inside(projectId, rel);
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) throw new DocsError(`No file ${rel} in ${projectId}`, 404);
+    return file;
+  }
+
   /** Writes an existing or new .md file; never creates a folder. */
   write(projectId, rel, text) {
     const file = this.#inside(projectId, rel);

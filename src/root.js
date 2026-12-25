@@ -12,6 +12,8 @@ import { ActivityLog } from "./domain/activity.js";
 import { DocsLibrary } from "./domain/docs.js";
 import { MediaLibrary } from "./domain/media.js";
 import { MediaFolder } from "./store/mediaFolder.js";
+import { FileOpener } from "./store/fileOpener.js";
+import { FileDesk } from "./domain/fileDesk.js";
 import { ClaudeView } from "./domain/claude.js";
 import { Outreach } from "./domain/outreach.js";
 import { Ratings } from "./domain/ratings.js";
@@ -75,6 +77,12 @@ const makeMediaFolder = home => new MediaFolder(new SettingsFile(home), defaultL
 export function makeMedia({ home = dataDir() } = {}) {
   const settings = new SettingsFile(home);
   return new MediaLibrary(makeMediaFolder(home), () => settings.read().projects.map(p => p.id));
+}
+
+/** The library and the desk over it and the docs; `opener` replaces the Mac's own, for tests. */
+export function makeFiles({ home = dataDir(), docs, opener = new FileOpener() }) {
+  const library = makeMedia({ home });
+  return { library, desk: new FileDesk(docs, library, opener) };
 }
 
 /** A file the CLI was given, as a stream; a missing path or a folder is refused before anything is read. */
@@ -149,5 +157,6 @@ export function makeServer(options = {}) {
   const changes = new ChangeWatcher(new SettingsFile(home), home, { media: makeMediaFolder(home) });
   const { book, festivals, mailroom, games, ratings } = makeMarketing({ ...options, home });
   const outreach = makeOutreach({ board, book, festivals, ratings, now: options.now, home });
-  return new HttpServer(board, webDir, options.commit ?? null, makeDocs({ home, board }), new ClaudeView(board, log, options.now, outreach), changes, book, mailroom, outreach, games, festivals, ratings);
+  const docs = makeDocs({ home, board });
+  return new HttpServer(board, webDir, options.commit ?? null, docs, new ClaudeView(board, log, options.now, outreach), changes, book, mailroom, outreach, games, festivals, ratings, makeFiles({ home, docs, opener: options.opener }));
 }
