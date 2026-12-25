@@ -129,7 +129,7 @@ The board in `board.db` (EPIC-035):
 - `server/epicRoutes.js`: `GET` and `PUT /api/epics/<project>/<EPIC-nnn>/text` over the Board, and `POST .../status` and `POST .../set` ({state?, deadline?, after?} through `Board.setEpicProps`, returns {warning}, a refusal is a 409). `web/epicView.js` swaps Open file for Edit and shows "changed <date>" from the epic's `updated`.
 - `root.js`: builds `BoardDb`, `ProjectList`, `BoardImport`, `SqliteBoard` and `BoardMigration`, and the Board over `SqliteBoard`. `ChangeWatcher` watches the data folder for board changes and each project's docs folder for docs, over `SettingsFile` only.
 
-The media library (EPIC-039; an entry marked with a task id is planned until that task is done):
+The media library (EPIC-039):
 
 - `domain/media.js`: `MediaLibrary`, the facade the CLI and the server use for media, over a `MediaFolder` port and the project ids: `add(project, name, stream)` (async, gives `{ref, name, kind, markdown}`), `list(project)`, `locate(project, name)`, `location()` (`{folder, state}`), `setLocation(folder)` and `summary()` (the place with its counts); `uses(ref)`, `rename(ref, newName)` and `check(project)` (`{missing, unused, found, skipped}`) are handed to `MediaUses`. `MediaError` carries the status. Pure helpers: `cleanName`, `checkMediaName`, `fileKind(name)` (`picture`, `video`, `pdf`, `html`, `other`; the one list of extensions in `src/`), `mediaRefs(text)` (each reference with its place in the text; code blocks and spans left out) and `markdownFor(ref, name)`.
 - `store/mediaFolder.js`: `MediaFolder`, the port on disk over `SettingsFile`: the folder's place (`mediaFolder` in the settings, else the default the root gives it) and its state (`empty`: no key and no folder; `ready`; `offline`: key set and folder gone), `list`, `add` (a hidden temp file in the project's folder, then a link to a free name, so no file is replaced), `rename` (never over another file), `locate`, `setRoot`.
@@ -138,7 +138,9 @@ The media library (EPIC-039; an entry marked with a task id is planned until tha
 - `server/fileRoutes.js`: `FileRoutes`, the requests that are not JSON in and JSON out: `GET /files/media/...` and `GET /files/docs/...` (streamed, one byte range, HTML refused) and the raw upload `POST /api/media/<project>?name=`; `mediaRoutes(library, desk)` gives the JSON rows (`GET /api/media?project=`, `GET /api/media/uses?ref=`, `POST /api/media/rename`, `GET` and `PUT /api/media/location`, `open`, `reveal`). `HttpServer` takes `{library, desk}` as its last argument and hands both over. A request that cannot be read is a 400.
 - `cli/mediaCli.js`: `MediaCli`, `media add`, `list`, `rename`, `check` and `location`, over `MediaLibrary`; the root gives it `openFile(path)`, since the CLI reads no files itself.
 - `domain/mediaUses.js`: finds and replaces whole references in a text (`findRefs`, `replaceRefs`, `resolveName`, `placeLine`), and `MediaUses`, the uses, check and rename over three ports: the `MediaFolder`, `DocsFiles` (`search`, `read`, `write`) and `SqliteBoard` (`textUses`, `replaceText`, `restoreText`). A rename writes board.db in one transaction, then the documents, then the file, and puts back on a failure.
-- `domain/boardExport.js` (`BoardExport`), `store/exportFolder.js` (`ExportFolder`) and `cli/exportCli.js` (`ExportCli`): `doit export`; the texts and links are pure, the folder writes. (T-039.11)
+- `domain/boardExport.js`: `BoardExport`, `doit export`: `export(target, {project})` writes each project's docs folder, epics, tasks and library files as plain files, with every `media:` reference a relative link (`relativeLink`). Reads the board through `SqliteBoard` and `loadTasks` (no sweep) and the library through `MediaLibrary`; pure over its ports.
+- `store/exportFolder.js`: `ExportFolder`, its folder port: `check(target)` refuses a used folder or one in or around the data folder, the library or a project; `docsFiles(project)` (links followed only inside the docs folder); `write` through a temp folder beside the target, then a rename.
+- `cli/exportCli.js`: `ExportCli`, `export <folder> [--project <id>]`, exit 1 when a file is missing. `cli/projectCli.js`: `ProjectCli`, `projects` and `project add|set`, apart from `cli.js` for its line guard. `root.js`: `makeExport`.
 - `web/mediaView.js` (kinds, the missing-file box, the open and reveal clicks), `web/fileView.js` (one file in the document pane: its head and body; `docsView.openFile` puts it there), `web/mediaDrop.js` (drop and paste into a text box; its `uploadsDone` is what the three saves wait for) and `web/mediaList.js` (a project's Media list under its doc tree, folded and kept per browser). `fileView.js` also loads a library file's size and uses and holds Copy reference and the inline rename; `projectSettings.js` holds the Media library part.
 - `web/keepMedia.js`: `draw(root, html)`, how `render.js` writes the panes: like `innerHTML`, but a block with a picture, video or PDF whose content and place are unchanged stays attached, so it keeps playing.
 - `root.js`: `makeMedia` builds the library and its `MediaUses` over the same `SettingsFile` and the board's store, `makeFiles` the desk over docs, library and opener. `ChangeWatcher` also watches the library's folder and passes over its temp files.
@@ -333,8 +335,9 @@ classDiagram
   class FileOpener { +real(path) +open(path) +reveal(path) }
   class FileRoutes { +handles(method, url) +handle(req, res, url) +mediaRoutes(library, desk) }
   class MediaCli { +media() }
-  class BoardExport { +plan(project) }
-  class ExportFolder { +write(files) }
+  class BoardExport { +export(target, options) }
+  class ExportFolder { +check(target) +docsFiles(project) +read(file) +write(dest, plan) }
+  class ProjectCli { +projects() +project(pos, flags) }
   class ExportCli { +export() }
   MediaLibrary --> MediaFolder : port
   MediaLibrary ..> MediaUses
@@ -350,9 +353,11 @@ classDiagram
   Cli --> MediaCli
   MediaCli --> MediaLibrary
   Cli --> ExportCli
+  Cli --> ProjectCli
+  ProjectCli --> Board
   ExportCli --> BoardExport
   BoardExport --> MediaLibrary
-  BoardExport --> Board
+  BoardExport --> SqliteBoard : board port
   BoardExport --> ExportFolder : port
   class DesktopMain { +whenReady() +showBoard() +showFailure(kind) }
   class ServerProcess { +start() +tick() +stop() +pid }

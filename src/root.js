@@ -12,6 +12,8 @@ import { ActivityLog } from "./domain/activity.js";
 import { DocsLibrary } from "./domain/docs.js";
 import { MediaLibrary } from "./domain/media.js";
 import { MediaUses } from "./domain/mediaUses.js";
+import { BoardExport } from "./domain/boardExport.js";
+import { ExportFolder } from "./store/exportFolder.js";
 import { MediaFolder } from "./store/mediaFolder.js";
 import { FileOpener } from "./store/fileOpener.js";
 import { FileDesk } from "./domain/fileDesk.js";
@@ -83,6 +85,15 @@ export function makeMedia({ home = dataDir(), now, source = makeBoardDb({ home, 
   return new MediaLibrary(folder, projects, new MediaUses(folder, projects, new DocsFiles(settings), source));
 }
 
+/** `doit export`: reads board.db, the docs folders and the library, and writes only into its target. */
+export function makeExport({ home = dataDir(), now, source = makeBoardDb({ home, now }).source } = {}) {
+  const settings = new SettingsFile(home);
+  const library = makeMedia({ home, now, source });
+  // The target may not be in any of these, or hold one.
+  const own = () => [home, library.location().folder, ...settings.read().projects.flatMap(p => [p.path, path.join(p.path, p.docs)])];
+  return new BoardExport(source, library, new ExportFolder(own));
+}
+
 /** The library and the desk over it and the docs; `opener` replaces the Mac's own, for tests. */
 export function makeFiles({ home = dataDir(), now, source, docs, opener = new FileOpener() }) {
   const library = makeMedia({ home, now, source });
@@ -149,7 +160,7 @@ export function makeCli(options = {}) {
   const readText = file => fs.readFileSync(file, "utf8");
   const { book, festivals, mailroom, games, ratings } = makeMarketing(options);
   const outreach = makeOutreach({ board, book, festivals, ratings, now: options.now, home: options.home });
-  const tools = { readStdin: options.readStdin || (() => fs.readFileSync(0, "utf8")), migration: store.migration, media: makeMedia({ ...options, source: store.source }), openFile };
+  const tools = { readStdin: options.readStdin || (() => fs.readFileSync(0, "utf8")), migration: store.migration, media: makeMedia({ ...options, source: store.source }), openFile, exporter: makeExport({ ...options, source: store.source }) };
   return new Cli(board, options.out || process.stdout, options.err || process.stderr, new ClaudeView(board, log, options.now, outreach), book, readText, mailroom, outreach, games, festivals, ratings, tools);
 }
 

@@ -11,11 +11,13 @@ import { RatingCli } from "./ratingCli.js";
 import { EpicCli } from "./epicCli.js";
 import { BoardCli } from "./boardCli.js";
 import { MediaCli } from "./mediaCli.js";
+import { ProjectCli } from "./projectCli.js";
+import { ExportCli } from "./exportCli.js";
 import { parse } from "./parse.js";
 
 export class Cli {
   /** `contacts` is the ContactBook and `readText(path)` reads a file; the contact commands need both.
-   *  `mailroom` is the Mailroom behind the mail commands, `festivals` the FestivalBook behind the festival commands. `run` returns the exit code, or a promise of it for `mail sweep`. `tools` holds `readStdin()` (for `epic write`) the BoardMigration (`migration`) behind `board`, and `media` with `openFile(path)` behind `media`. */
+   *  `mailroom` is the Mailroom behind the mail commands, `festivals` the FestivalBook behind the festival commands. `run` returns the exit code, or a promise of it for `mail sweep`. `tools` holds `readStdin()` (for `epic write`) the BoardMigration (`migration`) behind `board`, `media` with `openFile(path)` behind `media`, and the BoardExport (`exporter`) behind `export`. */
   constructor(board, out, err, claude = null, contacts = null, readText = null, mailroom = null, outreach = null, games = null, festivals = null, ratings = null, tools = {}) {
     this.epicCommands = new EpicCli(board, s => this.print(s), tools.readStdin);
     this.boardCommands = new BoardCli(tools.migration, s => this.print(s));
@@ -81,19 +83,8 @@ export class Cli {
 const COMMANDS = {
   help() { this.print(HELP); },
 
-  projects() {
-    const ps = this.board.projects();
-    if (!ps.length) return this.print("No projects. Add one: doit project add <name> <folder>");
-    for (const p of ps) this.print(`${p.id}  ${p.name}  ${p.kind || "-"}${p.marketed === false ? " (not marketed)" : ""}  ${p.path}/${p.docs}`);
-  },
-
-  project(pos, flags) {
-    if (pos[0] === "set" && /^marketed=/.test(pos[2] ?? "")) return this.print(`${pos[1]}: ${this.board.setProjectMarketed(pos[1], pos[2].slice(9)).marketed === false ? "not marketed" : "marketed"}`);
-    if (pos[0] === "set" && /^kind=/.test(pos[2] ?? "")) return this.print(`${pos[1]}: ${this.board.setProjectKind(pos[1], pos[2].slice(5)).kind || "no kind"}`);
-    if (pos[0] !== "add") throw new Error("Usage: doit project add <name> <folder> [--docs Docs] | doit project set <id> kind=game|application|podcast | doit project set <id> marketed=yes|no");
-    const p = this.board.addProject({ name: pos[1], path: pos[2], docs: flags.docs });
-    this.print(`Added ${p.id}: ${p.path}/${p.docs}`);
-  },
+  projects() { new ProjectCli(this.board, s => this.print(s)).projects(); },
+  project(pos, flags) { new ProjectCli(this.board, s => this.print(s)).project(pos, flags); },
 
   epics(pos) {
     const project = need(pos[0], "doit epics <project>");
@@ -113,6 +104,7 @@ const COMMANDS = {
 
   board(pos, flags) { this.boardCommands.board(pos, flags); },
   media(pos, flags) { return new MediaCli(this.tools.media, s => this.print(s), this.tools.openFile).media(pos, flags); },
+  export(pos, flags) { new ExportCli(this.tools.exporter, s => this.print(s)).export(pos, flags); },
 
   list(pos, flags) {
     const tasks = this.board.list({ project: flags.project || "all", epic: flags.epic, state: flags.state || "open", owner: flags.owner });
