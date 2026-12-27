@@ -165,6 +165,21 @@ Filled when the epic closes: each finding with its file, the rule it breaks, and
 Filled when the epic closes: what moved into this file (the section and the rule), or "nothing".
 ```
 
+## Quick fixes
+
+- A quick fix is a task in the Fixes epic of its version. File it with `doit fix <doit-id> "<title>"`, commit it as `T-<epic>.<n>: <summary>` on the branch the command names, then set it done. The `Quick:` prefix is no longer used. A project with no unreleased version, or with versions off, gets the fix in its rolling bug epic by the same command.
+  Why: a `Quick:` commit belonged to no task, epic or version, so nobody could list what a release held (EPIC-042).
+- It stays quick: a title is enough. A Quick implement asked for by name still has no spec, docs, tests or play check. A bug keeps its failing test, as the rolling bug epic's do.
+  Why: if filing a fix cost more than making it, it would be skipped.
+- A new feature never goes into a Fixes epic; it gets an epic of its own. So does a fix that no longer fits in one sitting and one commit.
+  Why: the Fixes epic would become the way around the feature freeze, and would grow past what a release can close.
+- The rolling bug epic is the inbox for bugs nobody has picked a version for. A bug picked for a version is moved with `doit fix <doit-id> --from <T-id>` before it is fixed.
+  Why: the commit then carries the id that names the version.
+- A Fixes epic does not count towards the epic limit and has no Findings, Test plan, Close audit or Check in play. Releasing its version closes it, never Claude.
+  Why: it is open as long as its version, so it would always take one of the two places.
+- Before a release, read `doit version commits <doit-id> <number>` and name to Tabu what stands under Not in this version.
+  Why: a commit without a task id is the one thing the board cannot place by itself.
+
 ## Code
 
 - A document names what the code holds, never its current number: a schema version, a migration list or a file's line count is read from the code.
@@ -190,6 +205,7 @@ Filled when the epic closes: what moved into this file (the section and the rule
 
 ## Changelog
 
+- 2026-12-27, EPIC-042: Quick fixes (new): a quick fix is a task in its version's Fixes epic.
 - 2026-12-25, EPIC-039: Pages and server: a drawing change is tried in a real browser.
 - 2026-12-18, EPIC-035: Board pages: `doit epic append` puts a Notes line at the top.
 - 2026-12-17, EPIC-035: Board pages: Epics live in board.db (planned, changed and closed through the CLI).
