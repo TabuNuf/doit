@@ -7,7 +7,7 @@ Doit is built from modules wired in one composition root. The general rules are 
 | Tier | Modules | May reference | Never references |
 |---|---|---|---|
 | Domain | `src/domain/` | itself only | `node:fs`, `node:http`, the store, the CLI, the server |
-| Adapters | `src/store/` | the domain, `node:fs`, `node:path`, `node:os`, `node:child_process` (git, for who last changed a document; `security`, to read the mail password from the Keychain), `node:tls` (only here: SMTP and IMAP), `node:sqlite` (only here: `marketing.db` and `board.db`) | the CLI, the server |
+| Adapters | `src/store/` | the domain, `node:fs`, `node:path`, `node:os`, `node:child_process` (git, for who last changed a document and for a version's commits; `security`, to read the mail password from the Keychain), `node:tls` (only here: SMTP and IMAP), `node:sqlite` (only here: `marketing.db` and `board.db`) | the CLI, the server |
 | Interface | `src/cli/`, `src/server/`, `web/` | the domain (the `Board`, `DocsLibrary`, `ClaudeView`, `ContactBook`, `FestivalBook`, `GameCatalog`, `Mailroom` and `Outreach` facades and their value types) | the store, each other; `web/` only talks HTTP |
 | Composition root | `src/root.js`, `bin/` | everything | |
 | Desktop shell | `desktop/` (its own composition root, `desktop/main.js`) | itself, `electron`, `node:` built-ins; the server over HTTP and the `launcher/` scripts as processes | `src/`, `web/` |
@@ -151,10 +151,14 @@ Versions (EPIC-040; Design.md, section Versions):
 - `domain/versionRules.js`: every version rule, pure, over plain versions, epics and tasks: numbers and types (`parseNumber`, `typeOf`, `compareNumbers`, `nextMinor`, `cutFrom`), what runs (`isRunning`, `holds`: a running minor or major, never a patch), `stateMove`, the question (`asks`), the warning's text (`lateWarning`), `outsiders` and `shipChecklist`.
 - `domain/versionDesk.js`: `VersionDesk`, plans a version, moves it through its states, puts epics in and out, and guards other writes: `guardActive(project, epic)` throws when an epic outside the running version would be set Active, `guardTask(project, epic, task, answer)` asks about a task in a Stabilizing version. A question or refusal is an error with `status` 409 and, for a question, `ask` and `facts`. Over the board's source port and the versions port.
 - `domain/versionView.js`: `versionView`, everything an interface shows of one version (progress, days left, what holds it, the checklist, the outsiders, the log), with `openTasksOf`, `featuresAdded` and `daysLeft`, which the desk uses too. Pure.
-- The three desks do not know each other. `Board` composes them and hands each the functions it needs: the guards to `EpicDesk` and `TaskDesk`, the epic moves and the adding of an epic and a task to `VersionDesk`.
+- `domain/versionLookup.js`: finding a version in a project's list, or refusing: `findVersion`, `unreleased`, `freeNumber`, `nextPlanned` and `freeMinor`. Pure; `VersionDesk` and `FixesDesk` share it.
+- `domain/fixesDesk.js` (EPIC-042): `FixesDesk`, the epic `Fixes for <number>` of every version: `ensure` finds or makes it, `fill` does so for every unreleased version of a project, `renumber`, `drop` (with a removed version), `guardStays` (refuses parking and closing by hand), `file` (a quick fix, or an open task moved from another epic, in the version it picks) and `release` (moves open fixes on, closes the epic). The flag `epics.fixes` marks the epic, never its name.
+- `domain/versionCommits.js` (EPIC-042): `versionCommits`, a version's commits grouped by epic with the rest apart, and `commitRange`, where they start and end. Pure.
+- `store/gitLog.js` (EPIC-042): `GitLog`, the port that reads a project's labels, branches and commits with `git`. Read only.
+- The four desks do not know each other. `Board` composes them and hands each the functions it needs: the guards to `EpicDesk` and `TaskDesk`; the epic moves, the adding of an epic and a task and the Fixes epic's part of a version's changes to `VersionDesk`; the adding, archiving and closing to `FixesDesk`.
 - `store/sqliteVersions.js`: `SqliteVersions`, the versions port on `board.db`: the versions, which epic is in which (`epics.version`) and each version's log.
-- `cli/versionCli.js`: `VersionCli`, `versions` and `version ...`, apart from `cli.js` for its line guard. `server/versionRoutes.js`: `/api/versions/<project>/...` over the Board; the page reads versions from `Board.view`, which gets them from `VersionDesk`.
-- `web/versionList.js` (a project's versions in the left pane with their epics nested, No version, Released), `web/versionPage.js` (the version page in the Detail pane), `web/versionDialogs.js` (the dialog frame, fix or new feature and the warning) and `web/versionStateDialogs.js` (the lock, stabilizing, going back and ship dialogs). `web/epicMove.js` also drops an epic on a version (`join`, asking through `versionDialogs.js`) and on No version (`leave`). Whether a project uses versions at all is a flag beside `marketed` (`versions: false`, no key is on), set by `Board.setProjectVersions` through `ProjectList`, `ProjectCli`, the project PATCH route and `web/projectSettings.js`; `VersionDesk` reads it: off, its guards do nothing, its list is empty and it refuses the rest.
+- `cli/versionCli.js`: `VersionCli`, `versions` and `version ...`, apart from `cli.js` for its line guard. `cli/fixCli.js`: `FixCli`, `doit fix`. `server/versionRoutes.js`: `/api/versions/<project>/...` over the Board; the page reads versions from `Board.view`, which gets them from `VersionDesk`.
+- `web/versionList.js` (a project's versions in the left pane with their epics nested, No version, Released), `web/versionPage.js` (the version page in the Detail pane), `web/versionCommits.js` (its Commits block, fetched when the page opens), `web/versionDialogs.js` (the dialog frame, fix or new feature and the warning) and `web/versionStateDialogs.js` (the lock, stabilizing, going back and ship dialogs). `web/epicMove.js` also drops an epic on a version (`join`, asking through `versionDialogs.js`) and on No version (`leave`). Whether a project uses versions at all is a flag beside `marketed` (`versions: false`, no key is on), set by `Board.setProjectVersions` through `ProjectList`, `ProjectCli`, the project PATCH route and `web/projectSettings.js`; `VersionDesk` reads it: off, its guards do nothing, its list is empty and it refuses the rest.
 
 ## Class diagram
 
@@ -263,9 +267,26 @@ classDiagram
   class VersionRules { +parseNumber() +typeOf() +stateMove() +asks() +lateWarning() +outsiders() +shipChecklist() }
   class SqliteVersions { +all(project) +insert() +update() +remove() +setEpicVersion() +log() +addLog() +atomic(fn) }
   class VersionCli { +versions() +version(pos, flags) }
+  class VersionLookup { +findVersion() +unreleased() +freeNumber() +nextPlanned() +freeMinor() }
+  class FixesDesk { +ensure() +fill() +renumber() +drop() +guardStays() +file() +release() }
+  class VersionCommits { +versionCommits() +commitRange() }
+  class GitLog { +refs(project) +commits(project, range) }
+  class FixCli { +fix(pos, flags) }
   class VersionRoutes
   Board --> TaskDesk
   Board --> VersionDesk
+  Board --> FixesDesk
+  Board ..> VersionCommits
+  Board --> GitLog : port
+  FixesDesk ..> VersionLookup
+  FixesDesk ..> VersionRules
+  FixesDesk --> SqliteVersions : port
+  FixesDesk --> SqliteBoard : port
+  VersionDesk ..> VersionLookup
+  VersionLookup ..> VersionRules
+  VersionCommits ..> VersionRules
+  Cli --> FixCli
+  FixCli --> Board
   class VersionView { +versionView() +openTasksOf() +featuresAdded() +daysLeft() }
   VersionDesk ..> VersionRules
   VersionDesk ..> VersionView
