@@ -10,7 +10,7 @@ Read `CLAUDE.md` and `Standard/README.md` in this repo first.
 
 ## When
 
-Change the standard after Doit's EPIC-042 is built. The rules name `doit fix`, and every project pulls the standard when its next epic starts, so an earlier change would name a command that does not exist.
+Now. Doit's EPIC-042 is built and live since 2026-12-27, so `doit fix` and `doit version commits` exist in every project.
 
 ## What Doit does (EPIC-042, `Docs/Design/Design.md`, Versions)
 

@@ -503,3 +503,4 @@ Built in EPIC-035 (2026-12-17).
 - 2026-12-27: a document is moved by dragging it in the doc tree, with links following, and deleted with a button beside Edit, after a question, into the Mac's Trash. Planned in EPIC-041 (section Docs).
 - 2026-12-27: versions are built (EPIC-040, section Versions); Tabu's Check in play is still open.
 - 2026-12-27: every version has an epic `Fixes for <number>` that takes its quick fixes, filed with `doit fix`; a version lists its commits by epic, with those that belong to none of its epics apart. Planned in EPIC-042 (section Versions; sections Epics and The CLI).
+- 2026-12-27: the Fixes epic, `doit fix` and the commit list are built (EPIC-042, section Versions); Tabu's Check in play is still open.
