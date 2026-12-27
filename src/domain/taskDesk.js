@@ -12,10 +12,12 @@ import { loadTasks } from "./taskLoader.js";
 import { DoneNotifier } from "./doneNotifier.js";
 
 export class TaskDesk {
-  constructor(source, now, record) {
+  /** `guard(project, epic, task, answer)` asks about a task that comes late to a version, and returns what logs it once it is written. */
+  constructor(source, now, record, guard = () => () => {}) {
     this.source = source;
     this.now = now;
     this.record = record;
+    this.guard = guard;
     this.done = new DoneNotifier((fact, e) => record(fact.ref, `done follow-up failed: ${e.message}`));
     this.mover = new TaskMover();
   }
@@ -29,13 +31,14 @@ export class TaskDesk {
     return task;
   }
 
-  add({ project, epic, title, owner = "ai", type = "task", doneWhen = "", deadline = null, state = "todo", description = "", source = null, contact = null, agent = null, model = null, effort = null }) {
+  add({ project, epic, title, owner = "ai", type = "task", doneWhen = "", deadline = null, state = "todo", description = "", source = null, contact = null, agent = null, model = null, effort = null, fix = false, reason = "" }) {
     const contactId = checkContact(contact), assign = checkAssignment({ agent, model, effort });
     if (!title || !title.trim()) throw new Error("A task needs a title");
     check(OWNERS, owner, "owner"); check(TYPES, type, "type"); check(STATES, state, "state");
     const loaded = loadTasks(this.source, project, true);
     const e = loaded.epics.find(x => x.id === epic && !x.completed);
     if (!e) throw new Error(`No open epic ${epic} in ${project}`);
+    const logLate = this.guard(project, e, { title, type, owner }, { fix, reason });
     const n = Math.max(0, ...e.lines.map(l => l.n)) + 1;
     const id = taskId(epic, n);
     const line = { id, n, title: oneLine(title), doneWhen: oneLine(doneWhen), ticked: false };
@@ -47,6 +50,7 @@ export class TaskDesk {
       rank: (ranks.length ? Math.max(...ranks) : 0) + 1000, created: now, updated: now,
     });
     this.write(task, `added (${owner}, ${state})`);
+    logLate(id);
     return task;
   }
 

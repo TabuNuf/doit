@@ -23,8 +23,8 @@ export class Board {
     this.source = source;
     this.now = now;
     this.record = record;
-    this.tasks = new TaskDesk(source, now, record);
-    this.epics = new EpicDesk(source, now, record, (task, what) => this.tasks.write(task, what));
+    this.tasks = new TaskDesk(source, now, record, (...late) => this.versions.guardTask(...late));
+    this.epics = new EpicDesk(source, now, record, (task, what) => this.tasks.write(task, what), (project, epic) => this.versions.guardActive(project, epic));
     this.versions = new VersionDesk(source, versions, now, record, {
       reopen: (project, epicId) => this.moveEpic(project, epicId, "open"),
       setPlanned: (project, epicId) => this.epics.setHeader(project, epicId, "Status", "Planned"),
@@ -117,9 +117,15 @@ export class Board {
 
   /** `options` is a status, or {status, game, event, brief} for a campaign (EpicDesk.add). */
   addEpic(project, name, options) { this.#requireProject(project); return this.epics.add(project, name, options); }
-  /** setEpicProps: state, deadline and After, each optional, returns {warning}. setEpicStatus: Planned or Active for an open epic, Active held by the epic limit ({status, warning}); epicLimit reads what Active would meet (EpicDesk). */
+  /** setEpicProps: state, deadline and After, each optional, or version (a number, empty for none) alone; returns {warning}. setEpicStatus: Planned or Active for an open epic, Active held by the epic limit ({status, warning}); epicLimit reads what Active would meet (EpicDesk). */
   setEpicStatus(project, epicId, status) { this.#requireProject(project); return this.epics.setStatus(project, epicId, status); }
-  setEpicProps(project, epicId, props) { this.#requireProject(project); return this.epics.setProps(project, epicId, props, this.settings().keepCompletedDays); }
+  setEpicProps(project, epicId, { version, fix, reason, ...props }) {
+    this.#requireProject(project);
+    if (version === undefined) return this.epics.setProps(project, epicId, props, this.settings().keepCompletedDays);
+    // Set on its own, so a question about the version leaves nothing else half written.
+    if (Object.keys(props).length) throw new Error("Set version on its own, apart from the other fields");
+    return this.versions.place(project, epicId, version, { fix, reason });
+  }
   epicLimit(project, epicId = null) { this.#requireProject(project); return this.epics.limit(project, epicId); }
   /** Writes one header line of an open epic and logs it (EpicDesk.setHeader). */
   setEpicHeader(project, epicId, key, value) { this.#requireProject(project); this.epics.setHeader(project, epicId, key, value); }

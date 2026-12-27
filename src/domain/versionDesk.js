@@ -102,6 +102,15 @@ export class VersionDesk {
     return { planned };
   }
 
+  /** Puts an epic in the version `number`, or with an empty one in none: the epic's Version field. Returns {warning}. */
+  place(project, epicId, number, answer) {
+    const all = this.#load(project), from = all.versions.find(v => v.id === this.#epic(all, project, epicId).version);
+    const to = String(number ?? "").trim() && parseNumber(number);
+    if (to === (from?.number ?? "")) return { warning: null };
+    const { planned } = to ? this.join(project, to, epicId, answer) : this.leave(project, from.number, epicId);
+    return { warning: planned ? `${epicId} is back to Planned: it is in no version that runs.` : null };
+  }
+
   /** Moves a version to a state. A lock needs every outsider in `join` or `wait`; a step back needs a reason, and so does a
    *  release with unmet checks. Returns {number, state, openFeatures, merge}: merge names the branch a released patch leaves to merge. */
   setState(project, number, to, { join = [], wait = [], reason = "" } = {}) {
@@ -156,9 +165,9 @@ export class VersionDesk {
     throw refuse(`${epic.id} is not set Active: ${holder.number} is ${holder.state}, and it is not in it. Let it join ${holder.number}, or wait for the release.`);
   }
 
-  /** Asks about a task about to be added to a Stabilizing version or a patch. Returns log(taskId), to call once the task is written. */
+  /** Asks about a task about to be added to a Stabilizing version or a patch; a campaign's tasks are marketing and pass. Returns log(taskId), to call once the task is written. */
   guardTask(project, epic, task, { fix = false, reason = "" } = {}) {
-    const v = this.#on(project) && epic.version ? this.store.all(project).find(x => x.id === epic.version) : null;
+    const v = this.#on(project) && epic.version && !epic.game ? this.store.all(project).find(x => x.id === epic.version) : null;
     if (!v || v.state === "Released" || !asks(v, { kind: "task", epic, task })) return () => {};
     this.#answered(this.#load(project), v, project, { ref: epic.id, name: task.title, adds: 1 }, fix, reason);
     return id => this.#log(project, v, fix ? "fix" : "feature", id, fix ? `${task.title} added as a fix` : `${task.title} added: ${reason.trim()}`);

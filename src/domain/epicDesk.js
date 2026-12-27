@@ -20,11 +20,13 @@ import { activation } from "./epicLimit.js";
 const STATES = ["Planned", "Active", "Parked", "Completed", "Archived"];
 
 export class EpicDesk {
-  /** `write(task, what)` writes a task and logs it; `record(ref, what)` logs an epic change. The Board hands both in. */
-  constructor(source, now, record, write) {
+  /** `write(task, what)` writes a task and logs it; `record(ref, what)` logs an epic change. `guard(project, epic)` throws when
+   *  a running version keeps the epic from being Active. The Board hands them in. */
+  constructor(source, now, record, write, guard = () => {}) {
     this.source = source;
     this.now = now;
     this.record = record;
+    this.guard = guard;
     this.moves = new EpicMoves(source, now, write);
   }
 
@@ -34,7 +36,10 @@ export class EpicDesk {
     if (!name || !name.trim()) throw new Error("An epic needs a name");
     check(["Parked", "Planned", "Active"], status, "status");
     // A campaign (it has a game) is marketing beside the build and is not held by the epic limit.
-    if (status === "Active" && !game) this.#limit(project, null);
+    if (status === "Active" && !game) {
+      this.guard(project, { id: "The new epic", name: name.trim() });
+      this.#limit(project, null);
+    }
     return this.source.createEpic(project, name.trim(), status, { game, event, brief });
   }
 
@@ -45,7 +50,9 @@ export class EpicDesk {
     const { epics } = loadTasks(this.source, project, false);
     const epic = epics.find(e => e.id === epicId);
     if (!epic || !epicIsOpen(epic)) throw new Error(`No open epic ${epicId} in ${project}`);
-    const warning = status === "Active" && epic.status !== "Active" ? this.#limit(project, epicId) : null;
+    const starts = status === "Active" && epic.status !== "Active";
+    if (starts) this.guard(project, epic);
+    const warning = starts ? this.#limit(project, epicId) : null;
     this.setHeader(project, epicId, "Status", status);
     return { status, warning };
   }
@@ -81,7 +88,7 @@ export class EpicDesk {
       return null;
     }
     if (open) return epic.status === state ? null : this.setStatus(project, id, state).warning;
-    if (state === "Active") this.#limit(project, id);
+    if (state === "Active") { this.guard(project, epic); this.#limit(project, id); }
     this.move(project, id, "open", keepDays);
     return state === "Active" ? this.setStatus(project, id, "Active").warning : null;
   }
