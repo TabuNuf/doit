@@ -6,6 +6,7 @@ export const HELP = `doit: the task board, from the command line. Every command 
   doit project add <name> <folder> [--docs Docs]  register a project (imports its epic files, if it has any, into board.db)
   doit project set <id> kind=game|application|podcast   what the project is (kind= clears it); Marketing offers games, applications and podcasts
   doit project set <id> marketed=yes|no                 no: keep the kind but leave Marketing (+ Campaign, For lists, Overview, fit)
+  doit project set <id> versions=yes|no                 no: one plain epic list and no freeze; the versions are kept. Refused while one runs
   doit epics <project>                            open epics with done/total, and the version each is in
   doit versions <project>                         the versions: number, state, days left, done/total
   doit version show <project> <number> [--json]   goal, target, where it is cut from, epics, open tasks, ship checklist and log

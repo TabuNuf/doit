@@ -23,13 +23,16 @@ export function checkKind(kind) {
   return k;
 }
 
-/** A marketed switch as a boolean: yes/no, true/false, on/off, 1/0; anything else is refused. */
-export function checkMarketed(value) {
+/** A switch as a boolean: yes/no, true/false, on/off, 1/0; anything else is refused by `name`. */
+function checkYesNo(value, name) {
   const v = String(value ?? "").trim().toLowerCase();
   if (["yes", "true", "on", "1"].includes(v)) return true;
   if (["no", "false", "off", "0"].includes(v)) return false;
-  throw new Error(`Marketed must be yes or no: ${value}`);
+  throw new Error(`${name} must be yes or no: ${value}`);
 }
+
+export const checkMarketed = value => checkYesNo(value, "Marketed");
+export const checkVersions = value => checkYesNo(value, "Versions");
 
 /** A date as YYYY-MM-DD, or null when empty; anything else is refused by `name`. */
 export function checkDate(value, name) {

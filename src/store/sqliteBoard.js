@@ -26,6 +26,7 @@ export class SqliteBoard {
   setStarred(projectId, starred) { return this.list.setStarred(projectId, starred); }
   setKind(projectId, kind) { return this.list.setKind(projectId, kind); }
   setMarketed(projectId, marketed) { return this.list.setMarketed(projectId, marketed); }
+  setVersions(projectId, on) { return this.list.setVersions(projectId, on); }
 
   /** Registers the project; a folder with epic files is imported through BoardMigration, any other gets the Bugs (rolling) epic. */
   addProject(input) {

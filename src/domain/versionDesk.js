@@ -3,6 +3,8 @@
 //
 // Over the Board's source port (projects, load) and the versions port (SqliteVersions). `act` holds what the Board lends it:
 //   reopen(project, epicId), setPlanned(project, epicId), addEpic(project, name) -> epicId, addTask(input) -> task.
+// With a project's versions off the guards do nothing, the list is empty and everything else is refused.
+//
 // A refusal is an error with status 409. When there is something to answer it carries `ask` (fix-or-feature, outsiders, ship)
 // and `facts` for the dialog; nothing is written until the answer comes.
 
@@ -26,9 +28,20 @@ export class VersionDesk {
 
   /** Every version of the project as an interface shows it, by number. `loaded` spares a caller that has the epics and tasks a second read. */
   list(project, loaded = null) {
-    if (!this.store) return [];
+    if (!this.#on(project)) return [];
     const all = this.#load(project, loaded);
     return all.versions.map(v => versionView(v, all, this.store.log(project, v.id), this.#today(), this.#next(all.versions, v)?.number ?? this.#freeMinor(all.versions, v)));
+  }
+
+  /** Refused while the project's versions are off. */
+  requireOn(project) {
+    if (this.store && !this.#on(project)) throw refuse(`Versions are off for ${project}. Turn them on with: doit project set ${project} versions=yes`);
+  }
+
+  /** Versions cannot be turned off while one is running. */
+  checkOff(project) {
+    const v = this.store?.all(project).find(isRunning);
+    if (v) throw refuse(`${v.number} is ${v.state}; versions cannot be turned off while it runs`);
   }
 
   show(project, number) {
@@ -255,6 +268,7 @@ export class VersionDesk {
 
   #versions(project) {
     if (!this.store) throw new Error("This board keeps no versions");
+    this.requireOn(project);
     return this.store.all(project);
   }
 
@@ -263,7 +277,7 @@ export class VersionDesk {
     return { versions: this.#versions(project), epics, tasks };
   }
 
-  #on() { return Boolean(this.store); }
+  #on(project) { return Boolean(this.store) && this.source.projects().find(p => p.id === project)?.versions !== false; }
   #today() { return stamp(this.now()).slice(0, 10); }
 }
 

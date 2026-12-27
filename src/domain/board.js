@@ -1,7 +1,7 @@
 // Board: the one facade the CLI and the server use. It knows the rules, not the files.
 //
 // The source it is given (the store's port) provides:
-//   projects(), addProject({name, path, docs}), setStarred(projectId, bool) (a star pins it to the page's top bar), setKind(projectId, kind), setMarketed(projectId, bool), settings(), saveSettings(partial),
+//   projects(), addProject({name, path, docs}), setStarred(projectId, bool) (a star pins it to the page's top bar), setKind(projectId, kind), setMarketed(projectId, bool), setVersions(projectId, bool), settings(), saveSettings(partial),
 //   load(projectId, {archived}) -> {epics, files: Map<id, fields>, archivedIds: Set<id>},
 //   writeTask(projectId, task), addLine(projectId, epicId, line),
 //   closedEpics(projectId) -> [{id, name, status, closed, done, total}] for Epics/Completed/, closed "YYYY-MM-DD" or null;
@@ -10,7 +10,7 @@
 // `record(ref, what)` is told every change to a task in words (the activity log); the root hands it in.
 
 import { EFFORTS, parseRef, matchesState } from "./task.js";
-import { archiveReason, stamp, checkKind, checkMarketed, DEFAULT_KEEP_DAYS } from "./rules.js";
+import { archiveReason, stamp, checkKind, checkMarketed, checkVersions, DEFAULT_KEEP_DAYS } from "./rules.js";
 import { TaskDesk } from "./taskDesk.js";
 import { EpicDesk } from "./epicDesk.js";
 import { VersionDesk } from "./versionDesk.js";
@@ -36,6 +36,13 @@ export class Board {
   projects() { return this.source.projects(); }
   starProject(id, starred) { this.#requireProject(id); return this.source.setStarred(id, Boolean(starred)); }
   setProjectMarketed(id, marketed) { this.#requireProject(id); return this.source.setMarketed(id, checkMarketed(marketed)); }
+  /** Turning versions off is refused while one is running; nothing of them is deleted. */
+  setProjectVersions(id, on) {
+    this.#requireProject(id);
+    const value = checkVersions(on);
+    if (!value) this.versions.checkOff(id);
+    return this.source.setVersions(id, value);
+  }
   setProjectKind(id, kind) { this.#requireProject(id); return this.source.setKind(id, checkKind(kind)); }
 
   /** Calls the listener with a plain fact when a task with a contact is done; returns the unsubscribe. */
@@ -135,7 +142,7 @@ export class Board {
   #ref(ref) { this.#requireProject(parseRef(ref).project); return ref; }
 
   /** Versions (VersionDesk): each checks the project, then passes on. A question or refusal is an error with status 409. */
-  listVersions(project) { return this.#versions(project).list(project); }
+  listVersions(project) { this.#versions(project).requireOn(project); return this.versions.list(project); }
   showVersion(project, number) { return this.#versions(project).show(project, number); }
   addVersion(project, fields) { return this.#versions(project).add(project, fields); }
   setVersion(project, number, fields) { return this.#versions(project).set(project, number, fields); }

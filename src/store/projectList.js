@@ -49,6 +49,11 @@ export class ProjectList {
     return this.#changeProject(projectId, p => { if (marketed) delete p.marketed; else p.marketed = false; });
   }
 
+  /** Turns a project's versions on (the default, stored as no key) or off (`versions: false`). */
+  setVersions(projectId, on) {
+    return this.#changeProject(projectId, p => { if (on) delete p.versions; else p.versions = false; });
+  }
+
   #changeProject(projectId, change) {
     const data = this.settingsFile.read();
     const project = data.projects.find(p => p.id === projectId);

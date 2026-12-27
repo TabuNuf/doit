@@ -12,8 +12,9 @@ function epics(p) {
     ? `<form class="inline-add" data-epicform="${esc(p.id)}"><input id="ne-name" placeholder="Epic name" aria-label="Epic name"><button type="submit">Add</button></form>`
     : `<button class="addbtn" data-newepic="${esc(p.id)}">+ New epic</button>`;
   const open = S.data.epics.filter(e => e.project === p.id);
+  const more = p.versions === false ? "" : newVersion(p.id);
   const area = versionsOf(p.id).length ? versionList(p.id, open, adding)
-    : `<div class="open-zone" data-drop-epic="open" data-project="${esc(p.id)}">${open.map(epicBtn).join("")}</div>${adding}${newVersion(p.id)}`;
+    : `<div class="open-zone" data-drop-epic="open" data-project="${esc(p.id)}">${open.map(epicBtn).join("")}</div>${adding}${more}`;
   return area + epicSections(p.id);
 }
 
