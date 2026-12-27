@@ -145,6 +145,16 @@ The media library (EPIC-039):
 - `web/keepMedia.js`: `draw(root, html)`, how `render.js` writes the panes: like `innerHTML`, but a block with a picture, video or PDF whose content and place are unchanged stays attached, so it keeps playing.
 - `root.js`: `makeMedia` builds the library and its `MediaUses` over the same `SettingsFile` and the board's store, `makeFiles` the desk over docs, library and opener. `ChangeWatcher` also watches the library's folder and passes over its temp files.
 
+Versions (EPIC-040; Design.md, section Versions):
+
+- `domain/taskDesk.js`: `TaskDesk`, the Board's task writes, split out of `board.js`: `get`, `add`, `update`, `move` (via `TaskMover`), `comment`, `archive` and `write` (the task and its log line, which `EpicDesk` is handed for its moves). Over the source port; it holds the `DoneNotifier`.
+- `domain/versionRules.js`: every version rule, pure, over plain versions, epics and tasks: numbers and types (`parseNumber`, `typeOf`, `compareNumbers`, `nextMinor`, `cutFrom`), what runs (`isRunning`, `holds`: a running minor or major, never a patch), `stateMove`, the question (`asks`), the warning's text (`lateWarning`), `outsiders` and `shipChecklist`.
+- `domain/versionDesk.js`: `VersionDesk`, plans a version, moves it through its states, puts epics in and out, and guards other writes: `guardActive(project, epic)` throws when an epic outside the running version would be set Active, `guardTask(project, epic, task, answer)` asks about a task in a Stabilizing version. A question or refusal is an error with `status` 409 and, for a question, `ask` and `facts`. Over the board's source port and the versions port.
+- The three desks do not know each other. `Board` composes them and hands each the functions it needs: the guards to `EpicDesk` and `TaskDesk`, the epic moves and the adding of an epic and a task to `VersionDesk`.
+- `store/sqliteVersions.js`: `SqliteVersions`, the versions port on `board.db`: the versions, which epic is in which (`epics.version`) and each version's log.
+- `cli/versionCli.js`: `VersionCli`, `versions` and `version ...`, apart from `cli.js` for its line guard. `server/versionRoutes.js`: `/api/versions/<project>/...` over the Board; the page reads versions from `Board.view`, which gets them from `VersionDesk`.
+- `web/versionList.js` (a project's versions in the left pane with their epics nested, No version, Released), `web/versionPage.js` (the version page in the Detail pane) and `web/versionDialogs.js` (fix or new feature, the warning, the lock, stabilizing and ship dialogs). `web/epicMove.js` also drops an epic on a version. Whether a project uses versions at all is a flag beside `marketed`, through `ProjectList`, `ProjectCli` and `web/projectSettings.js`.
+
 ## Class diagram
 
 ```mermaid
@@ -247,8 +257,26 @@ classDiagram
   class ChangeWatcher { +subscribe(listener) +close() }
   class Cli
   class HttpServer { +commit }
-  Board --> TaskMover
-  Board --> TaskEdit
+  class TaskDesk { +get() +add() +update() +move() +comment() +archive() +write() }
+  class VersionDesk { +list() +show() +add() +set() +remove() +join() +leave() +setState() +later() +guardActive() +guardTask() }
+  class VersionRules { +parseNumber() +typeOf() +stateMove() +asks() +lateWarning() +outsiders() +shipChecklist() }
+  class SqliteVersions { +all(project) +insert() +update() +remove() +setEpicVersion() +log() +addLog() +atomic(fn) }
+  class VersionCli { +versions() +version(pos, flags) }
+  class VersionRoutes
+  Board --> TaskDesk
+  Board --> VersionDesk
+  VersionDesk ..> VersionRules
+  VersionDesk --> SqliteVersions : port
+  VersionDesk --> SqliteBoard : port
+  SqliteVersions --> BoardDb
+  Cli --> VersionCli
+  VersionCli --> Board
+  HttpServer ..> VersionRoutes
+  VersionRoutes --> Board
+  TaskDesk --> TaskMover
+  TaskDesk --> TaskEdit
+  TaskDesk --> DoneNotifier
+  TaskDesk --> SqliteBoard : port
   EpicMoves --> SqliteBoard : port
   EpicDesk ..> EpicText
   EpicDesk ..> EpicLimit
