@@ -4,6 +4,7 @@
 import { S, esc, api, load, toast, redraw, progressBar, fmtDate, keyOf, shownTasks } from "./state.js";
 import { versionsOf, daysText, versionUrl } from "./versionList.js";
 import { attempt } from "./versionDialogs.js";
+import { startMove, goBack } from "./versionStateDialogs.js";
 import { whoChip } from "./chips.js";
 
 /** The version `S.version` names, or null; one that has gone is forgotten. */
@@ -97,11 +98,9 @@ export function versionClick(d) {
   const shown = shownVersion();
   if (!shown) return false;
   const { project, v } = shown, url = versionUrl(project, v.number);
-  if (d.vState) send("POST", `${url}/state`, { to: d.vState });
-  else if ("vBack" in d) {
-    const reason = prompt(`Why does ${v.number} go back to ${previousState(v)}?`);
-    if (reason?.trim()) send("POST", `${url}/state`, { to: previousState(v), reason });
-  } else if (d.vOut) attempt({ method: "POST", path: `${url}/leave`, body: { epic: d.vOut }, project, what: { epic: d.vOut } });
+  if (d.vState) startMove(project, v, d.vState);
+  else if ("vBack" in d) goBack(project, v, previousState(v));
+  else if (d.vOut) attempt({ method: "POST", path: `${url}/leave`, body: { epic: d.vOut }, project, what: { epic: d.vOut } });
   else if ("vRemove" in d) {
     if (confirm(`Remove ${v.number}? Its epics stay, in no version.`)) send("DELETE", url, undefined, () => { S.version = null; });
   } else return false;

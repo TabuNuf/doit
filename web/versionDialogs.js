@@ -1,4 +1,4 @@
-// The version dialogs, drawn in #dialog over a scrim: fix or new feature, then the warning.
+// The dialog frame, drawn in #dialog over a scrim, with fix or new feature and the warning; the state dialogs add theirs.
 // `attempt` sends a write that may be asked about; an answer sends the same request again with it.
 // The dialog redraws only when its words change, so what is typed in it stays.
 
@@ -13,8 +13,7 @@ const root = () => globalThis.document ? $("#dialog") : null;
 function selectorOf(el) {
   if (!el?.getAttributeNames) return null;
   if (el.id) return `#${el.id}`;
-  const name = el.getAttributeNames().find(n => n.startsWith("data-"));
-  return name ? `[${name}="${el.getAttribute(name)}"]` : null;
+  return el.getAttributeNames().filter(n => n.startsWith("data-")).map(n => `[${n}="${el.getAttribute(n)}"]`).join("") || null;
 }
 
 const focusOn = selector => { if (selector) globalThis.document?.querySelector(selector)?.focus(); };
@@ -84,7 +83,7 @@ const ACTS = {
   anyway: d => d.reason.trim() ? answerWith(d, { reason: d.reason.trim() }) : undefined,
 };
 
-export const dialogAct = name => S.dialog ? ACTS[name]?.(S.dialog) : undefined;
+export const dialogAct = (name, data = {}) => S.dialog ? ACTS[name]?.(S.dialog, data) : undefined;
 
 const eyebrow = ({ request, facts }) => request.what.task ? `A new task in ${facts.ref} · ${facts.number}` : `${facts.ref} joins ${facts.number}`;
 
@@ -97,7 +96,7 @@ function question(d) {
 }
 
 /** A reason field with the button that needs it. */
-const reasonRow = (label, name, button, hint = "") => `<label for="dlg-why">${label}</label>
+export const reasonRow = (label, name, button, hint = "") => `<label for="dlg-why">${label}</label>
   <div class="dlg-why"><input id="dlg-why" autocomplete="off"><button class="dlg-danger" data-dlg="${name}" data-needs-reason disabled>${button}</button></div>${hint}`;
 
 function warn(d) {
@@ -109,6 +108,12 @@ function warn(d) {
 }
 
 const STEPS = { question: d => [eyebrow(d), question(d)], warn: d => [eyebrow(d), warn(d)] };
+
+/** More dialogs in the same frame: each step gives `[eyebrow, body]`, each act gets the dialog and its button's data. */
+export function addDialogs(steps, acts) {
+  Object.assign(STEPS, steps);
+  Object.assign(ACTS, acts);
+}
 
 export function dialogHtml(d) {
   const [eye, body] = STEPS[d.step](d);
@@ -130,10 +135,12 @@ export function drawDialog() {
   const html = d ? dialogHtml(d) : "";
   if (html === drawn) return;
   const held = selectorOf(document.activeElement), sameStep = el.dataset.step === d?.step;
+  const scrolled = sameStep ? el.querySelector(".dlg")?.scrollTop : 0;
   drawn = html;
   el.innerHTML = html;
   el.dataset.step = d?.step ?? "";
   if (!d) return;
+  if (scrolled) el.querySelector(".dlg").scrollTop = scrolled;
   const why = el.querySelector("#dlg-why");
   if (why) { why.value = d.reason; syncReason(el); }
   const again = sameStep && held ? el.querySelector(held) : null;
@@ -144,7 +151,7 @@ export function drawDialog() {
 export function dialogClick(target) {
   if (!S.dialog) return false;
   const b = target.closest("[data-dlg]");
-  if (b && !b.disabled) dialogAct(b.dataset.dlg);
+  if (b && !b.disabled) dialogAct(b.dataset.dlg, b.dataset);
   return true;
 }
 

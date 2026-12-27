@@ -155,3 +155,10 @@ button.sub-h { width: calc(100% - 8px) }
 .dlg-why { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 6px }
 .dlg-why input { flex: 1; min-width: 180px; border: 1px solid var(--line); border-radius: 2px; padding: 8px; background: var(--bg) }
 .dlg-danger { border-color: var(--warn); color: var(--warn) }
+.dlg-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--line) }
+.dlg-row .seg button { padding: 6px 12px }
+.dlg-checks { list-style: none; padding: 0; margin: 0 0 12px }
+.dlg-check { display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--line) }
+.dlg-check svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--ok); stroke-width: 2.2 }
+.dlg-check svg.unmet { stroke: var(--warn) }
+.dlg .v-next:disabled { background: var(--fill); border-color: var(--line); color: var(--muted) }
