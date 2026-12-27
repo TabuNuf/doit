@@ -2,10 +2,13 @@
 
 import { S, esc, progressBar, daysLeft } from "./state.js";
 
+/** A Fixes epic stays in its version until the release: no drag, take out, close or change of state. With versions off it is ordinary. */
+export const heldByVersion = e => Boolean(e.fixes) && (S.data.versions?.[e.project] || []).some(v => v.number === e.version && v.state !== "Released");
+
 export function epicBtn(e) {
   const key = `${e.project}/${e.id}`;
   const pct = e.total ? Math.round(e.done / e.total * 100) : 0;
-  return `<button class="epic" draggable="true" data-epic-key="${esc(key)}" aria-pressed="${S.epic === key}" data-open-epic="${esc(key)}" title="Show this epic and its tasks">
+  return `<button class="epic" draggable="${!heldByVersion(e)}" data-epic-key="${esc(key)}" aria-pressed="${S.epic === key}" data-open-epic="${esc(key)}" title="Show this epic and its tasks">
     <div class="t"><span>${esc(e.name)}</span><span class="n">${e.done}/${e.total}</span></div>
     <div class="t"><span class="n">${e.id}</span><span class="estate">${esc(e.status)}${e.deadline && daysLeft(e.deadline) < 0 ? " · Deadline passed" : ""}</span></div>
     ${progressBar(pct, { select: false, tag: "div" })}</button>`;

@@ -5,6 +5,7 @@ import { S, reloadHeld } from "../web/state.js";
 import { leftPane } from "../web/leftPane.js";
 import { versionList, versionListClick, toggleVersionFold } from "../web/versionList.js";
 import { versionPane, shownVersion, versionInput } from "../web/versionPage.js";
+import { epicProps } from "../web/epicProps.js";
 
 const v = (number, state, o = {}) => ({ number, state, type: number.endsWith(".0") ? "minor" : "patch", running: state === "Locked" || state === "Stabilizing",
   goal: "Ship <it>", target: null, daysLeft: null, cutFrom: "main", epics: [], done: 0, total: 0, openHuman: 0, openAi: 0, added: 0, holding: [], log: [], ...o });
@@ -27,7 +28,7 @@ test("versions come running first, a minor before a patch, then by number, then 
   for (const e of epics) assert.equal(h.split(`data-epic-key="g/${e.id}"`).length, 2, e.id);
   assert.match(h, /data-v-released="g" aria-expanded="false">▸ Released<span class="c">1<\/span><span class="c">· 1 open epic/);
   assert.match(h, /data-drop-epic="none"[^]*EPIC-003/);
-  assert.match(h, /No epics yet/);
+  assert.doesNotMatch(h, /No epics yet/);
   assert.match(h, /3 days late/);
   assert.match(h, /12 days left/);
 });
@@ -65,6 +66,37 @@ test("the form keeps what is typed and holds the reload", () => {
   versionInput({ target: { id: "nv-goal", value: "A \"goal\"" } });
   assert.match(leftPane(), /id="nv-goal"[^>]*value="A &quot;goal&quot;"/);
   assert.equal(reloadHeld(S, null), true);
+});
+
+const fixesEpic = { ...epic("EPIC-009", "1.5.0"), fixes: true, done: 0, total: 0 };
+const withFixes = (list = versions) => { reset(list); S.data.epics = [fixesEpic, ...epics]; };
+
+test("the Fixes epic is listed last in its version, with no tasks too, and cannot be dragged", () => {
+  withFixes();
+  const h = leftPane();
+  assert.ok(h.indexOf('data-epic-key="g/EPIC-001"') < h.indexOf('data-epic-key="g/EPIC-009"'));
+  assert.match(h, /draggable="false" data-epic-key="g\/EPIC-009"/);
+  assert.match(h, /draggable="true" data-epic-key="g\/EPIC-001"/);
+});
+
+test("the version page has no Take out on the Fixes epic and does not offer another version's", () => {
+  withFixes();
+  const row = { id: "EPIC-009", name: "Fixes for 1.5.0", done: 0, total: 0, fixes: true };
+  const h = page(v("1.5.0", "Planned", { epics: [{ id: "EPIC-001", name: "Name", done: 1, total: 2 }, row] }));
+  assert.match(h, /data-v-out="EPIC-001"/);
+  assert.match(h, /Fixes for 1\.5\.0/);
+  assert.doesNotMatch(h, /data-v-out="EPIC-009"/);
+  assert.doesNotMatch(page(v("1.6.0", "Planned")), /<option value="EPIC-009">/);
+});
+
+test("its properties box shows Version and State but takes no change; with versions off it is ordinary", () => {
+  withFixes();
+  const e = { ...fixesEpic };
+  assert.match(epicProps(e), /id="ep-state" aria-label="State" disabled[^]*id="ep-version" aria-label="Version" disabled/);
+  assert.doesNotMatch(epicProps(epics[0]), /disabled/);
+  S.data.versions = {};
+  assert.doesNotMatch(epicProps(e), /disabled/);
+  assert.match(leftPane(), /draggable="true" data-epic-key="g\/EPIC-009"/);
 });
 
 const page = x => versionPane({ project: "g", v: x }, "");

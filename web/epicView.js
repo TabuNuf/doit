@@ -3,6 +3,7 @@
 import { S, esc, api, act, toast, redraw, fmtDate, load } from "./state.js";
 import { ASK } from "./epicMove.js";
 import { epicPage } from "./epicPage.js";
+import { heldByVersion } from "./epicList.js";
 import { attempt } from "./versionDialogs.js";
 import { uploading, uploadsDone } from "./mediaDrop.js";
 
@@ -108,6 +109,8 @@ async function saveText(key) {
 
 const editButton = e => `<button class="fsz" ${editing(e) ? "data-epic-done" : "data-epic-edit"}="${esc(`${e.project}/${e.id}`)}" style="text-transform:none">${editing(e) ? "Done" : "Edit"}</button>`;
 
+const held = e => (S.data?.epics || []).some(x => x.project === e.project && x.id === e.id && heldByVersion(x));
+
 const changeNote = e => e.updated ? `<div class="muted doc-change" style="padding:4px 12px">changed ${esc(fmtDate(e.updated))}</div>` : "";
 
 /** The Detail pane holding the open epic's document; `tools` is the header's right-hand controls.
@@ -115,6 +118,6 @@ const changeNote = e => e.updated ? `<div class="muted doc-change" style="paddin
 export function epicViewPane(tools) {
   const e = S.epicView;
   return `<section class="pane" aria-label="Epic ${esc(e.id)}">
-    <div class="pane-h">Epic · ${esc(e.id)} · ${esc(e.status)}${!e.open ? "" : `<button class="fsz" data-close-epic="${esc(S.epic || `${e.project}/${e.id}`)}" style="text-transform:none">Close epic</button>`}${isCampaign(e) ? `<button class="fsz" data-add-contacts="${esc(S.epic || `${e.project}/${e.id}`)}" style="text-transform:none">Add contacts</button>` : ""}${editButton(e)}${tools}</div>
+    <div class="pane-h">Epic · ${esc(e.id)} · ${esc(e.status)}${!e.open || held(e) ? "" : `<button class="fsz" data-close-epic="${esc(S.epic || `${e.project}/${e.id}`)}" style="text-transform:none">Close epic</button>`}${isCampaign(e) ? `<button class="fsz" data-add-contacts="${esc(S.epic || `${e.project}/${e.id}`)}" style="text-transform:none">Add contacts</button>` : ""}${editButton(e)}${tools}</div>
     <div class="pane-b" data-scroll="epic:${esc(`${e.project}/${e.id}`)}">${changeNote(e)}${editing(e) ? `<textarea id="epic-text" class="doc-edit" aria-label="Epic text" spellcheck="false">${esc(S.epicEdit.draft)}</textarea>` : epicPage(e, e.tasks || (S.data ? S.data.tasks : []))}</div></section>`;
 }

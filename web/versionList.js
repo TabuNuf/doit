@@ -31,8 +31,8 @@ function versionRow(project, v, epics) {
   const late = v.daysLeft !== null && v.daysLeft < 0;
   const days = v.daysLeft === null ? "" : `<span class="n${late ? " late" : ""}">${daysText(v.daysLeft)}</span>`;
   const pct = v.total ? Math.round(v.done / v.total * 100) : 0;
-  const mine = epics.filter(e => e.version === v.number);
-  const empty = v.state === "Released" ? "No open epics" : "No epics yet";
+  const mine = epics.filter(e => e.version === v.number).sort((a, b) => Boolean(a.fixes) - Boolean(b.fixes));
+  const empty = v.state === "Released" ? `<div class="vnone muted">No open epics</div>` : "";
   // A released version takes nothing, so it is no drop target.
   const drop = v.state === "Released" ? "" : ` data-drop-epic="version:${esc(v.number)}" data-project="${esc(project)}"`;
   return `<div class="vdrop"${drop}><div class="ver"><button class="vfold" data-v-fold="${esc(key)}" aria-expanded="${open}" aria-label="Epics of ${esc(v.number)}">${open ? "▾" : "▸"}</button>
@@ -40,7 +40,7 @@ function versionRow(project, v, epics) {
       <span class="t"><b>${esc(v.number)}</b><span class="n">${v.done}/${v.total}</span></span>
       <span class="t"><span class="estate${v.running ? " running" : ""}">${esc(v.state)}</span>${days}</span>
       ${v.running ? progressBar(pct, { select: false }) : ""}</button></div>
-    <div class="sec-body vbody"${open ? "" : " hidden"}>${mine.map(epicBtn).join("") || `<div class="vnone muted">${empty}</div>`}</div></div>`;
+    <div class="sec-body vbody"${open ? "" : " hidden"}>${mine.map(epicBtn).join("") || empty}</div></div>`;
 }
 
 /** The + New version button, or its form; what is typed stays in `S.newVersion` across redraws. */

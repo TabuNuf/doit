@@ -6,6 +6,7 @@ import { versionsOf, daysText, versionUrl } from "./versionList.js";
 import { attempt } from "./versionDialogs.js";
 import { startMove, goBack } from "./versionStateDialogs.js";
 import { whoChip } from "./chips.js";
+import { heldByVersion } from "./epicList.js";
 
 /** The version `S.version` names, or null; one that has gone is forgotten. */
 export function shownVersion() {
@@ -41,14 +42,14 @@ function holding(project, v) {
 }
 
 function addEpic(project, v) {
-  const out = [...S.data.epics, ...(S.data.parkedEpics || [])].filter(e => e.project === project && e.version !== v.number);
+  const out = [...S.data.epics, ...(S.data.parkedEpics || [])].filter(e => e.project === project && e.version !== v.number && !heldByVersion(e));
   return `<select id="v-add" aria-label="Add epic"><option value="">+ Add epic</option>${out.map(e => `<option value="${esc(e.id)}">${esc(e.id)} ${esc(e.name)}${e.version ? ` (in ${esc(e.version)})` : ""}</option>`).join("")}</select>`;
 }
 
 function epicRows(project, v, readOnly) {
   const rows = v.epics.map(e => {
     const pct = e.total ? Math.round(e.done / e.total * 100) : 0;
-    const out = readOnly ? "" : `<button class="v-out" data-v-out="${esc(e.id)}" aria-label="Take ${esc(e.id)} out of ${esc(v.number)}">Take out</button>`;
+    const out = readOnly || e.fixes ? "" : `<button class="v-out" data-v-out="${esc(e.id)}" aria-label="Take ${esc(e.id)} out of ${esc(v.number)}">Take out</button>`;
     return `<div class="v-row"><button class="pp-row" data-open-epic="${esc(`${project}/${e.id}`)}"><span class="mono muted">${esc(e.id)}</span><b>${esc(e.name)}</b>${progressBar(pct)}<span class="mono muted">${e.done}/${e.total}</span></button>${out}</div>`;
   }).join("");
   return `<div class="ep-sec"><div class="v-h2"><h2>Epics</h2>${readOnly ? "" : addEpic(project, v)}</div>${rows || `<div class="muted">No epics yet.</div>`}</div>`;
