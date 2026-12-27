@@ -9,24 +9,20 @@
 // `subscribe(listener)`: a listener gets a plain fact when a task with a contact is done (the root hands it to Outreach).
 // `record(ref, what)` is told every change to a task in words (the activity log); the root hands it in.
 
-import { EFFORTS, STATES, OWNERS, TYPES, tabOf, sectionOf, parseRef, taskId, makeTask, matchesState, check, checkContact, checkAssignment, oneLine } from "./task.js";
-import { applyChanges } from "./taskEdit.js";
+import { EFFORTS, parseRef, matchesState } from "./task.js";
 import { archiveReason, stamp, checkKind, checkMarketed, DEFAULT_KEEP_DAYS } from "./rules.js";
-import { TaskMover } from "./mover.js";
+import { TaskDesk } from "./taskDesk.js";
 import { EpicDesk } from "./epicDesk.js";
-import { describeChanges } from "./activity.js";
 import { loadTasks } from "./taskLoader.js";
 import { boardView } from "./boardView.js";
-import { DoneNotifier } from "./doneNotifier.js";
 
 export class Board {
   constructor(source, now = () => new Date(), record = () => {}) {
     this.source = source;
     this.now = now;
     this.record = record;
-    this.done = new DoneNotifier((fact, e) => record(fact.ref, `done follow-up failed: ${e.message}`));
-    this.mover = new TaskMover();
-    this.epics = new EpicDesk(source, now, record, (task, what) => this.#write(task, what));
+    this.tasks = new TaskDesk(source, now, record);
+    this.epics = new EpicDesk(source, now, record, (task, what) => this.tasks.write(task, what));
   }
 
   projects() { return this.source.projects(); }
@@ -35,7 +31,7 @@ export class Board {
   setProjectKind(id, kind) { this.#requireProject(id); return this.source.setKind(id, checkKind(kind)); }
 
   /** Calls the listener with a plain fact when a task with a contact is done; returns the unsubscribe. */
-  subscribe(listener) { return this.done.subscribe(listener); }
+  subscribe(listener) { return this.tasks.subscribe(listener); }
   settings() { return { keepCompletedDays: DEFAULT_KEEP_DAYS, ...this.source.settings() }; }
 
   setKeepDays(days) {
@@ -62,7 +58,7 @@ export class Board {
       for (const task of this.#load(id, false).tasks) {
         const reason = archiveReason(task, today, keep);
         if (!reason) continue;
-        this.#archive(task, reason);
+        this.tasks.archive(task, reason);
         swept.push(`${id}/${task.id}`);
       }
     }
@@ -102,66 +98,14 @@ export class Board {
       matchesState(t.state, state));
   }
 
-  get(ref) {
-    const { project, id } = parseRef(ref);
-    this.#requireProject(project);
-    const task = this.#load(project, true).tasks.find(t => t.id === id);
-    if (!task) throw new Error(`No task ${ref}`);
-    return task;
-  }
+  get(ref) { return this.tasks.get(this.#ref(ref)); }
 
-  addTask({ project, epic, title, owner = "ai", type = "task", doneWhen = "", deadline = null, state = "todo", description = "", source = null, contact = null, agent = null, model = null, effort = null }) {
-    this.#requireProject(project);
-    const contactId = checkContact(contact), assign = checkAssignment({ agent, model, effort });
-    if (!title || !title.trim()) throw new Error("A task needs a title");
-    check(OWNERS, owner, "owner"); check(TYPES, type, "type"); check(STATES, state, "state");
-    const loaded = this.#load(project, true);
-    const e = loaded.epics.find(x => x.id === epic && !x.completed);
-    if (!e) throw new Error(`No open epic ${epic} in ${project}`);
-    const n = Math.max(0, ...e.lines.map(l => l.n)) + 1;
-    const id = taskId(epic, n);
-    const line = { id, n, title: oneLine(title), doneWhen: oneLine(doneWhen), ticked: false };
-    this.source.addLine(project, epic, line);
-    const ranks = loaded.tasks.filter(t => tabOf(t.state) === "open" && sectionOf(t.state) === sectionOf(state)).map(t => t.rank);
-    const now = stamp(this.now());
-    const task = makeTask(project, e, line, {
-      state, owner, type, deadline: deadline || null, description, source, contact: contactId, ...assign,
-      rank: (ranks.length ? Math.max(...ranks) : 0) + 1000, created: now, updated: now,
-    });
-    this.#write(task, `added (${owner}, ${state})`);
-    return task;
-  }
-
-  update(ref, changes) {
-    const task = this.get(ref);
-    const before = { ...task };
-    const now = stamp(this.now());
-    applyChanges(task, changes, now);
-    task.updated = now;
-    task.created ||= now;
-    this.#write(task, describeChanges(before, task));
-    if (task.state === "done" && before.state !== "done") this.done.announce(task, now);
-    return task;
-  }
-
+  /** Task writes (TaskDesk): each returns the task as written. */
+  addTask(input) { this.#requireProject(input.project); return this.tasks.add(input); }
+  update(ref, changes) { return this.tasks.update(this.#ref(ref), changes); }
   /** Moves a task into a section of the Open tab; TaskMover decides the rank and state. */
-  move(ref, placement = {}) {
-    const { project } = parseRef(ref);
-    const task = this.get(ref);
-    return this.update(ref, this.mover.plan(task, this.#load(project, false).tasks, placement));
-  }
-
-  comment(ref, who, text) {
-    check(OWNERS, who, "author");
-    if (!text || !String(text).trim()) throw new Error("A comment needs text");
-    const task = this.get(ref);
-    const now = stamp(this.now());
-    task.comments = [...task.comments, { at: now, who, text: String(text).trim() }];
-    task.updated = now;
-    task.created ||= now;
-    this.#write(task, `comment by ${who}`);
-    return task;
-  }
+  move(ref, placement = {}) { return this.tasks.move(this.#ref(ref), placement); }
+  comment(ref, who, text) { return this.tasks.comment(this.#ref(ref), who, text); }
 
   /** `options` is a status, or {status, game, event, brief} for a campaign (EpicDesk.add). */
   addEpic(project, name, options) { this.#requireProject(project); return this.epics.add(project, name, options); }
@@ -172,17 +116,8 @@ export class Board {
   /** Writes one header line of an open epic and logs it (EpicDesk.setHeader). */
   setEpicHeader(project, epicId, key, value) { this.#requireProject(project); this.epics.setHeader(project, epicId, key, value); }
 
-  #archive(task, reason) {
-    task.state = "archived";
-    task.archived = reason;
-    this.#write(task, `archived: ${reason}`);
-  }
-
-  /** Writes the task file and tells the activity log what changed, when anything did. */
-  #write(task, what) {
-    this.source.writeTask(task.project, task);
-    if (what) this.record(`${task.project}/${task.id}`, what);
-  }
+  /** The ref, once its project is known. */
+  #ref(ref) { this.#requireProject(parseRef(ref).project); return ref; }
 
   #load(projectId, archived) { return loadTasks(this.source, projectId, archived); }
 

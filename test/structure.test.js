@@ -13,10 +13,11 @@ test("board.js stays under 200 lines", () => {
   assert.ok(lines < 200, `board.js is ${lines} lines`);
 });
 
-test("the move logic is its own class, composed by Board", () => {
+test("the move logic is its own class, composed by TaskDesk", () => {
   const board = new Board({});
-  assert.ok(board.mover instanceof TaskMover);
+  assert.ok(board.tasks.mover instanceof TaskMover);
   assert.doesNotMatch(fs.readFileSync(path.join(domain, "board.js"), "utf8"), /rankBetween/);
+  assert.doesNotMatch(fs.readFileSync(path.join(domain, "taskDesk.js"), "utf8"), /rankBetween/);
 });
 
 test("cli.js stays under 220 lines", () => {
