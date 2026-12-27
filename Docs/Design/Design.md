@@ -91,32 +91,35 @@ One local board where Tabu and Claude share every project's epics, tasks and bug
 
 A version is a plan for a release: which epics are in it, and when it should be out. It keeps new features from joining a release late and shows only what is left to do. Planned in EPIC-040. The screens are drawn in the private Claude Design file `Doit versions and feature freeze` (claude.ai/artifact/4jfCzz5zRy3ANj39T3wm44).
 
-- **What it holds.** A number, a one-line goal, a target date and whole epics. An epic is in one version or in none, and its tasks follow it. An epic needs no version: a new one starts without. The number has three parts, `major.minor.patch`, and says the type: `2.0.0` is a major, `1.6.0` a minor, `1.5.1` a patch. A project has each number once. Dev builds are not versions.
-- **Doit holds the plan only.** It builds nothing, uploads nothing and writes no version into a project. Game Release Tool works out the number of a build.
+- **What it holds.** A number, a one-line goal, a target date and whole epics. An epic is in one version or in none, and its tasks follow it. An epic needs no version: a new one starts without. The number has three parts, `major.minor.patch`, and says the type: `2.0.0` is a major, `1.6.0` a minor, `1.5.1` a patch, as the standard defines them (`Docs/Standard/Core/02-Working.md`, Versions and releases). Two numbers read with patch 0 (`1.4` is `1.4.0`). A project has each number once. A dev or demo build (`1.6.0-dev1`) is not a version here and is refused.
+- **Doit holds the plan only.** It builds nothing, uploads nothing and writes no version into a project. The number is the plan's name: the release tool counts the real one from the last released version when the release is cut. If the two differ, the plan's number is changed. A running version cannot be changed between a patch and a minor or major, since they follow different rules.
 - **Four states.**
   - **Planned**: epics join and leave freely. Any number of versions can be Planned.
   - **Locked**: the plan is settled. No new feature joins; the planned ones are built.
   - **Stabilizing**: the last feature is built. Playtest and fix only.
   - **Released**: out, with its date. It no longer changes.
-- **One version runs at a time** per project: Locked or Stabilizing. Locking a second is refused, naming the first.
-- **A patch has no Locked state.** It starts in Stabilizing, or in Planned while another version runs. It asks "fix or new feature?" (below) in both states.
+- **A version runs while it is Locked or Stabilizing.** One minor or major runs at a time per project, and one patch may run beside it. Starting a second of either kind is refused, naming the first.
+- **A patch has no Locked state.** It starts in Stabilizing, or in Planned while another patch runs. It asks "fix or new feature?" (below) in both states.
+- **A patch holds nothing else back.** It is cut from its own branch, `release/<major.minor>`, while main goes on with the next version. So a running patch does not stop other epics from being Active, does not narrow the Open tab, and has a shorter ship checklist.
 - **Fix or new feature.** A fix changes something the version already has: broken, confusing or unbalanced. Anything new is a feature, however small. Doit cannot tell them apart, so it asks.
   - Asked when an epic joins a Locked or Stabilizing version, and when a task is added to one of a Stabilizing version's epics. While a version is Locked its epics take tasks freely, since splitting a planned feature is not adding one.
   - Not asked for a bug, a test, a `Decide:` task of the designer's, the rolling bug epic or the Conformance epic: they are fixes or checks.
   - **Fix**: it is added.
   - **New feature**: Doit warns, in plain words, that this is a bad idea: the days and tasks left, what the feature still has to go through, and how many features have joined since the lock. Three ways on: **Put it in <next version>** (first), **Cancel**, and **Add it anyway**, which needs a reason. **Back to the question** undoes a wrong answer. Tabu decides; nothing is refused.
-- **Put it in the next version.** The next version is the Planned one with the lowest number above this one. With none, Doit makes the next minor. An epic joins it. A task goes into that version's epic `Ideas from <this version>`, made when first needed.
+- **Put it in the next version.** The next version is the Planned minor or major with the lowest number above this one, never a patch, which takes no features. With none, Doit makes the next minor. An epic joins it. A task goes into that version's epic `Ideas from <this version>`, made when first needed.
 - **Claude asks first.** In the CLI the same addition stops with exit 1 and the warning, and names the two flags: `--fix`, and `--anyway "<reason>"`, which Claude uses only after Tabu's yes in chat.
-- **Other epics wait.** While a version runs, an epic outside it cannot be set Active, by the page or the CLI. The refusal names the version and the ways out: join it, or wait for the release. Such an epic can still be written and planned. The rolling bug epic and campaign epics are exempt. The epic limit (section Epics) still holds inside the version.
-- **Locking** first lists the project's epics that are Active outside the version and have open work other than the designer's tests. Each joins the version or goes back to Planned; the lock waits until every one has an answer. Nothing is written if it is cancelled. An open Conformance epic is offered too, since a release waits for it.
+- **Other epics wait.** While a minor or major runs, an epic that is in no running version cannot be set Active, by the page or the CLI. The refusal names the version and the ways out: join it, or wait for the release. Such an epic can still be written and planned. The rolling bug epic and campaign epics are exempt. The epic limit (section Epics) still holds inside the version.
+- **Locking** first lists the project's epics that are Active in no running version and have open work other than the designer's tests. Each joins the version or goes back to Planned; the lock waits until every one has an answer. One with tasks done says so, since its half-built work is on main and the release would ship it. Nothing is written if it is cancelled. An open Conformance epic is offered too, since a release waits for it.
 - **Stabilizing** is offered on the version page once no feature task is open. It can be started earlier; Doit then lists the feature tasks still open.
 - **Going back** a state (Stabilizing to Locked, either to Planned) needs a reason.
 - **Release** shows the ship checklist. Every line is met or named:
   - no open task in the version's epics;
-  - no open bug in them or in the rolling bug epic;
+  - no open bug in them;
   - every Check in play task done;
-  - no open task in the Conformance epic.
+  - for a minor or major, which are cut from main: no open bug in the rolling bug epic, no open task in the Conformance epic, and no half-built epic outside the version (a task done, and an open one that is not a designer's test). Campaigns are left out.
   - An unfinished epic can move to the next version there. With lines unmet, Release needs a reason ("ship around"), which is kept. Releasing closes no epic.
+  - After a patch, Doit says to merge `release/<major.minor>` into main, so its fixes are in the next version too.
+- **Cut from.** The version page says where the release is cut from: main for a minor or major, `release/<major.minor>` for a patch. Doit makes no branch or label; the release tool does.
 - **The log.** A version keeps what changed since it was locked: features added and why, what left, going back a state, and any ship-around, each with its date.
 - **Versions can be turned off per project**, for an internal app that is never released: a **Versions** switch in the project's settings, or `doit project set <id> versions=no` (`versions=yes` undoes it). They are on unless turned off, and the flag is kept in the settings file beside Marketed. Off: the left pane has one plain epic list, no version shows anywhere, nothing asks about a freeze, and the CLI's version commands refuse, naming the switch. The versions the project had are kept and are back when it is turned on. Turning it off is refused while a version is Locked or Stabilizing.
 - **Left pane.** A project's epics are nested under their versions. One row per version that is not released, the running one first and then by number: number, state, days left and progress, folded open to its open epics or "No epics yet". Then **+ New version**, then **No version** with the open epics that have none and **+ New epic**, then a folded **Released**. A click on a version opens its page; its arrow folds it, kept per browser. Parked, Completed and Archived stay below, per project, whatever version their epics are in. A project with no version yet keeps its Epics list as it is, with + New version under it.
@@ -126,15 +129,15 @@ A version is a plan for a release: which epics are in it, and when it should be 
   - from **Parked, Completed or Archived** onto a version: it comes back as dragging onto the open epics does, and joins. The question comes first, so Cancel moves nothing.
   - onto a **Released** version: refused, since a release no longer changes.
   - A folded version opens when an epic is held over it for a moment.
-- **Leaving a running version** is logged, however it happens. An Active epic that leaves one goes back to Planned, since an epic outside it cannot be Active.
+- **Leaving a running version** is logged, however it happens. An Active epic that leaves a minor or major for none that runs goes back to Planned, since it cannot be Active there.
 - **The version page** opens in the Detail pane. Top to bottom:
-  - `VERSION · <number> · <STATE>`, the goal, and the button to the next state.
+  - `VERSION · <number> · <STATE>`, the goal, the button to the next state, and where it is cut from.
   - Four figures: days left to the target date (or "n days late"), tasks left for Tabu, tasks left for Claude, and features added since the lock.
   - **What is holding it**: the open tasks that block others and the designer's tasks that wait, one row each.
   - **Epics**: id, name, progress, with Add epic, and Take out on each.
   - **Since the lock**: the log, newest first.
   - The number, goal and target date are edited in place. A passed target date does nothing else.
-- **Only the release.** While a version runs and its project is selected, the Open tab lists only the version's tasks, under a line that says so and how many are left out, with **Show all**. The choice is kept per browser. In All projects, and with an epic selected, the list is as before.
+- **Only the release.** While a minor or major runs and its project is selected, the Open tab lists only the tasks of the running versions, a patch's included, under a line that says so and how many are left out, with **Show all**. The choice is kept per browser. In All projects, and with an epic selected, the list is as before.
 - **The epic's properties box** gets **Version**: the project's versions that are not released, or none. It goes through the same question. It is not shown while versions are off.
 - **A version can be deleted** while Planned. Its epics stay and are in no version.
 
@@ -476,3 +479,4 @@ Built in EPIC-035 (2026-12-17).
 - 2026-12-25: a media library for pictures, videos and any other file, in `~/Doit Library`, referred to as `media:<project>/<file>`; HTML files open in the browser, not in Doit; `doit export` as the way out. Markdown stays the one document format. Planned in EPIC-039 (section Media library; sections Docs, The CLI, Data and Storage).
 - 2026-12-27: versions: a release is planned as whole epics, then Locked, Stabilizing and Released. A new feature that joins late gets a warning Tabu can overrule with a reason; epics outside a running version cannot be set Active; a version page, an Open tab with only the release, and a ship checklist. The numbers follow Tabu's `Working with Versions`. Planned in EPIC-040 (section Versions; sections Epics, The CLI and Storage).
 - 2026-12-27: versions: epics are nested under their version in the left pane, with a No version group; an epic is dragged into, between and out of versions; versions can be turned off per project, for internal apps. Planned in EPIC-040 (section Versions).
+- 2026-12-27: versions lined up with the standard's new rules (pull 24469678): a patch is cut from its own branch, so it runs beside a minor or major and holds nothing else back; the checklist for a minor or major also names half-built epics on main; features never go into a patch; two-number versions read with patch 0. EPIC-040 (section Versions).
