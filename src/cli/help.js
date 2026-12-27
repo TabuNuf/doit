@@ -10,6 +10,7 @@ export const HELP = `doit: the task board, from the command line. Every command 
   doit epics <project>                            open epics with done/total, and the version each is in
   doit versions <project>                         the versions: number, state, days left, done/total
   doit version show <project> <number> [--json]   goal, target, where it is cut from, epics, open tasks, ship checklist and log
+  doit version commits <project> <number>         its commits by epic, then those not in this version; git is only read
   doit version add <project> <number> [--goal text] [--target YYYY-MM-DD]   number is major.minor.patch
   doit version set <project> <number> key=value ...   keys: number goal target (an empty value clears goal or target)
   doit version join <project> <number> <EPIC-nnn> [--fix | --anyway "<reason>"]   puts the epic in the version

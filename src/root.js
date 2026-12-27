@@ -25,6 +25,7 @@ import { BoardDb } from "./store/boardDb.js";
 import { ProjectList } from "./store/projectList.js";
 import { SqliteBoard } from "./store/sqliteBoard.js";
 import { SqliteVersions } from "./store/sqliteVersions.js";
+import { GitLog } from "./store/gitLog.js";
 import { BoardImport } from "./store/boardImport.js";
 import { BoardMigration } from "./domain/boardMigration.js";
 import { ActivityFile } from "./store/activityFile.js";
@@ -60,7 +61,7 @@ export function makeActivity({ home = dataDir(), now } = {}) {
 
 /** The board over `board.db` (`store`, by default its own), telling the activity log `log` (by default the one in `home`) every change it makes. */
 export function makeBoard({ home = dataDir(), now, log = makeActivity({ home, now }), store = makeBoardDb({ home, now }) } = {}) {
-  return new Board(store.source, now, (ref, what) => log.record({ ref, what }), store.versions);
+  return new Board(store.source, now, (ref, what) => log.record({ ref, what }), store.versions, new GitLog());
 }
 
 /** The board in `board.db` (SqliteBoard over BoardImport) and the migration from the files into it; one per process. */

@@ -1,9 +1,9 @@
-// VersionCli: `doit versions` and `doit version show|add|set|join|leave|state|remove`, over the Board.
+// VersionCli: `doit versions` and `doit version show|commits|add|set|join|leave|state|remove`, over the Board.
 // Also the flags that answer a version's question, which `add` and `epic set` share.
 
 import { keyValues } from "./parse.js";
 
-const USAGE = "Usage: doit versions <project> | doit version show|add|set|join|leave|state|remove <project> <number> (doit help)";
+const USAGE = "Usage: doit versions <project> | doit version show|commits|add|set|join|leave|state|remove <project> <number> (doit help)";
 const HINTS = {
   "fix-or-feature": `--fix says it is a fix; --anyway "<reason>" adds it as a new feature.\nAsk Tabu in chat before --anyway.`,
   outsiders: "Answer each with --join EPIC-nnn,... or --wait EPIC-nnn,...",
@@ -38,7 +38,7 @@ export class VersionCli {
 
   version(pos, flags) {
     const [sub, project, number, ...rest] = pos;
-    if (!["show", "add", "set", "join", "leave", "state", "remove"].includes(sub)) throw new Error(USAGE);
+    if (!["show", "commits", "add", "set", "join", "leave", "state", "remove"].includes(sub)) throw new Error(USAGE);
     need(project, "project");
     need(number, "version number");
     this[sub](project, number, rest, flags);
@@ -64,6 +64,15 @@ export class VersionCli {
     for (const c of v.checklist) this.print(`${c.ok ? "ok  " : "open"}  ${c.label}${c.ok ? "" : `: ${c.items.join(", ")}`}`);
     if (v.log.length) this.print("\nLog:");
     for (const l of v.log) this.print(`${l.at}  ${l.kind}  ${l.ref ?? ""}  ${l.text}`);
+  }
+
+  commits(project, number) {
+    const { groups, other, note } = this.board.versionCommits(project, number);
+    const rows = list => { for (const c of list) this.print(`  ${c.hash}  ${c.date}  ${c.subject}`); };
+    if (note) this.print(note);
+    for (const g of groups) { this.print(`\n${g.epic}  ${g.name} (${g.commits.length})`); rows(g.commits); }
+    if (other.length) { this.print(`\nNot in this version (${other.length})`); rows(other); }
+    if (!note && !groups.length && !other.length) this.print("No commits");
   }
 
   add(project, number, rest, flags) {

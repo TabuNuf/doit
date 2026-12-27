@@ -153,7 +153,7 @@ Versions (EPIC-040; Design.md, section Versions):
 - `domain/versionView.js`: `versionView`, everything an interface shows of one version (progress, days left, what holds it, the checklist, the outsiders, the log), with `openTasksOf`, `featuresAdded` and `daysLeft`, which the desk uses too. Pure.
 - `domain/versionLookup.js`: finding a version in a project's list, or refusing: `findVersion`, `unreleased`, `freeNumber`, `nextPlanned` and `freeMinor`. Pure; `VersionDesk` and `FixesDesk` share it.
 - `domain/fixesDesk.js` (EPIC-042): `FixesDesk`, the epic `Fixes for <number>` of every version: `ensure` finds or makes it, `fill` does so for every unreleased version of a project, `renumber`, `drop` (with a removed version), `guardStays` (refuses parking and closing by hand), `file` (a quick fix, or an open task moved from another epic, in the version it picks) and `release` (moves open fixes on, closes the epic). The flag `epics.fixes` marks the epic, never its name.
-- `domain/versionCommits.js` (EPIC-042): `versionCommits`, a version's commits grouped by epic with the rest apart, and `commitRange`, where they start and end. Pure.
+- `domain/versionCommits.js` (EPIC-042): `versionCommits`, a version's commits grouped by epic with the rest apart, and `commitRange`, where they start and end, both pure; `readCommits` reads them through the `GitLog` port for `Board.versionCommits`.
 - `store/gitLog.js` (EPIC-042): `GitLog`, the port that reads a project's labels, branches and commits with `git`. Read only.
 - The four desks do not know each other. `Board` composes them and hands each the functions it needs: the guards to `EpicDesk` and `TaskDesk`; the epic moves, the adding of an epic and a task and the Fixes epic's part of a version's changes to `VersionDesk`; the adding and reopening of an epic and the reading, adding, writing and archiving of a task to `FixesDesk`, behind `Board.addFix`; for a release also the adding of a version, the logging on it and the closing of an epic, while `VersionDesk` is handed `release` itself.
 - `store/sqliteVersions.js`: `SqliteVersions`, the versions port on `board.db`: the versions, which epic is in which (`epics.version`) and each version's log.
@@ -269,7 +269,7 @@ classDiagram
   class VersionCli { +versions() +version(pos, flags) }
   class VersionLookup { +findVersion() +unreleased() +freeNumber() +nextPlanned() +freeMinor() }
   class FixesDesk { +ensure() +fill() +renumber() +drop() +guardStays() +file() +release() }
-  class VersionCommits { +versionCommits() +commitRange() }
+  class VersionCommits { +readCommits() +versionCommits() +commitRange() }
   class GitLog { +refs(project) +commits(project, range) }
   class FixCli { +fix(pos, flags) }
   class VersionRoutes

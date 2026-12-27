@@ -17,11 +17,13 @@ import { VersionDesk } from "./versionDesk.js";
 import { FixesDesk } from "./fixesDesk.js";
 import { loadTasks } from "./taskLoader.js";
 import { boardView } from "./boardView.js";
+import { readCommits } from "./versionCommits.js";
 
 export class Board {
-  /** `versions` is the versions port (SqliteVersions); a board without one keeps no versions. */
-  constructor(source, now = () => new Date(), record = () => {}, versions = null) {
+  /** `versions` is the versions port (SqliteVersions); a board without one keeps no versions. `git` reads commits (GitLog). */
+  constructor(source, now = () => new Date(), record = () => {}, versions = null, git = null) {
     this.source = source;
+    this.git = git;
     this.now = now;
     this.record = record;
     this.tasks = new TaskDesk(source, now, record, (...late) => this.versions.guardTask(...late));
@@ -85,7 +87,6 @@ export class Board {
 
   /** Archives what is past its deadline or past the completed retention. Returns how many. */
   sweep(projectIds) { return this.sweepTasks(projectIds).length; }
-
   /** The sweep, returning the refs it archived. */
   sweepTasks(projectIds = this.projects().map(p => p.id)) {
     const today = stamp(this.now()).slice(0, 10);
@@ -104,7 +105,6 @@ export class Board {
 
   /** One epic's document as text, for reading. Any epic, parked and completed ones too. */
   epicDocument(project, epicId) { this.#requireProject(project); return this.epics.document(project, epicId); }
-
   /** An epic's text (or one section of it), written whole, by section or appended to (EpicDesk). */
   epicText(project, epicId, name) { this.#requireProject(project); return this.epics.text(project, epicId, name); }
   setEpicText(project, epicId, text, name) { this.#requireProject(project); this.epics.setText(project, epicId, text, name); }
@@ -112,7 +112,6 @@ export class Board {
 
   /** Archives the epic's done tasks and completes it; archived also writes its Archived line. Returns how many tasks. */
   closeEpic(project, epicId, archived = false) { this.#requireProject(project); return this.epics.close(project, epicId, archived); }
-
   /** Moves an epic to open, parked, completed or archived. Returns {moved, restoredTasks, archivedTasks}. */
   moveEpic(project, epicId, to) { this.#requireProject(project); return this.epics.move(project, epicId, to, this.settings().keepCompletedDays); }
 
@@ -180,6 +179,7 @@ export class Board {
   leaveVersion(project, number, epicId) { return this.#versions(project).leave(project, number, epicId); }
   setVersionState(project, number, to, options) { return this.#versions(project).setState(project, number, to, options); }
   laterVersion(project, number, what) { return this.#versions(project).later(project, number, what); }
+  versionCommits(project, number) { return readCommits(this.git, this.showVersion(project, number), this.projects().find(p => p.id === project), () => this.#load(project, false).epics); }
 
   #versions(project) { this.#requireProject(project); return this.versions; }
 
