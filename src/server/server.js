@@ -4,6 +4,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { epicRoutes } from "./epicRoutes.js";
+import { versionRoutes } from "./versionRoutes.js";
 import { contactRoutes } from "./contactRoutes.js";
 import { gameRoutes } from "./gameRoutes.js";
 import { festivalRoutes } from "./festivalRoutes.js";
@@ -50,6 +51,7 @@ export class HttpServer {
       ["GET", /^\/api\/claude$/, q => this.claude.panes(q.get("project") || "all")],
       ["PUT", /^\/api\/settings$/, (q, b) => { this.board.setKeepDays(b.keepCompletedDays); return this.board.settings(); }],
       ...epicRoutes(board),
+      ...versionRoutes(board),
       ...(contacts ? contactRoutes(contacts) : []),
       ...(festivals ? festivalRoutes(festivals) : []),
       ...(mailroom ? mailRoutes(mailroom) : []),
@@ -105,7 +107,8 @@ export class HttpServer {
         const body = method === "GET" ? {} : await readJson(req);
         return json(res, 200, await fn(url.searchParams, body, m));
       } catch (e) {
-        return json(res, e.status || 400, { error: e.message });
+        // A refusal that asks something carries `ask` and `facts` for the dialog; JSON leaves them out when absent.
+        return json(res, e.status || 400, { error: e.message, ask: e.ask, facts: e.facts });
       }
     }
     json(res, 404, { error: "No such API route" });

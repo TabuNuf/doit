@@ -87,12 +87,13 @@ export class Board {
   /** Moves an epic to open, parked, completed or archived. Returns {moved, restoredTasks, archivedTasks}. */
   moveEpic(project, epicId, to) { this.#requireProject(project); return this.epics.move(project, epicId, to, this.settings().keepCompletedDays); }
 
-  /** Everything the board page shows for one project or "all", with each project's page facts in `pages`. */
+  /** Everything the board page shows for one project or "all", with each project's page facts in `pages` and versions in `versions`. */
   view({ project = "all", archived = false, hidden = false } = {}) {
     const ids = this.#projectIds(project);
     this.sweep(ids);
     const today = stamp(this.now()).slice(0, 10), keep = this.settings().keepCompletedDays;
-    const shown = boardView({ ids, source: this.source, load: (id, a) => this.#load(id, a), today, keep, archived, hidden });
+    const versionsOf = this.versions.store && ((id, loaded) => this.versions.list(id, loaded));
+    const shown = boardView({ ids, source: this.source, load: (id, a) => this.#load(id, a), versionsOf, today, keep, archived, hidden });
     return { projects: this.projects(), settings: this.settings(), efforts: EFFORTS, ...shown };
   }
 

@@ -57,8 +57,8 @@ export class ClaudeView {
   /** Sweeps, then writes the morning report across all projects to the activity log as one block. Changes nothing else. Returns its lines. */
   morning() {
     const swept = this.board.sweepTasks();
-    const { tasks } = this.board.view({ project: "all" });
-    const versions = this.board.projects().flatMap(p => this.board.listVersions(p.id).filter(v => v.running).map(v => ({ project: p.id, ...v })));
+    const { tasks, versions: all } = this.board.view({ project: "all" });
+    const versions = Object.entries(all).flatMap(([project, list]) => list.filter(v => v.running).map(v => ({ project, ...v })));
     const lines = morningReport({ swept, tasks, today: stamp(this.now()).slice(0, 10), versions });
     if (this.outreach) lines.push(...outreachLines(this.outreach.week()));
     this.activity.record(...lines.map(what => ({ ref: "morning", what })));

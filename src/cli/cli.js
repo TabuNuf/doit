@@ -92,8 +92,7 @@ const COMMANDS = {
     const project = need(pos[0], "doit epics <project>");
     const { epics, parkedEpics } = this.board.view({ project });
     const today = new Date().toLocaleDateString("sv");
-    const numbers = new Map(this.board.listVersions(project).flatMap(v => v.epics.map(x => [x.id, v.number])));
-    for (const e of [...epics, ...parkedEpics]) this.print(`${e.id}  ${e.status.padEnd(7)} ${e.done}/${e.total}  ${e.name}${e.deadline && e.deadline < today ? "  (deadline passed)" : ""}${numbers.has(e.id) ? `  in ${numbers.get(e.id)}` : ""}`);
+    for (const e of [...epics, ...parkedEpics]) this.print(`${e.id}  ${e.status.padEnd(7)} ${e.done}/${e.total}  ${e.name}${e.deadline && e.deadline < today ? "  (deadline passed)" : ""}${e.version ? `  in ${e.version}` : ""}`);
   },
 
   epic(pos, flags) {

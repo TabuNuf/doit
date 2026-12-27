@@ -30,5 +30,5 @@ export function setup(t) {
     assert.equal(snapshot(), before);
     return error;
   };
-  return { board, epic, finish, status, v, refused, tasksOf };
+  return { board, home, epic, finish, status, v, refused, tasksOf };
 }
