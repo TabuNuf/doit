@@ -1,5 +1,5 @@
 // BoardExport: everything of the projects as plain files with relative links, so nothing stays locked in Doit.
-// It only reads the board's source port and the MediaLibrary; the folder port reads the docs and writes the target:
+// It only reads the board's source port, the versions port and the MediaLibrary; the folder port reads the docs and writes the target:
 // check(target) -> the folder, docsFiles(project) -> {files: [{path, file}], leftOut} or null, read(file), write(folder, {texts, copies}).
 
 import { MediaError, mediaRefs } from "./media.js";
@@ -32,7 +32,9 @@ const headed = (label, value) => (value ? `${label}: ${value}\n` : "");
 const title = s => s.replace(/[\\[\]]/g, "\\$&");
 
 export class BoardExport {
-  constructor(source, library, folder) {
+  /** `versions` is the versions port; without one no versions.md is written. */
+  constructor(source, library, folder, versions = null) {
+    this.versions = versions;
     this.source = source;
     this.library = library;
     this.folder = folder;
@@ -79,8 +81,25 @@ export class BoardExport {
     const { epics, tasks } = loadTasks(this.source, id, true);
     for (const epic of epics) this.#epic(run, id, dir, epic, tasks.filter(t => t.epic === epic.id));
     for (const task of tasks) this.#task(run, id, dir, task, epics.find(e => e.id === task.epic));
+    this.#versionsFile(run, project, dir, epics);
     count.epics = epics.length;
     count.tasks = tasks.length;
+  }
+
+  /** versions.md: every version by number with its epics and its log, oldest first; none without a version. */
+  #versionsFile(run, project, dir, epics) {
+    const all = this.versions?.all(project.id) ?? [];
+    if (!all.length) return;
+    const to = `${dir}/versions.md`;
+    const line = (text, number) => this.#rewrite(run, text, to, { project: project.id, kind: "version", id: number, part: "text" }).replace(/\s*\n\s*/g, " ");
+    const blocks = all.map(v => {
+      const fields = [["State", v.state], ["Goal", line(v.goal, v.number)], ["Target", v.target], ["Created", v.created], ["Locked", v.locked],
+        ["Stabilizing", v.stabilizing], ["Released", v.released], ["Shipped around", line(v.around, v.number)]].filter(([, x]) => x).map(([k, x]) => `- ${k}: ${x}\n`).join("");
+      const mine = epics.filter(e => e.version === v.id).map(e => `- [${e.id} ${title(e.name)}](${relativeLink(to, `${dir}/Epics/${e.id}.md`)})`).join("\n");
+      const log = [...this.versions.log(project.id, v.id)].reverse().map(l => `- ${l.at} · ${l.kind}${l.ref ? ` · ${l.ref}` : ""}: ${line(l.text, v.number)}`).join("\n");
+      return `## ${v.number}\n\n${fields}\n### Epics\n\n${mine || "None."}\n\n### Log\n\n${log || "Nothing."}\n`;
+    });
+    run.texts.push({ to, text: `# Versions of ${project.name}\n\n${blocks.join("\n")}` });
   }
 
   #epic(run, project, dir, epic, tasks) {

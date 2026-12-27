@@ -80,6 +80,37 @@ test("two projects are exported and every link points at a file in the result", 
   assert.deepEqual(fs.readdirSync(s.root).filter(n => n.startsWith(".doit-export")), []);
 });
 
+test("versions.md holds a released and a running version with links that resolve, and the export writes nothing to the board", async t => {
+  const s = await fresh(t);
+  s.board.addVersion("game", { number: "1.1.0", goal: "Ship ![a](media:game/a.png)", target: "2027-01-31" });
+  s.board.addVersion("game", { number: "1.0.0" });
+  s.board.joinVersion("game", "1.0.0", "EPIC-013");
+  s.board.joinVersion("game", "1.1.0", "EPIC-014");
+  s.board.setEpicStatus("game", "EPIC-014", "Planned");
+  for (const [number, to] of [["1.0.0", "Locked"], ["1.0.0", "Stabilizing"], ["1.0.0", "Released"], ["1.1.0", "Locked"]])
+    s.board.setVersionState("game", number, to, { reason: "as is", wait: [], join: [] });
+  const state = () => JSON.stringify([s.board.listVersions("game"), s.board.list({ project: "game", state: "archived" })]);
+  const before = state();
+  s.board.setProjectVersions("two", false);
+  const got = s.run(s.to);
+  assert.equal(got.code, 0, got.err + got.out);
+  assert.equal(state(), before);
+  const text = fs.readFileSync(path.join(s.to, "game", "versions.md"), "utf8");
+  assert.match(text, /## 1\.0\.0\n\n- State: Released\n[^]*- Released: [^]*- Shipped around: as is\n[^]*\[EPIC-013 [^\]]*\]\(Epics\/EPIC-013\.md\)[^]*## 1\.1\.0\n\n- State: Locked\n- Goal: Ship !\[a\]\(Media\/a\.png\)\n- Target: 2027-01-31\n[^]*\(Epics\/EPIC-014\.md\)/);
+  const log = text.split("## 1.0.0")[1].split("## 1.1.0")[0];
+  assert.ok(log.indexOf("state · Locked") < log.indexOf("state · Released"), "oldest first");
+  for (const [from, to] of links(s.to)) assert.ok(fs.statSync(to, { throwIfNoEntry: false })?.isFile(), `${from}: ${to}`);
+  assert.ok(!fs.existsSync(path.join(s.to, "two", "versions.md")));
+});
+
+test("a project with versions turned off still takes them along", async t => {
+  const s = await fresh(t);
+  s.board.addVersion("game", { number: "1.0.0" });
+  s.board.setProjectVersions("game", false);
+  assert.equal(s.run(s.to).code, 0);
+  assert.match(fs.readFileSync(path.join(s.to, "game", "versions.md"), "utf8"), /## 1\.0\.0/);
+});
+
 test("one project takes another's referred file along; a missing one is listed and exits 1", async t => {
   const s = await fresh(t);
   put(path.join(s.docs, "Gone.md"), "![g](media:game/gone.png)\n");
