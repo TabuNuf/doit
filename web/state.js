@@ -15,7 +15,7 @@ export const S = {
   gm: { list: null, tags: { genres: [], keywords: [] }, f: { genre: "", keyword: "", scale: "", stage: "", store: "", rating: "", reviews: "", covered: "", comp: "", similar: "", noFacts: "" }, sort: null, sel: null, detail: null, compOpen: false },
   settings: { open: false, profiles: [], msg: "" },
   colMenu: "", sel: null, descEdit: null, font: 15, newProj: false, newTask: false, newEpic: null, projectPage: null, pp: {}, ppParkedOpen: {}, epicView: null, epicEdit: null, epicFold: {}, epicOpen: {}, data: null, npErr: "",
-  version: null, newVersion: null, vFold: {},
+  version: null, newVersion: null, vFold: {}, dialog: null,
 };
 try { S.mk.sort = JSON.parse(localStorage.getItem("doit.contacts.sort") || "null"); } catch { /* storage off or unreadable */ }
 try { S.gm.sort = JSON.parse(localStorage.getItem("doit.games.sort") || "null"); } catch { /* storage off or unreadable */ }
@@ -70,7 +70,8 @@ export async function upload(project, name, blob) {
 
 async function answer(res) {
   const data = await res.json().catch(() => ({ error: "The server sent something unreadable" }));
-  if (!res.ok) throw new Error(data.error || res.statusText);
+  // A question from the server carries what to ask and the facts for the dialog.
+  if (!res.ok) throw Object.assign(new Error(data.error || res.statusText), { status: res.status, ask: data.ask, facts: data.facts });
   return data;
 }
 
@@ -80,7 +81,7 @@ const NON_TEXT = ["checkbox", "radio", "range", "button", "submit", "reset", "fi
 export function reloadHeld(state, active, dragging = false) {
   const tag = active && active.tagName;
   const typing = tag === "TEXTAREA" || (tag === "INPUT" && !NON_TEXT.includes(active.type));
-  return Boolean(typing || dragging || state.newProj || state.newTask || state.newEpic !== null || state.newVersion || state.fOpen || state.projOpen || state.colMenu
+  return Boolean(typing || dragging || state.newProj || state.newTask || state.newEpic !== null || state.newVersion || state.dialog || state.fOpen || state.projOpen || state.colMenu
     || (state.view === "board" && state.docs.active && (state.docs.editing || (state.docs.file && state.media?.renaming))) || (state.view === "marketing" && (state.mk.touchOpen || state.mk.fitOpen || state.mk.newCampaign)));
 }
 

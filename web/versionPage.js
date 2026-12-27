@@ -2,7 +2,8 @@
 // A Released version is read only.
 
 import { S, esc, api, load, toast, redraw, progressBar, fmtDate, keyOf, shownTasks } from "./state.js";
-import { versionsOf, daysText } from "./versionList.js";
+import { versionsOf, daysText, versionUrl } from "./versionList.js";
+import { attempt } from "./versionDialogs.js";
 import { whoChip } from "./chips.js";
 
 /** The version `S.version` names, or null; one that has gone is forgotten. */
@@ -83,8 +84,6 @@ export function versionPane({ project, v }, tools) {
     ${v.state === "Planned" ? `<button class="v-quiet" data-v-remove>Remove version</button>` : ""}</div></div></section>`;
 }
 
-export const versionUrl = (project, number) => `/api/versions/${encodeURIComponent(project)}/${encodeURIComponent(number)}`;
-
 /** Sends a change, then reloads; a refusal shows as the toast and the stored values come back. Focus stays in its field. */
 async function send(method, path, body, after) {
   const focused = document.activeElement?.id;
@@ -102,7 +101,7 @@ export function versionClick(d) {
   else if ("vBack" in d) {
     const reason = prompt(`Why does ${v.number} go back to ${previousState(v)}?`);
     if (reason?.trim()) send("POST", `${url}/state`, { to: previousState(v), reason });
-  } else if (d.vOut) send("POST", `${url}/leave`, { epic: d.vOut });
+  } else if (d.vOut) attempt({ method: "POST", path: `${url}/leave`, body: { epic: d.vOut }, project, what: { epic: d.vOut } });
   else if ("vRemove" in d) {
     if (confirm(`Remove ${v.number}? Its epics stay, in no version.`)) send("DELETE", url, undefined, () => { S.version = null; });
   } else return false;
@@ -117,7 +116,7 @@ export function versionChange(ev) {
   const shown = shownVersion();
   if (!shown) return true;
   const { project, v } = shown, url = versionUrl(project, v.number);
-  if (id === "v-add") { if (value) send("POST", `${url}/join`, { epic: value }); }
+  if (id === "v-add") { if (value) attempt({ method: "POST", path: `${url}/join`, body: { epic: value }, project, what: { epic: value }, revert: true }); }
   else send("PATCH", url, { [field]: value.replace(/\s*\n\s*/g, " ").trim() }, r => { S.version = `${project}/${r.number}`; });
   return true;
 }

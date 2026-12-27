@@ -8,6 +8,7 @@ import { loadProjectPage, pageProject } from "./projectPage.js";
 import { openEpic, closeEpic, addContacts, epicClick, epicInput, epicChange } from "./epicView.js";
 import { toggleFold } from "./epicList.js";
 import { versionListClick } from "./versionList.js";
+import { attempt, dialogClick, dialogInput, dialogKey } from "./versionDialogs.js";
 import { versionClick, versionChange, versionInput, versionSubmit } from "./versionPage.js";
 import { docsClick, docsInput, docsLeave, leavesLayout, refreshDocs } from "./docsView.js";
 import { mediaClick, mediaError } from "./mediaView.js";
@@ -25,6 +26,7 @@ const refreshView = () => S.view === "board" ? refreshDocs().then(() => { const 
 /* ---------- Events ---------- */
 
 document.addEventListener("click", ev => {
+  if (dialogClick(ev.target)) return;
   if (appSettingsClick(ev.target)) return;
   const b = ev.target.closest("button, .row, tr[data-id]");
   if ("editdesc" in (b?.dataset || {}) || (ev.target.closest(".desc-view") && !ev.target.closest("a, img, video, .mdlink, .media-missing"))) return editDescription();
@@ -97,12 +99,15 @@ document.addEventListener("submit", ev => {
   } else if (f.id === "nt") {
     const [project, epic] = $("#nt-epic").value.split("/");
     const body = { project, epic, title: $("#nt-title").value, type: $("#nt-type").value, owner: $("#nt-owner").value };
-    act(async () => { const t = await api("POST", "/api/tasks", body); S.newTask = false; S.sel = keyOf(t); S.tab = "open"; });
+    // The form stays until the task is written, in case a version asks about it first.
+    const { title, type, owner } = body;
+    attempt({ method: "POST", path: "/api/tasks", body, project, what: { task: { title, type, owner } },
+      done: (t, later) => { S.newTask = false; if (!later) { S.sel = keyOf(t); S.tab = "open"; } } });
   }
 });
 
 document.addEventListener("keydown", ev => {
-  if (appSettingsKey(ev) || marketingKey(ev)) return;
+  if (dialogKey(ev) || appSettingsKey(ev) || marketingKey(ev)) return;
   const r = ev.target.closest && ev.target.closest(".row");
   if (r && (ev.key === "Enter" || ev.key === " ") && ev.target === r) { ev.preventDefault(); S.sel = r.dataset.id; docsLeave({ id: 1 }); render(); }
   if (r && ev.altKey && (ev.key === "ArrowUp" || ev.key === "ArrowDown") && r.draggable) { ev.preventDefault(); nudge(r.dataset.id, ev.key === "ArrowUp" ? -1 : 1); }
@@ -110,7 +115,7 @@ document.addEventListener("keydown", ev => {
 });
 
 document.addEventListener("input", ev => {
-  if (docsInput(ev) || epicInput(ev) || fileInput(ev) || settingsInput(ev) || versionInput(ev)) return;
+  if (dialogInput(ev) || docsInput(ev) || epicInput(ev) || fileInput(ev) || settingsInput(ev) || versionInput(ev)) return;
   if (ev.target.id !== "q") return;
   S.q = ev.target.value;
   const pos = ev.target.selectionStart;

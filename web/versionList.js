@@ -13,6 +13,8 @@ export const compareNumbers = (a, b) => {
 
 export const daysText = d => `${Math.abs(d)} ${Math.abs(d) === 1 ? "day" : "days"} ${d < 0 ? "late" : "left"}`;
 
+export const versionUrl = (project, number) => `/api/versions/${encodeURIComponent(project)}/${encodeURIComponent(number)}`;
+
 /** Running first (a minor or major before a patch), then by number. */
 const order = v => v.running ? (v.type === "patch" ? 1 : 0) : 2;
 

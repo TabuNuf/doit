@@ -3,6 +3,7 @@
 import { S, esc, api, act, toast, redraw, fmtDate, load } from "./state.js";
 import { ASK } from "./epicMove.js";
 import { epicPage } from "./epicPage.js";
+import { attempt } from "./versionDialogs.js";
 import { uploading, uploadsDone } from "./mediaDrop.js";
 
 /** Filters the list to the epic and shows its document in the Detail pane. */
@@ -35,8 +36,19 @@ export const setEpicProp = async (key, prop, value) => {
   } catch (e) { toast(e.message); redraw(); }
 };
 
+/** Puts the epic in a version, or in none; a running one asks first. */
+function setVersion(key, version) {
+  const [project, id] = key.split("/");
+  attempt({ method: "POST", path: `${urlOf(project, id)}/set`, body: { version }, project, what: { epic: id }, revert: true,
+    done: async () => { S.epicView = await api("GET", urlOf(project, id)); } });
+}
+
 /** A change on one of the properties box's controls. */
 export function epicChange(ev) {
+  if (ev.target.id === "ep-version" && S.epicView) {
+    setVersion(S.epic || `${S.epicView.project}/${S.epicView.id}`, ev.target.value);
+    return true;
+  }
   const prop = { "ep-state": "state", "ep-dl": "deadline", "ep-after": "after" }[ev.target.id];
   if (!prop || !S.epicView) return false;
   setEpicProp(S.epic || `${S.epicView.project}/${S.epicView.id}`, prop, ev.target.value.trim());
