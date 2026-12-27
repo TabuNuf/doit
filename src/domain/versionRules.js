@@ -140,7 +140,8 @@ const ids = list => list.map(x => x.id);
 
 /** What stands between a version and its release: three lines for a patch, six for a minor or major. */
 export function shipChecklist(version, epics, tasks, versions) {
-  const inside = epics.filter(e => e.version === version.id);
+  // A parked or closed epic's open tasks are hidden and hold nothing.
+  const inside = epics.filter(e => e.version === version.id && epicIsOpen(e));
   const open = inside.flatMap(e => openOf(e, tasks));
   const checks = inside.flatMap(e => openOf(e, tasks).filter(t => t.id === e.check || (isTesting(t) && t.title.trim() === "Check in play")));
   const lines = [

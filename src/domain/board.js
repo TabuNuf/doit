@@ -13,16 +13,24 @@ import { EFFORTS, parseRef, matchesState } from "./task.js";
 import { archiveReason, stamp, checkKind, checkMarketed, DEFAULT_KEEP_DAYS } from "./rules.js";
 import { TaskDesk } from "./taskDesk.js";
 import { EpicDesk } from "./epicDesk.js";
+import { VersionDesk } from "./versionDesk.js";
 import { loadTasks } from "./taskLoader.js";
 import { boardView } from "./boardView.js";
 
 export class Board {
-  constructor(source, now = () => new Date(), record = () => {}) {
+  /** `versions` is the versions port (SqliteVersions); a board without one keeps no versions. */
+  constructor(source, now = () => new Date(), record = () => {}, versions = null) {
     this.source = source;
     this.now = now;
     this.record = record;
     this.tasks = new TaskDesk(source, now, record);
     this.epics = new EpicDesk(source, now, record, (task, what) => this.tasks.write(task, what));
+    this.versions = new VersionDesk(source, versions, now, record, {
+      reopen: (project, epicId) => this.moveEpic(project, epicId, "open"),
+      setPlanned: (project, epicId) => this.epics.setHeader(project, epicId, "Status", "Planned"),
+      addEpic: (project, name) => this.epics.add(project, name, "Planned"),
+      addTask: input => this.tasks.add(input),
+    });
   }
 
   projects() { return this.source.projects(); }
@@ -118,6 +126,19 @@ export class Board {
 
   /** The ref, once its project is known. */
   #ref(ref) { this.#requireProject(parseRef(ref).project); return ref; }
+
+  /** Versions (VersionDesk): each checks the project, then passes on. A question or refusal is an error with status 409. */
+  listVersions(project) { return this.#versions(project).list(project); }
+  showVersion(project, number) { return this.#versions(project).show(project, number); }
+  addVersion(project, fields) { return this.#versions(project).add(project, fields); }
+  setVersion(project, number, fields) { return this.#versions(project).set(project, number, fields); }
+  removeVersion(project, number) { this.#versions(project).remove(project, number); }
+  joinVersion(project, number, epicId, answer) { return this.#versions(project).join(project, number, epicId, answer); }
+  leaveVersion(project, number, epicId) { return this.#versions(project).leave(project, number, epicId); }
+  setVersionState(project, number, to, options) { return this.#versions(project).setState(project, number, to, options); }
+  laterVersion(project, number, what) { return this.#versions(project).later(project, number, what); }
+
+  #versions(project) { this.#requireProject(project); return this.versions; }
 
   #load(projectId, archived) { return loadTasks(this.source, projectId, archived); }
 

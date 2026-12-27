@@ -12,7 +12,7 @@
 
 import { check, epicIsOpen } from "./task.js";
 import { EpicMoves, placeOf } from "./epicMoves.js";
-import { stamp, DEFAULT_KEEP_DAYS } from "./rules.js";
+import { stamp, checkDate, DEFAULT_KEEP_DAYS } from "./rules.js";
 import { loadTasks } from "./taskLoader.js";
 import { section, replaceSection, appendToSection } from "./epicText.js";
 import { activation } from "./epicLimit.js";
@@ -59,7 +59,7 @@ export class EpicDesk {
     const today = stamp(this.now()).slice(0, 10);
     const from = placeOf(epic, today, keepDays);
     if (state !== undefined) check(STATES, state, "state");
-    const date = deadline === undefined ? undefined : this.#deadline(deadline);
+    const date = deadline === undefined ? undefined : checkDate(deadline, "deadline");
     const link = after === undefined ? undefined : this.#after(project, epicId, after, epics);
     // A closed epic keeps no header line writes, so After waits until it is open again.
     const place = state === undefined ? from : { Completed: "completed", Archived: "archived" }[state] ?? "open";
@@ -84,14 +84,6 @@ export class EpicDesk {
     if (state === "Active") this.#limit(project, id);
     this.move(project, id, "open", keepDays);
     return state === "Active" ? this.setStatus(project, id, "Active").warning : null;
-  }
-
-  #deadline(value) {
-    const text = String(value ?? "").trim();
-    if (!text) return null;
-    const [y, m, d] = text.split("-").map(Number), date = new Date(y, m - 1, d);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(text) || date.getMonth() !== m - 1 || date.getDate() !== d) throw new Error("deadline must be a date, YYYY-MM-DD, or empty");
-    return text;
   }
 
   #after(project, epicId, value, epics) {

@@ -31,6 +31,15 @@ export function checkMarketed(value) {
   throw new Error(`Marketed must be yes or no: ${value}`);
 }
 
+/** A date as YYYY-MM-DD, or null when empty; anything else is refused by `name`. */
+export function checkDate(value, name) {
+  const text = String(value ?? "").trim();
+  if (!text) return null;
+  const [y, m, d] = text.split("-").map(Number), date = new Date(y, m - 1, d);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text) || date.getMonth() !== m - 1 || date.getDate() !== d) throw new Error(`${name} must be a date, YYYY-MM-DD, or empty`);
+  return text;
+}
+
 /** Whole days from date a to date b, both "YYYY-MM-DD" (or longer, the date part is used). */
 export function daysBetween(a, b) {
   const d = s => Date.UTC(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)));

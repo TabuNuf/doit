@@ -150,6 +150,7 @@ Versions (EPIC-040; Design.md, section Versions):
 - `domain/taskDesk.js`: `TaskDesk`, the Board's task writes, split out of `board.js`: `get`, `add`, `update`, `move` (via `TaskMover`), `comment`, `archive` and `write` (the task and its log line, which `EpicDesk` is handed for its moves). Over the source port; it holds the `DoneNotifier`.
 - `domain/versionRules.js`: every version rule, pure, over plain versions, epics and tasks: numbers and types (`parseNumber`, `typeOf`, `compareNumbers`, `nextMinor`, `cutFrom`), what runs (`isRunning`, `holds`: a running minor or major, never a patch), `stateMove`, the question (`asks`), the warning's text (`lateWarning`), `outsiders` and `shipChecklist`.
 - `domain/versionDesk.js`: `VersionDesk`, plans a version, moves it through its states, puts epics in and out, and guards other writes: `guardActive(project, epic)` throws when an epic outside the running version would be set Active, `guardTask(project, epic, task, answer)` asks about a task in a Stabilizing version. A question or refusal is an error with `status` 409 and, for a question, `ask` and `facts`. Over the board's source port and the versions port.
+- `domain/versionView.js`: `versionView`, everything an interface shows of one version (progress, days left, what holds it, the checklist, the outsiders, the log), with `openTasksOf`, `featuresAdded` and `daysLeft`, which the desk uses too. Pure.
 - The three desks do not know each other. `Board` composes them and hands each the functions it needs: the guards to `EpicDesk` and `TaskDesk`, the epic moves and the adding of an epic and a task to `VersionDesk`.
 - `store/sqliteVersions.js`: `SqliteVersions`, the versions port on `board.db`: the versions, which epic is in which (`epics.version`) and each version's log.
 - `cli/versionCli.js`: `VersionCli`, `versions` and `version ...`, apart from `cli.js` for its line guard. `server/versionRoutes.js`: `/api/versions/<project>/...` over the Board; the page reads versions from `Board.view`, which gets them from `VersionDesk`.
@@ -265,7 +266,10 @@ classDiagram
   class VersionRoutes
   Board --> TaskDesk
   Board --> VersionDesk
+  class VersionView { +versionView() +openTasksOf() +featuresAdded() +daysLeft() }
   VersionDesk ..> VersionRules
+  VersionDesk ..> VersionView
+  VersionView ..> VersionRules
   VersionDesk --> SqliteVersions : port
   VersionDesk --> SqliteBoard : port
   SqliteVersions --> BoardDb
