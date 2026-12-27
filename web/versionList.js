@@ -2,7 +2,7 @@
 // Folds are kept per browser.
 
 import { S, esc, redraw, progressBar, freeze, leftOut } from "./state.js";
-import { epicBtn } from "./epicList.js";
+import { epicBtn, newEpic } from "./epicList.js";
 
 export const versionsOf = project => S.data?.versions?.[project] || [];
 
@@ -40,7 +40,7 @@ function versionRow(project, v, epics) {
       <span class="t"><b>${esc(v.number)}</b><span class="n">${v.done}/${v.total}</span></span>
       <span class="t"><span class="estate${v.running ? " running" : ""}">${esc(v.state)}</span>${days}</span>
       ${v.running ? progressBar(pct, { select: false }) : ""}</button></div>
-    <div class="sec-body vbody"${open ? "" : " hidden"}>${mine.map(epicBtn).join("") || empty}</div></div>`;
+    <div class="sec-body vbody"${open ? "" : " hidden"}>${mine.map(epicBtn).join("") || empty}${v.state === "Planned" ? newEpic(project, v.number) : ""}</div></div>`;
 }
 
 /** The + New version button, or its form; what is typed stays in `S.newVersion` across redraws. */

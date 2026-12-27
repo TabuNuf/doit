@@ -1,16 +1,14 @@
 // The Board's left pane: per project, an Epics headline over the epics and a Docs headline over the doc tree.
 
 import { S, esc, projects, proj, color } from "./state.js";
-import { epicBtn, epicSections } from "./epicList.js";
+import { epicBtn, epicSections, newEpic } from "./epicList.js";
 import { treeHtml } from "./docsView.js";
 import { mediaSection } from "./mediaList.js";
 import { gearButton, settingsShown } from "./projectSettings.js";
 import { versionsOf, versionList, newVersion } from "./versionList.js";
 
 function epics(p) {
-  const adding = S.newEpic === p.id
-    ? `<form class="inline-add" data-epicform="${esc(p.id)}"><input id="ne-name" placeholder="Epic name" aria-label="Epic name"><button type="submit">Add</button></form>`
-    : `<button class="addbtn" data-newepic="${esc(p.id)}">+ New epic</button>`;
+  const adding = newEpic(p.id);
   const open = S.data.epics.filter(e => e.project === p.id);
   const more = p.versions === false ? "" : newVersion(p.id);
   const area = versionsOf(p.id).length ? versionList(p.id, open, adding)

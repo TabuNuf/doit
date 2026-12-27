@@ -14,6 +14,14 @@ export function epicBtn(e) {
     ${progressBar(pct, { select: false, tag: "div" })}</button>`;
 }
 
+/** The + New epic button, or its form; with a `number` the epic goes in that version. `S.newEpic` holds the open form's key. */
+export function newEpic(project, number = "") {
+  const key = number ? `${project}/${number}` : project;
+  return S.newEpic === key
+    ? `<form class="inline-add" data-epicform="${esc(key)}"><input id="ne-name" placeholder="Epic name" aria-label="Epic name"><button type="submit">Add</button></form>`
+    : `<button class="addbtn" data-newepic="${esc(key)}">+ New epic</button>`;
+}
+
 export const SECTIONS = [["parked", "Parked"], ["completed", "Completed"], ["archived", "Archived"]];
 const foldKey = (project, sec) => `${project}/${sec}`;
 export const isFolded = (project, sec) => !S.epicFold[foldKey(project, sec)];

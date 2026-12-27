@@ -3,7 +3,7 @@
 import { S, $, keyOf, api, act, load, patch, task, reloadHeld, toast } from "./state.js";
 import { render } from "./render.js";
 import { nudge, dragKey } from "./ordering.js";
-import { epicDragging } from "./epicMove.js";
+import { epicDragging, dropEpic } from "./epicMove.js";
 import { loadProjectPage, pageProject } from "./projectPage.js";
 import { openEpic, closeEpic, addContacts, epicClick, epicInput, epicChange } from "./epicView.js";
 import { toggleFold } from "./epicList.js";
@@ -93,9 +93,12 @@ document.addEventListener("submit", ev => {
       .then(p => { S.newProj = false; S.project = p.id; S.epic = null; return load(); })
       .catch(e => { S.npErr = e.message; render(); });
   } else if (f.dataset.epicform) {
-    const project = f.dataset.epicform, name = $("#ne-name").value.trim();
+    const [project, number] = f.dataset.epicform.split("/"), name = $("#ne-name").value.trim();
     if (!name) { S.newEpic = null; return render(); }
-    act(async () => { const r = await api("POST", "/api/epics", { project, name }); S.newEpic = null; S.epic = `${project}/${r.id}`; });
+    let key = null;
+    // The epic is made first, then joins its version as a dragged one does: a patch asks "fix or new feature?".
+    act(async () => { const r = await api("POST", "/api/epics", { project, name }); S.newEpic = null; S.epic = key = `${project}/${r.id}`; })
+      .then(() => { if (key && number) return dropEpic(key, `version:${number}`); });
   } else if (f.id === "nt") {
     const [project, epic] = $("#nt-epic").value.split("/");
     const body = { project, epic, title: $("#nt-title").value, type: $("#nt-type").value, owner: $("#nt-owner").value };
