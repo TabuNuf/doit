@@ -142,6 +142,8 @@ div.sub-h { width: auto }
 .v-out { font-size: 11px; padding: 1px 7px; white-space: nowrap }
 .v-log { display: flex; gap: 12px; padding: 6px 4px; border-bottom: 1px dashed var(--line) }
 .v-log .mono { flex: none; min-width: 4em }
+.v-commits h3 { font-size: 13px; margin: 12px 0 2px }
+.v-commits .v-log span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere }
 button.sub-h { width: calc(100% - 8px) }
 
 /* Version dialogs */

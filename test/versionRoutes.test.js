@@ -101,3 +101,13 @@ test("a board without a versions store has no versions in its view", t => {
   assert.deepEqual(view.versions, {});
   assert.equal(view.epics.find(e => e.id === a).version, null);
 });
+
+test("the commits route answers with the groups, and with the reason when the folder is not in git", async t => {
+  const s = await served(t);
+  await s.ok("POST", V, { number: "1.5.0" });
+  const got = await s.ok("GET", `${N}/commits`);
+  assert.deepEqual([got.groups, got.other], [[], []]);
+  assert.match(got.note, /not in git/);
+  assert.equal((await s.call("GET", `${V}/9.0.0/commits`)).status, 400);
+  assert.doesNotMatch(JSON.stringify(await s.ok("GET", "/api/board?project=game")), /not in git/);
+});

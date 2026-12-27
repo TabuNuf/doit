@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { S, reloadHeld } from "../web/state.js";
 import { leftPane } from "../web/leftPane.js";
 import { versionList, versionListClick, toggleVersionFold } from "../web/versionList.js";
-import { versionPane, shownVersion, versionInput } from "../web/versionPage.js";
+import { versionPane, shownVersion, versionInput, versionClick } from "../web/versionPage.js";
 import { epicProps } from "../web/epicProps.js";
 
 const v = (number, state, o = {}) => ({ number, state, type: number.endsWith(".0") ? "minor" : "patch", running: state === "Locked" || state === "Stabilizing",
@@ -129,4 +129,52 @@ test("a late target, the figures, what holds it, the epics and the log", () => {
   assert.match(h, /<option value="EPIC-002">EPIC-002 Name EPIC-002 \(in 1\.6\.0\)/);
   assert.doesNotMatch(h, /<option value="EPIC-001">/);
   assert.match(h, /26 Dec<\/span><span>EPIC-001 Name joined as a fix/);
+});
+
+const commit = subject => ({ hash: "abc1234", subject, date: "2026-12-26" });
+const settle = () => new Promise(r => setImmediate(r));
+
+/** A page that holds the Commits block of the version drawn last; `reply` answers each request. */
+function commitsPage(t, reply) {
+  const asked = [], block = { outerHTML: "" };
+  let shown = null;
+  globalThis.document = { activeElement: null, querySelector: s => shown && s === `[data-commits="${shown}"]` ? block : null };
+  globalThis.fetch = async path => { asked.push(path); return { ok: true, json: async () => reply() }; };
+  t.after(() => { delete globalThis.document; delete globalThis.fetch; });
+  const draw = number => { const h = page(v(number, "Planned")); shown = `g/${number}`; return h; };
+  return { asked, block, draw, leave: () => { shown = null; } };
+}
+
+test("the commits are fetched when the page opens, grouped, the rest folded, and a redraw asks nothing", async t => {
+  reset();
+  const p = commitsPage(t, () => ({ groups: [{ epic: "EPIC-001", name: "Name <x>", commits: [commit("T-001.1: <b>"), commit("T-001.2: two")] }], other: [commit("Quick: typo")], note: null }));
+  assert.match(p.draw("2.0.0"), /<h2>Commits<\/h2><div class="muted">Reading git/);
+  await settle();
+  assert.deepEqual(p.asked, ["/api/versions/g/2.0.0/commits"]);
+  const h = p.draw("2.0.0");
+  assert.equal(p.asked.length, 1);
+  assert.match(h, /EPIC-001<\/span> Name &lt;x&gt; <span class="mono muted">2<[^]*abc1234[^]*T-001\.1: &lt;b&gt;<[^]*26 Dec/);
+  assert.match(h, /data-v-other="g\/2\.0\.0" aria-expanded="false">▸ Not in this version<span class="c">1<\/span><\/button><div class="sec-body" hidden>[^]*Quick: typo/);
+  assert.equal(p.block.outerHTML.includes("Not in this version"), true);
+  S.version = "g/1.5.0";
+  assert.equal(versionClick({ vOther: "g/2.0.0" }), true);
+  assert.match(p.draw("2.0.0"), /data-v-other="g\/2\.0\.0" aria-expanded="true"[^]*?<div class="sec-body">/);
+  p.leave();
+  assert.match(p.draw("2.0.0"), /abc1234/, "a page opened anew shows what it had");
+  assert.equal(p.asked.length, 2, "and asks again");
+});
+
+test("without git the page says why, and a late answer draws nothing over another version", async t => {
+  reset();
+  const p = commitsPage(t, () => ({ groups: [], other: [], note: "No commits: <no git>" }));
+  p.draw("2.1.0");
+  await settle();
+  assert.match(p.draw("2.1.0"), /No commits: &lt;no git&gt;/);
+  assert.doesNotMatch(p.draw("2.1.0"), /No commits yet|Not in this version/);
+  p.leave();
+  p.block.outerHTML = "";
+  p.draw("2.2.0");
+  p.leave();
+  await settle();
+  assert.equal(p.block.outerHTML, "");
 });

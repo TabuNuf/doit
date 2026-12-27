@@ -1,4 +1,4 @@
-// The version page in the Detail pane: the state's button, four figures, what holds it, its epics and the log.
+// The version page in the Detail pane: the state's button, four figures, what holds it, its epics, their commits and the log.
 // A Released version is read only.
 
 import { S, esc, api, load, toast, redraw, progressBar, fmtDate, keyOf, shownTasks } from "./state.js";
@@ -7,6 +7,7 @@ import { attempt } from "./versionDialogs.js";
 import { startMove, goBack } from "./versionStateDialogs.js";
 import { whoChip } from "./chips.js";
 import { heldByVersion } from "./epicList.js";
+import { commitsBlock, commitsClick } from "./versionCommits.js";
 
 /** The version `S.version` names, or null; one that has gone is forgotten. */
 export function shownVersion() {
@@ -82,7 +83,7 @@ export function versionPane({ project, v }, tools) {
   const done = v.state === "Released";
   return `<section class="pane" aria-label="Version ${esc(v.number)}"><div class="pane-h">Version · ${esc(v.number)} · ${esc(v.state)}${tools}</div>
     <div class="pane-b detail" data-scroll="version:${esc(`${project}/${v.number}`)}"><div class="epic-page version-page">
-    ${done ? releasedHead(v) : head(v) + figures(v) + holding(project, v)}${epicRows(project, v, done)}${logRows(v)}
+    ${done ? releasedHead(v) : head(v) + figures(v) + holding(project, v)}${epicRows(project, v, done)}${commitsBlock(project, v.number)}${logRows(v)}
     ${v.state === "Planned" ? `<button class="v-quiet" data-v-remove>Remove version</button>` : ""}</div></div></section>`;
 }
 
@@ -96,6 +97,7 @@ async function send(method, path, body, after) {
 
 /** The page's buttons. */
 export function versionClick(d) {
+  if (commitsClick(d)) return true;
   const shown = shownVersion();
   if (!shown) return false;
   const { project, v } = shown, url = versionUrl(project, v.number);
