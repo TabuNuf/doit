@@ -3,7 +3,8 @@
 //
 // Over the Board's source port (projects, load) and the versions port (SqliteVersions). `act` holds what the Board lends it:
 //   reopen(project, epicId), setPlanned(project, epicId), addEpic(project, name) -> epicId, addTask(input) -> task,
-//   and the version's Fixes epic (FixesDesk): makeFixes(project, version), renumberFixes(project, version, number), dropFixes(project, version).
+//   and the version's Fixes epic (FixesDesk): makeFixes(project, version), renumberFixes(project, version, number), dropFixes(project, version),
+//   releaseFixes(project, version).
 // With a project's versions off the guards do nothing, the list is empty and everything else is refused.
 //
 // A refusal is an error with status 409. When there is something to answer it carries `ask` (fix-or-feature, outsiders, ship)
@@ -162,6 +163,7 @@ export class VersionDesk {
       }
       this.#log(project, v, back ? "back" : "state", to, back ? `Back to ${to}: ${why}` : `${to}`);
       if (around) this.#log(project, v, "around", to, `Shipped around: ${around}`);
+      if (to === "Released") this.act.releaseFixes(project, v);
     });
     this.record(`${project}/${v.number}`, `state ${v.state} → ${to}${why ? `: ${why}` : ""}`);
     const openFeatures = openTasksOf(v, all.epics, all.tasks).filter(t => t.type === "task").map(t => t.id);

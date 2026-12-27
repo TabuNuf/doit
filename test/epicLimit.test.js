@@ -138,6 +138,12 @@ test("epic add --status Active is held the same way", t => {
   assert.equal(s.run("epics", "game").out, before, "nothing written");
 });
 
+test("a version's Fixes epic never counts", () => {
+  const epics = [{ id: "EPIC-001", name: "Fixes for 1.5.0", status: "Active", fixes: true, lines: [] }];
+  const tasks = [{ id: "T-001.1", epic: "EPIC-001", state: "todo", owner: "ai", type: "bug", title: "Crash" }];
+  assert.deepEqual(activation(epics, tasks, "EPIC-002").counted, []);
+});
+
 test("activation is pure over loaded epics and tasks", () => {
   const e = (id, status, lines = []) => ({ id, name: id, status, completed: false, parked: false, lines });
   const t = (epic, n, o = {}) => ({ id: `T-${epic}.${n}`, epic, title: `t${n}`, state: "todo", owner: "ai", type: "task", ticked: false, ...o });

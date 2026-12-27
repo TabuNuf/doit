@@ -31,14 +31,15 @@ export class TaskDesk {
     return task;
   }
 
-  add({ project, epic, title, owner = "ai", type = "task", doneWhen = "", deadline = null, state = "todo", description = "", source = null, contact = null, agent = null, model = null, effort = null, fix = false, reason = "" }) {
+  /** `ask: false` is for a task only moved on, such as a carried fix; no input can set it. */
+  add({ project, epic, title, owner = "ai", type = "task", doneWhen = "", deadline = null, state = "todo", description = "", source = null, contact = null, agent = null, model = null, effort = null, fix = false, reason = "" }, { ask = true } = {}) {
     const contactId = checkContact(contact), assign = checkAssignment({ agent, model, effort });
     if (!title || !title.trim()) throw new Error("A task needs a title");
     check(OWNERS, owner, "owner"); check(TYPES, type, "type"); check(STATES, state, "state");
     const loaded = loadTasks(this.source, project, true);
     const e = loaded.epics.find(x => x.id === epic && !x.completed);
     if (!e) throw new Error(`No open epic ${epic} in ${project}`);
-    const logLate = this.guard(project, e, { title, type, owner }, { fix, reason });
+    const logLate = ask ? this.guard(project, e, { title, type, owner }, { fix, reason }) : () => {};
     const n = Math.max(0, ...e.lines.map(l => l.n)) + 1;
     const id = taskId(epic, n);
     const line = { id, n, title: oneLine(title), doneWhen: oneLine(doneWhen), ticked: false };

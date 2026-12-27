@@ -48,6 +48,56 @@ test("it stays in its version: leaving, joining another, parking and closing are
   s.refused(() => s.board.closeEpic("game", id));
 });
 
+const release = (s, number) => {
+  const states = s.v(number).type === "patch" ? ["Released"] : ["Locked", "Stabilizing", "Released"];
+  for (const to of states) s.board.setVersionState("game", number, to, { reason: "Ship" });
+};
+
+test("a clean release closes its Fixes epic and makes nothing", t => {
+  const s = setup(t), fixes = add(s, "1.5.0");
+  const done = s.board.addFix("game", { title: "Crash" }).task.id;
+  s.board.update(`game/${done}`, { state: "done" });
+  release(s, "1.5.0");
+  assert.deepEqual([s.v("1.5.0").epics[0].id, s.v("1.5.0").epics[0].status, s.board.listVersions("game").length], [fixes, "Done", 1]);
+  assert.equal(s.v("1.5.0").epics[0].done, 1);
+});
+
+test("open fixes move to the next version above, made when there is none, and are logged on both", t => {
+  const s = setup(t), fixes = add(s, "1.5.0");
+  const one = s.board.addFix("game", { title: "Crash" }).task.id, two = s.board.addFix("game", { title: "Typo" }).task.id;
+  s.board.update(`game/${one}`, { blocks: two });
+  s.board.update(`game/${two}`, { blocks: one });
+  s.board.comment(`game/${one}`, "human", "Seen twice");
+  release(s, "1.5.0");
+  const moved = s.tasksOf(s.fixes("1.6.0")), [crash, typo] = ["Crash", "Typo"].map(n => moved.find(x => x.title === n));
+  assert.equal(s.v("1.6.0").state, "Planned");
+  assert.deepEqual([crash.blocks, typo.blocks, crash.comments[0].text], [typo.id, crash.id, "Seen twice"]);
+  assert.equal(s.board.get(`game/${one}`).archived, `moved to ${crash.id}`);
+  assert.deepEqual([s.v("1.5.0").epics[0].status, s.v("1.5.0").epics[0].id], ["Done", fixes]);
+  assert.deepEqual(s.v("1.5.0").log.filter(l => l.kind === "left").map(l => l.ref).sort(), [one, two]);
+  assert.deepEqual(s.v("1.6.0").log.map(l => [l.kind, l.ref]).sort(), [["fix", crash.id], ["fix", typo.id]]);
+});
+
+test("they go to the lowest unreleased number above, a patch too, and a Stabilizing one asks nothing", t => {
+  const s = setup(t);
+  add(s, "1.5.0"); add(s, "1.4.0"); add(s, "1.6.0"); add(s, "1.5.1");
+  s.board.addFix("game", { title: "Hats", type: "task", version: "1.5.0" });
+  release(s, "1.5.0");
+  assert.equal(s.v("1.5.1").state, "Stabilizing");
+  assert.equal(s.tasksOf(s.fixes("1.5.1"))[0].title, "Hats");
+  assert.deepEqual(s.v("1.5.1").log.map(l => l.kind).sort(), ["fix", "state"]);
+});
+
+test("a Fixes epic holds no epic limit place and is not asked about at a lock", t => {
+  const s = setup(t), fixes = add(s, "1.5.0");
+  add(s, "1.6.0");
+  s.board.addFix("game", { title: "Crash" });
+  s.board.setEpicStatus("game", fixes, "Active");
+  assert.deepEqual(s.board.epicLimit("game").counted, []);
+  assert.deepEqual(s.v("1.6.0").outsiders, []);
+  s.board.setVersionState("game", "1.6.0", "Locked");
+});
+
 test("the server's start gives versions from before one each, once; a released one gets none", t => {
   const s = setup(t);
   const store = makeBoardDb({ home: s.home });

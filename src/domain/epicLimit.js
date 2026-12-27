@@ -8,14 +8,14 @@ const isTesting = t => t.owner === "human" && t.type === "test";
 const isDecide = t => t.owner === "human" && /^Decide:/.test(t.title);
 
 /**
- * The project's epics that count towards the limit, `exceptId` left out: open, set Active or with a task done
+ * The project's epics that count towards the limit, `exceptId` and every version's Fixes epic left out: open, set Active or with a task done
  * whatever the status word, and with an open task that is not a testing task.
  * Each is {id, name, status, claude: [tasks], decide: [tasks]}, the open Claude tasks and open Decide: tasks.
  */
 export function countedEpics(epics, tasks, exceptId = null) {
   const out = [];
   for (const e of epics) {
-    if (e.id === exceptId || !epicIsOpen(e)) continue;
+    if (e.id === exceptId || e.fixes || !epicIsOpen(e)) continue;
     if (e.status !== "Active" && ticksOf(e, tasks) === 0) continue;
     const open = tasks.filter(t => t.epic === e.id && tabOf(t.state) === "open" && !isTesting(t));
     if (!open.length) continue;

@@ -125,7 +125,7 @@ export function outsiders(epics, tasks, versions, joiningId = null) {
   const inside = new Set(versions.filter(isRunning).map(v => v.id));
   if (joiningId != null) inside.add(joiningId);
   return epics.filter(e => {
-    if (!epicIsOpen(e) || inside.has(e.version)) return false;
+    if (!epicIsOpen(e) || e.fixes || inside.has(e.version)) return false;
     const open = openOf(e, tasks);
     if (isConformance(e)) return open.length > 0;
     return e.status === "Active" && !e.game && !isRolling(e) && open.some(t => !isTesting(t));
@@ -153,7 +153,7 @@ export function shipChecklist(version, epics, tasks, versions) {
   const outside = epics.filter(e => !e.completed && e.version !== version.id);
   const bugs = outside.filter(isRolling).flatMap(e => openOf(e, tasks).filter(t => t.type === "bug"));
   const conformance = epics.filter(e => !e.completed && isConformance(e)).flatMap(e => openOf(e, tasks));
-  const half = outside.filter(e => !e.game && !isRolling(e) && !isConformance(e) && halfBuilt(e, tasks));
+  const half = outside.filter(e => !e.game && !e.fixes && !isRolling(e) && !isConformance(e) && halfBuilt(e, tasks));
   return [...lines,
     line("rolling", ids(bugs), "The rolling bug epic has no open bug", n => `The rolling bug epic has ${count(n, "open bug")}`),
     line("conformance", ids(conformance), "No Conformance work is open", n => `${count(n, "Conformance task")} ${n === 1 ? "is" : "are"} open`),

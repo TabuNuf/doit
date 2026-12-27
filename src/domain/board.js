@@ -29,7 +29,10 @@ export class Board {
     const reopen = (project, epicId) => this.moveEpic(project, epicId, "open"), addEpic = (project, name) => this.epics.add(project, name, "Planned");
     this.fixes = new FixesDesk(source, versions, record, {
       addEpic, reopen,
-      addTask: input => this.tasks.add(input),
+      addTask: (input, how) => this.tasks.add(input, how),
+      addVersion: (project, number) => this.versions.add(project, { number }),
+      log: (project, version, kind, ref, text) => versions.addLog(project, version.id, { at: stamp(this.now()), kind, ref, text }),
+      closeEpic: (project, epicId) => this.closeEpic(project, epicId),
       getTask: ref => this.get(ref),
       write: (task, what) => this.tasks.write(task, what),
       archive: (task, reason) => this.tasks.archive(task, reason),
@@ -41,6 +44,7 @@ export class Board {
       makeFixes: (project, version) => this.fixes.ensure(project, version),
       renumberFixes: (project, version, number) => this.fixes.renumber(project, version, number),
       dropFixes: (project, version) => this.fixes.drop(project, version),
+      releaseFixes: (project, version) => this.fixes.release(project, version),
     });
   }
 

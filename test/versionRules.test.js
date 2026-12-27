@@ -146,6 +146,15 @@ test("a minor's checklist has six lines, each met or named", () => {
     "The rolling bug epic has 1 open bug", "1 Conformance task is open", "1 other epic is half built on main"]);
 });
 
+test("a Fixes epic is no outsider and not half built, and its open tasks still count in its own version", () => {
+  const tasks = [task("T-001.1", "fixes", { state: "done" }), task("T-001.2", "fixes", { type: "bug" })];
+  const epics = [withLines(epic("fixes", { version: 1, fixes: true }), tasks)];
+  const next = version("1.6.0", "Stabilizing", 2);
+  assert.deepEqual(V.outsiders(epics, tasks, [next]), []);
+  assert.ok(V.shipChecklist(next, epics, tasks, [next]).every(l => l.ok));
+  assert.deepEqual(V.shipChecklist(version("1.5.0", "Stabilizing", 1), epics, tasks, []).filter(l => !l.ok).map(l => l.key), ["tasks", "bugs"]);
+});
+
 test("a patch's checklist has three lines, and a clean one is all met", () => {
   const patch = V.shipChecklist(version("1.4.1", "Stabilizing", 1), [], [], []);
   assert.deepEqual(patch.map(l => l.key), ["tasks", "bugs", "check"]);

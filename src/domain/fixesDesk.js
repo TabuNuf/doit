@@ -2,11 +2,12 @@
 //
 // Over the Board's source port (projects, load, epicText, writeEpicText, removeEpic) and the versions port. The flag `fixes` marks the epic, never its name.
 // `act` holds what the Board lends it: addEpic(project, name) -> epicId, reopen(project, epicId),
-//   addTask(input) -> task, getTask(ref) -> task, write(task, what) and archive(task, reason).
+//   addTask(input, {ask}) -> task, getTask(ref) -> task, write(task, what) and archive(task, reason),
+//   addVersion(project, number), log(project, version, kind, ref, text) and closeEpic(project, epicId).
 
 import { epicIsOpen, tabOf } from "./task.js";
-import { isRunning, isRolling, cutFrom } from "./versionRules.js";
-import { refuse, unreleased } from "./versionLookup.js";
+import { isRunning, isRolling, cutFrom, compareNumbers } from "./versionRules.js";
+import { refuse, unreleased, freeMinor } from "./versionLookup.js";
 import { loadTasks } from "./taskLoader.js";
 
 const nameOf = number => `Fixes for ${number}`;
@@ -83,6 +84,28 @@ export class FixesDesk {
     return this.store ? this.store.atomic(write) : write();
   }
 
+  /** For a version just Released: moves its open fixes to the next unreleased version above, made when there is none, then closes its Fixes epic. */
+  release(project, version) {
+    const epic = this.#of(project, version);
+    if (!epic || epic.completed) return;
+    const open = loadTasks(this.source, project, false).tasks.filter(t => t.epic === epic.id && tabOf(t.state) === "open");
+    if (open.length) this.#carry(project, version, open);
+    this.act.closeEpic(project, epic.id);
+  }
+
+  /** A carried fix is still a fix, so nothing is asked; each move is logged on both versions. */
+  #carry(project, from, tasks) {
+    const above = () => this.store.all(project).find(v => v.state !== "Released" && compareNumbers(v.number, from.number) > 0);
+    if (!above()) this.act.addVersion(project, freeMinor(this.store.all(project), from));
+    const to = above(), epic = this.ensure(project, to);
+    for (const { id } of tasks) {
+      // Read again: an earlier move may have repointed what this task blocks.
+      const task = this.#move(project, this.act.getTask(`${project}/${id}`), epic, {}, { ask: false });
+      this.act.log(project, from, "left", id, `${task.title} moved to ${to.number} as ${task.id}`);
+      this.act.log(project, to, "fix", task.id, `${task.title} came from ${from.number}`);
+    }
+  }
+
   /** The version a fix goes to: the one named, the one that runs, or the lowest unreleased; null for the rolling bug epic. */
   #pick(project, number) {
     if (number) return unreleased(this.store.all(project), number);
@@ -106,9 +129,9 @@ export class FixesDesk {
   }
 
   /** Adds the task again in `epic`, points what named it at the new id and archives the old one. */
-  #move(project, old, epic, answer) {
+  #move(project, old, epic, answer, how) {
     const { title, doneWhen, type, owner, description, deadline, state, agent, model, effort, contact, source } = old;
-    const task = this.act.addTask({ project, epic, title, doneWhen, type, owner, description, deadline, state, agent, model, effort, contact, source, ...answer });
+    const task = this.act.addTask({ project, epic, title, doneWhen, type, owner, description, deadline, state, agent, model, effort, contact, source, ...answer }, how);
     Object.assign(task, { comments: old.comments, blocks: old.blocks });
     this.act.write(task, null);
     for (const t of loadTasks(this.source, project, false).tasks) {
