@@ -289,7 +289,7 @@ test("a v2 board.db opens as v4, keeps every task and comment, and accepts type 
   const bdb = new BoardDb(home);
   t.after(() => bdb.close());
   const q = sql => bdb.db.prepare(sql);
-  assert.equal(q("PRAGMA user_version").get().user_version, 4);
+  assert.equal(q("PRAGMA user_version").get().user_version, 5);
   assert.deepEqual(q("SELECT id, type, ticked FROM tasks ORDER BY id").all().map(r => ({ ...r })), [
     { id: "T-001.1", type: "bug", ticked: 1 }, { id: "T-001.2", type: "task", ticked: 0 }]);
   assert.equal(q("SELECT text FROM comments WHERE task = 'T-001.1'").get().text, "kept");
@@ -298,9 +298,9 @@ test("a v2 board.db opens as v4, keeps every task and comment, and accepts type 
   assert.equal(q("PRAGMA foreign_keys").get().foreign_keys, 1);
 });
 
-test("a fresh board.db is v4 and takes type test", t => {
+test("a fresh board.db is v5 and takes type test", t => {
   const s = setup(); t.after(s.cleanup);
-  assert.equal(s.db.db.prepare("PRAGMA user_version").get().user_version, 4);
+  assert.equal(s.db.db.prepare("PRAGMA user_version").get().user_version, 5);
   filled(s);
   s.board.update("game/T-002.1", { type: "test" });
   assert.equal(s.board.get("game/T-002.1").type, "test");

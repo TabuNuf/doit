@@ -6,8 +6,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { STATES, OWNERS, TYPES, EFFORTS } from "../domain/task.js";
+import { VERSION_STATES } from "../domain/versionRules.js";
 
-const VERSION = 4;
+const VERSION = 5;
 const KEEP_BACKUPS = 14;
 
 // The types a v1 and v2 file knew; v3 rebuilds tasks with the current TYPES.
@@ -50,6 +51,25 @@ const V4 = `
   ALTER TABLE epics ADD COLUMN deadline TEXT;
   UPDATE epics SET created = (SELECT MIN(t.created) FROM tasks t WHERE t.project = epics.project AND t.epic = epics.id AND t.created IS NOT NULL AND t.created <> '');
   UPDATE epics SET created_estimated = 1 WHERE created IS NOT NULL;
+`;
+
+// v5: versions, which epic is in which (null is none) and each version's log.
+const V5 = `
+  CREATE TABLE versions (
+    id INTEGER PRIMARY KEY,
+    project TEXT NOT NULL, number TEXT NOT NULL,
+    goal TEXT NOT NULL DEFAULT '', target TEXT,
+    state TEXT NOT NULL DEFAULT 'Planned' CHECK (state IN (${list(VERSION_STATES)})),
+    created TEXT, locked TEXT, stabilizing TEXT, released TEXT, around TEXT,
+    UNIQUE (project, number)
+  );
+  ALTER TABLE epics ADD COLUMN version INTEGER;
+  CREATE TABLE version_log (
+    project TEXT NOT NULL, version INTEGER NOT NULL, at TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('feature', 'fix', 'left', 'back', 'state', 'around')),
+    ref TEXT, text TEXT
+  );
+  CREATE INDEX version_log_version ON version_log(project, version);
 `;
 
 const SCHEMA_V1 = `
@@ -173,6 +193,7 @@ export class BoardDb {
         if (v < 2) this.handle.exec(V2);
         if (v < 3) this.handle.exec(V3);
         if (v < 4) this.handle.exec(V4);
+        if (v < 5) this.handle.exec(V5);
         this.handle.exec(`PRAGMA user_version = ${VERSION}`);
       });
     } finally { this.handle.exec("PRAGMA foreign_keys = ON"); }

@@ -6,6 +6,8 @@ import path from "node:path";
 import { BoardDb } from "../src/store/boardDb.js";
 
 function dataDir() { return fs.mkdtempSync(path.join(os.tmpdir(), "doit-boarddb-")); }
+// What v5 added, taken away again, to make an older file.
+const DOWN5 = "DROP TABLE versions; DROP TABLE version_log; ALTER TABLE epics DROP COLUMN version; ";
 const insert = db => db.db.prepare("INSERT INTO epics (project, id, text) VALUES ('p', 'EPIC-001', 'x')").run();
 
 test("a fresh file has the schema; nothing is created until first use", t => {
@@ -13,8 +15,8 @@ test("a fresh file has the schema; nothing is created until first use", t => {
   const db = new BoardDb(dir);
   assert.ok(!fs.existsSync(path.join(dir, "board.db")));
   const tables = db.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all().map(r => r.name);
-  assert.deepEqual(tables, ["comments", "epics", "tasks"]);
-  assert.equal(db.db.prepare("PRAGMA user_version").get().user_version, 4);
+  assert.deepEqual(tables, ["comments", "epics", "tasks", "version_log", "versions"]);
+  assert.equal(db.db.prepare("PRAGMA user_version").get().user_version, 5);
   db.close();
 });
 
@@ -89,19 +91,37 @@ test("restore puts a copy back and keeps the replaced file", t => {
   db.close(); check.close();
 });
 
-test("a v3 file opens as v4: epics gain created, created_estimated and deadline, created filled from the earliest task", t => {
+test("a v3 file migrates: epics gain created, created_estimated and deadline, created filled from the earliest task", t => {
   const dir = dataDir(); t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const first = new BoardDb(dir);
-  first.db.exec("PRAGMA user_version = 3; ALTER TABLE epics DROP COLUMN created; ALTER TABLE epics DROP COLUMN created_estimated; ALTER TABLE epics DROP COLUMN deadline");
+  first.db.exec(DOWN5 + "PRAGMA user_version = 3; ALTER TABLE epics DROP COLUMN created; ALTER TABLE epics DROP COLUMN created_estimated; ALTER TABLE epics DROP COLUMN deadline");
   first.db.exec(`INSERT INTO epics (project, id) VALUES ('p', 'EPIC-001'), ('p', 'EPIC-002');
     INSERT INTO tasks (project, id, epic, position, title, created) VALUES
       ('p', 'T-001.1', 'EPIC-001', 1, 'a', '2026-12-05 10:00'), ('p', 'T-001.2', 'EPIC-001', 2, 'b', '2026-12-01 09:30'), ('p', 'T-001.3', 'EPIC-001', 3, 'c', NULL)`);
   first.close();
   const db = new BoardDb(dir);
-  assert.equal(db.db.prepare("PRAGMA user_version").get().user_version, 4);
+  assert.equal(db.db.prepare("PRAGMA user_version").get().user_version, 5);
   const rows = db.db.prepare("SELECT id, created, created_estimated AS est, deadline FROM epics ORDER BY id").all().map(r => ({ ...r }));
   assert.deepEqual(rows, [
     { id: "EPIC-001", created: "2026-12-01 09:30", est: 1, deadline: null },
     { id: "EPIC-002", created: null, est: 0, deadline: null }]);
+  db.close();
+});
+
+test("a v4 file opens with every epic, task and comment unchanged, in no version", t => {
+  const dir = dataDir(); t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const first = new BoardDb(dir);
+  first.db.exec(`INSERT INTO epics (project, id, status, text, created) VALUES ('p', 'EPIC-001', 'Active', 'x', '2026-12-01 09:00'), ('p', 'EPIC-002', 'Planned', 'y', NULL);
+    INSERT INTO tasks (project, id, epic, position, title, state) VALUES ('p', 'T-001.1', 'EPIC-001', 1, 'a', 'done'), ('p', 'T-002.1', 'EPIC-002', 1, 'b', 'backlog');
+    INSERT INTO comments VALUES ('p', 'T-001.1', '2026-12-01 10:00', 'ai', 'kept')`);
+  first.db.exec(DOWN5 + "PRAGMA user_version = 4");
+  const all = db => ["epics", "tasks", "comments"].map(name => db.db.prepare(`SELECT * FROM ${name} ORDER BY rowid`).all().map(r => ({ ...r })));
+  const before = all(first);
+  first.close();
+  const db = new BoardDb(dir);
+  assert.equal(db.db.prepare("PRAGMA user_version").get().user_version, 5);
+  const [epics, ...rest] = all(db);
+  assert.deepEqual(epics, before[0].map(e => ({ ...e, version: null })));
+  assert.deepEqual(rest, before.slice(1));
   db.close();
 });

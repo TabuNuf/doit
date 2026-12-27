@@ -41,6 +41,8 @@ export class SqliteBoard {
     if (!this.projects().some(p => p.id === projectId)) throw new Error(`No project ${projectId}`);
     return this.boardDb.atomic(() => {
       const db = this.boardDb.db;
+      // The import knows nothing of versions, so a replaced epic keeps the one it was in.
+      const versions = db.prepare("SELECT id, version FROM epics WHERE project = ? AND version IS NOT NULL").all(projectId);
       if (db.prepare("SELECT 1 FROM epics WHERE project = ?").get(projectId)) {
         if (!replace) throw new Error(`${projectId} already has epics in board.db; use --replace to import over them`);
         db.prepare("DELETE FROM epics WHERE project = ?").run(projectId);
@@ -50,6 +52,8 @@ export class SqliteBoard {
         const place = e.completed ? "completed" : e.parked ? "parked" : "open";
         add.run(projectId, e.id, e.status, place, e.closed ?? null, e.archivedOn ?? null, e.text, e.updated || this.#now());
       }
+      const keep = db.prepare("UPDATE epics SET version = ? WHERE project = ? AND id = ?");
+      for (const v of versions) keep.run(v.version, projectId, v.id);
       const byId = new Map(tasks.map(t => [t.id, t]));
       for (const e of epics) for (const line of e.lines) this.writeTask(projectId, byId.get(line.id));
       return { epics: epics.length, tasks: tasks.length };
@@ -162,7 +166,7 @@ export class SqliteBoard {
     this.#requireProject(projectId);
     const { epics } = this.load(projectId, { archived: false });
     return epics.filter(e => e.completed)
-      .map(e => ({ id: e.id, name: e.name, status: e.status, closed: e.closed, archivedOn: e.archivedOn, created: e.created ?? null, createdEstimated: !!e.createdEstimated, deadline: e.deadline ?? null, done: e.lines.filter(l => l.ticked).length, total: e.lines.length }));
+      .map(e => ({ id: e.id, name: e.name, status: e.status, closed: e.closed, archivedOn: e.archivedOn, created: e.created ?? null, createdEstimated: !!e.createdEstimated, deadline: e.deadline ?? null, version: e.version, done: e.lines.filter(l => l.ticked).length, total: e.lines.length }));
   }
 
   /** Sets the epic Done and completed, with its `Closed:` date (and `Archived:` when given). */
@@ -230,7 +234,7 @@ export class SqliteBoard {
   /** The epic as parseEpic gives it from the file, with the row's status, place and dates. */
   #epic(row, lines) {
     const epic = parseEpic(this.#document(row));
-    return { ...epic, status: row.status, closed: row.closed, archivedOn: row.archived, created: row.created, createdEstimated: Boolean(row.created_estimated), deadline: row.deadline, completed: row.place === "completed", parked: row.place === "parked", lines };
+    return { ...epic, status: row.status, closed: row.closed, archivedOn: row.archived, created: row.created, createdEstimated: Boolean(row.created_estimated), deadline: row.deadline, version: row.version, completed: row.place === "completed", parked: row.place === "parked", lines };
   }
 
   /** The stored text with the Status, Closed and Archived lines put back: on the first header line (Game, Goal, Order, Design...)
