@@ -89,7 +89,7 @@ One local board where Tabu and Claude share every project's epics, tasks and bug
 
 ## Versions
 
-A version is a plan for a release: which epics are in it, and when it should be out. It keeps new features from joining a release late and shows only what is left to do. Planned in EPIC-040. The screens are drawn in the private Claude Design file `Doit versions and feature freeze` (claude.ai/artifact/4jfCzz5zRy3ANj39T3wm44).
+A version is a plan for a release: which epics are in it, and when it should be out. It keeps new features from joining a release late and shows only what is left to do. Built in EPIC-040. The screens are drawn in the private Claude Design file `Doit versions and feature freeze` (claude.ai/artifact/4jfCzz5zRy3ANj39T3wm44).
 
 - **What it holds.** A number, a one-line goal, a target date and whole epics. An epic is in one version or in none, and its tasks follow it. An epic needs no version: a new one starts without. The number has three parts, `major.minor.patch`, and says the type: `2.0.0` is a major, `1.6.0` a minor, `1.5.1` a patch, as the standard defines them (`Docs/Standard/Core/02-Working.md`, Versions and releases). Two numbers read with patch 0 (`1.4` is `1.4.0`). A project has each number once. A dev or demo build (`1.6.0-dev1`) is not a version here and is refused.
 - **Doit holds the plan only.** It builds nothing, uploads nothing and writes no version into a project. The number is the plan's name: the release tool counts the real one from the last released version when the release is cut. If the two differ, the plan's number is changed. A running version cannot be changed between a patch and a minor or major, since they follow different rules.
@@ -488,3 +488,4 @@ Built in EPIC-035 (2026-12-17).
 - 2026-12-27: versions: epics are nested under their version in the left pane, with a No version group; an epic is dragged into, between and out of versions; versions can be turned off per project, for internal apps. Planned in EPIC-040 (section Versions).
 - 2026-12-27: versions lined up with the standard's new rules (pull 24469678): a patch is cut from its own branch, so it runs beside a minor or major and holds nothing else back; the checklist for a minor or major also names half-built epics on main; features never go into a patch; two-number versions read with patch 0. EPIC-040 (section Versions).
 - 2026-12-27: a document is moved by dragging it in the doc tree, with links following, and deleted with a button beside Edit, after a question, into the Mac's Trash. Planned in EPIC-041 (section Docs).
+- 2026-12-27: versions are built (EPIC-040, section Versions); Tabu's Check in play is still open.
