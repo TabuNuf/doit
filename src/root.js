@@ -171,6 +171,7 @@ export function makeServer(options = {}) {
   const log = makeActivity(options);
   const store = makeBoardDb(options);
   const board = makeBoard({ ...options, log, store });
+  board.fillFixes();
   const home = options.home ?? dataDir();
   const changes = new ChangeWatcher(new SettingsFile(home), home, { media: makeMediaFolder(home) });
   const { book, festivals, mailroom, games, ratings } = makeMarketing({ ...options, home });

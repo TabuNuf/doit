@@ -21,12 +21,13 @@ const STATES = ["Planned", "Active", "Parked", "Completed", "Archived"];
 
 export class EpicDesk {
   /** `write(task, what)` writes a task and logs it; `record(ref, what)` logs an epic change. `guard(project, epic)` throws when
-   *  a running version keeps the epic from being Active. The Board hands them in. */
-  constructor(source, now, record, write, guard = () => {}) {
+   *  a running version keeps the epic from being Active, `stays(project, epic)` when it may not be parked or closed by hand. The Board hands them in. */
+  constructor(source, now, record, write, guard = () => {}, stays = () => {}) {
     this.source = source;
     this.now = now;
     this.record = record;
     this.guard = guard;
+    this.stays = stays;
     this.moves = new EpicMoves(source, now, write);
   }
 
@@ -165,11 +166,20 @@ export class EpicDesk {
 
   /** Archives the epic's done tasks and completes it; archived also writes its Archived line. Returns how many tasks. */
   close(project, epicId, archived) {
-    return this.moves.close(project, epicId, archived, loadTasks(this.source, project, false));
+    const loaded = loadTasks(this.source, project, false);
+    this.#leaves(project, epicId, loaded.epics);
+    return this.moves.close(project, epicId, archived, loaded);
   }
 
   /** Moves an epic to open, parked, completed or archived. Returns {moved, restoredTasks, archivedTasks}. */
   move(project, epicId, to, keepDays) {
-    return this.moves.move(project, epicId, to, loadTasks(this.source, project, true), keepDays);
+    const loaded = loadTasks(this.source, project, true);
+    if (to !== "open") this.#leaves(project, epicId, loaded.epics);
+    return this.moves.move(project, epicId, to, loaded, keepDays);
+  }
+
+  #leaves(project, epicId, epics) {
+    const epic = epics.find(e => e.id === epicId);
+    if (epic) this.stays(project, epic);
   }
 }

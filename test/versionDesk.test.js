@@ -30,10 +30,10 @@ test("a planned version takes epics freely, and an epic is in one version", t =>
   const s = setup(t), a = s.epic("Balancer");
   s.board.addVersion("game", { number: "1.5.0" }); s.board.addVersion("game", { number: "1.6.0" });
   s.board.joinVersion("game", "1.5.0", a); s.board.joinVersion("game", "1.6.0", a);
-  assert.deepEqual([s.v("1.5.0").epics.length, s.v("1.6.0").epics.length, s.v("1.6.0").log.length], [0, 1, 0]);
+  assert.deepEqual([s.planned("1.5.0"), s.planned("1.6.0"), s.v("1.6.0").log.length], [[], [a], 0]);
   s.refused(() => s.board.joinVersion("game", "1.6.0", a));
   s.board.leaveVersion("game", "1.6.0", a);
-  assert.equal(s.v("1.6.0").epics.length, 0);
+  assert.equal(s.planned("1.6.0").length, 0);
 });
 
 test("a lock waits until every Active outsider has an answer, then writes all of them", t => {
@@ -45,7 +45,7 @@ test("a lock waits until every Active outsider has an answer, then writes all of
   s.refused(() => s.board.setVersionState("game", "1.5.0", "Locked", { join: [a, b, "EPIC-999"] }));
   s.board.setVersionState("game", "1.5.0", "Locked", { join: [a], wait: [b] });
   assert.deepEqual([s.status(a), s.status(b)], ["Active", "Planned"]);
-  assert.deepEqual([s.v("1.5.0").state, s.v("1.5.0").locked, s.v("1.5.0").epics.map(x => x.id)], ["Locked", "2026-12-27", [a]]);
+  assert.deepEqual([s.v("1.5.0").state, s.v("1.5.0").locked, s.planned("1.5.0")], ["Locked", "2026-12-27", [a]]);
 });
 
 test("a running version asks, and the answer is logged", t => {
@@ -77,7 +77,7 @@ test("a parked epic comes back and joins; an unanswered question leaves it parke
   assert.equal(s.status(b), "Parked");
   s.board.joinVersion("game", "1.5.0", b, { fix: true });
   assert.equal(s.status(b), "Planned");
-  assert.equal(s.v("1.5.0").epics.length, 2);
+  assert.equal(s.planned("1.5.0").length, 2);
 });
 
 test("one minor or major runs at a time, and a patch runs beside it", t => {

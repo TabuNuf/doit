@@ -14,6 +14,7 @@ import { archiveReason, stamp, checkKind, checkMarketed, checkVersions, DEFAULT_
 import { TaskDesk } from "./taskDesk.js";
 import { EpicDesk } from "./epicDesk.js";
 import { VersionDesk } from "./versionDesk.js";
+import { FixesDesk } from "./fixesDesk.js";
 import { loadTasks } from "./taskLoader.js";
 import { boardView } from "./boardView.js";
 
@@ -24,12 +25,16 @@ export class Board {
     this.now = now;
     this.record = record;
     this.tasks = new TaskDesk(source, now, record, (...late) => this.versions.guardTask(...late));
-    this.epics = new EpicDesk(source, now, record, (task, what) => this.tasks.write(task, what), (project, epic) => this.versions.guardActive(project, epic));
+    this.epics = new EpicDesk(source, now, record, (task, what) => this.tasks.write(task, what), (project, epic) => this.versions.guardActive(project, epic), (project, epic) => versions && this.fixes.guardStays(project, epic));
+    const reopen = (project, epicId) => this.moveEpic(project, epicId, "open"), addEpic = (project, name) => this.epics.add(project, name, "Planned");
+    this.fixes = new FixesDesk(source, versions, record, { addEpic, reopen });
     this.versions = new VersionDesk(source, versions, now, record, {
-      reopen: (project, epicId) => this.moveEpic(project, epicId, "open"),
+      reopen, addEpic,
       setPlanned: (project, epicId) => this.epics.setHeader(project, epicId, "Status", "Planned"),
-      addEpic: (project, name) => this.epics.add(project, name, "Planned"),
       addTask: input => this.tasks.add(input),
+      makeFixes: (project, version) => this.fixes.ensure(project, version),
+      renumberFixes: (project, version, number) => this.fixes.renumber(project, version, number),
+      dropFixes: (project, version) => this.fixes.drop(project, version),
     });
   }
 
@@ -41,7 +46,14 @@ export class Board {
     this.#requireProject(id);
     const value = checkVersions(on);
     if (!value) this.versions.checkOff(id);
-    return this.source.setVersions(id, value);
+    const project = this.source.setVersions(id, value);
+    if (value) this.fillFixes([id]);
+    return project;
+  }
+  /** Gives every unreleased version its Fixes epic, in projects that use versions; the server runs it at start. */
+  fillFixes(ids = this.projects().map(p => p.id)) {
+    if (!this.versions.store) return;
+    for (const p of this.projects()) if (ids.includes(p.id) && p.versions !== false) this.fixes.fill(p.id);
   }
   setProjectKind(id, kind) { this.#requireProject(id); return this.source.setKind(id, checkKind(kind)); }
 

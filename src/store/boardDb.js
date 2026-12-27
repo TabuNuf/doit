@@ -8,7 +8,7 @@ import { DatabaseSync } from "node:sqlite";
 import { STATES, OWNERS, TYPES, EFFORTS } from "../domain/task.js";
 import { VERSION_STATES } from "../domain/versionRules.js";
 
-const VERSION = 5;
+const VERSION = 6;
 const KEEP_BACKUPS = 14;
 
 // The types a v1 and v2 file knew; v3 rebuilds tasks with the current TYPES.
@@ -71,6 +71,9 @@ const V5 = `
   );
   CREATE INDEX version_log_version ON version_log(project, version);
 `;
+
+// v6: the epic that holds a version's quick fixes.
+const V6 = "ALTER TABLE epics ADD COLUMN fixes INTEGER NOT NULL DEFAULT 0;";
 
 const SCHEMA_V1 = `
   CREATE TABLE epics (
@@ -194,6 +197,7 @@ export class BoardDb {
         if (v < 3) this.handle.exec(V3);
         if (v < 4) this.handle.exec(V4);
         if (v < 5) this.handle.exec(V5);
+        if (v < 6) this.handle.exec(V6);
         this.handle.exec(`PRAGMA user_version = ${VERSION}`);
       });
     } finally { this.handle.exec("PRAGMA foreign_keys = ON"); }

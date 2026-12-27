@@ -1,5 +1,5 @@
-// SqliteVersions: the versions port on board.db: a project's versions, which epic is in which (`epics.version`)
-// and each version's log.
+// SqliteVersions: the versions port on board.db: a project's versions, which epic is in which (`epics.version`),
+// which is its Fixes epic (`epics.fixes`) and each version's log.
 
 import { compareNumbers } from "../domain/versionRules.js";
 
@@ -44,6 +44,11 @@ export class SqliteVersions {
       const { changes } = this.boardDb.db.prepare("UPDATE epics SET version = ? WHERE project = ? AND id = ?").run(id, projectId, epicId);
       if (!changes) throw new Error(`No epic file for ${epicId}`);
     });
+  }
+
+  /** Marks the epic as its version's Fixes epic, or as an ordinary one. */
+  setFixes(projectId, epicId, on) {
+    this.atomic(() => this.boardDb.db.prepare("UPDATE epics SET fixes = ? WHERE project = ? AND id = ?").run(on ? 1 : 0, projectId, epicId));
   }
 
   /** The version's log, newest first. */

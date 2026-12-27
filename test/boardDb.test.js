@@ -7,7 +7,7 @@ import { BoardDb } from "../src/store/boardDb.js";
 
 function dataDir() { return fs.mkdtempSync(path.join(os.tmpdir(), "doit-boarddb-")); }
 // What v5 added, taken away again, to make an older file.
-const DOWN5 = "DROP TABLE versions; DROP TABLE version_log; ALTER TABLE epics DROP COLUMN version; ";
+const DOWN5 = "DROP TABLE versions; DROP TABLE version_log; ALTER TABLE epics DROP COLUMN version; ALTER TABLE epics DROP COLUMN fixes; ";
 const insert = db => db.db.prepare("INSERT INTO epics (project, id, text) VALUES ('p', 'EPIC-001', 'x')").run();
 
 test("a fresh file has the schema; nothing is created until first use", t => {
@@ -16,7 +16,7 @@ test("a fresh file has the schema; nothing is created until first use", t => {
   assert.ok(!fs.existsSync(path.join(dir, "board.db")));
   const tables = db.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all().map(r => r.name);
   assert.deepEqual(tables, ["comments", "epics", "tasks", "version_log", "versions"]);
-  assert.equal(db.db.prepare("PRAGMA user_version").get().user_version, 5);
+  assert.equal(db.db.prepare("PRAGMA user_version").get().user_version, 6);
   db.close();
 });
 
@@ -100,7 +100,7 @@ test("a v3 file migrates: epics gain created, created_estimated and deadline, cr
       ('p', 'T-001.1', 'EPIC-001', 1, 'a', '2026-12-05 10:00'), ('p', 'T-001.2', 'EPIC-001', 2, 'b', '2026-12-01 09:30'), ('p', 'T-001.3', 'EPIC-001', 3, 'c', NULL)`);
   first.close();
   const db = new BoardDb(dir);
-  assert.equal(db.db.prepare("PRAGMA user_version").get().user_version, 5);
+  assert.equal(db.db.prepare("PRAGMA user_version").get().user_version, 6);
   const rows = db.db.prepare("SELECT id, created, created_estimated AS est, deadline FROM epics ORDER BY id").all().map(r => ({ ...r }));
   assert.deepEqual(rows, [
     { id: "EPIC-001", created: "2026-12-01 09:30", est: 1, deadline: null },
@@ -119,9 +119,9 @@ test("a v4 file opens with every epic, task and comment unchanged, in no version
   const before = all(first);
   first.close();
   const db = new BoardDb(dir);
-  assert.equal(db.db.prepare("PRAGMA user_version").get().user_version, 5);
+  assert.equal(db.db.prepare("PRAGMA user_version").get().user_version, 6);
   const [epics, ...rest] = all(db);
-  assert.deepEqual(epics, before[0].map(e => ({ ...e, version: null })));
+  assert.deepEqual(epics, before[0].map(e => ({ ...e, version: null, fixes: 0 })));
   assert.deepEqual(rest, before.slice(1));
   db.close();
 });

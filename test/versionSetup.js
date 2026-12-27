@@ -20,6 +20,8 @@ export function setup(t) {
   const finish = id => { for (const x of tasksOf(id)) board.update(`game/${x.id}`, { state: "done" }); };
   const status = id => board.epicDocument("game", id).status;
   const v = n => board.showVersion("game", n);
+  /** The ids of a version's epics but its Fixes epic, and that one's id. */
+  const planned = n => v(n).epics.filter(e => !e.fixes).map(e => e.id), fixes = n => v(n).epics.find(e => e.fixes)?.id;
   /** Everything a refusal must leave alone. */
   const snapshot = () => JSON.stringify([board.listVersions("game"), board.view({ project: "game" }).epics, board.list({ project: "game" })]);
   const refused = (fn, ask) => {
@@ -30,5 +32,5 @@ export function setup(t) {
     assert.equal(snapshot(), before);
     return error;
   };
-  return { board, home, epic, finish, status, v, refused, tasksOf };
+  return { board, home, epic, finish, status, v, planned, fixes, refused, tasksOf };
 }

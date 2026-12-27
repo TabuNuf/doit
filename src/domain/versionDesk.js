@@ -2,7 +2,8 @@
 // It also guards two writes of the other desks: setting an epic Active, and adding a task to a Stabilizing version.
 //
 // Over the Board's source port (projects, load) and the versions port (SqliteVersions). `act` holds what the Board lends it:
-//   reopen(project, epicId), setPlanned(project, epicId), addEpic(project, name) -> epicId, addTask(input) -> task.
+//   reopen(project, epicId), setPlanned(project, epicId), addEpic(project, name) -> epicId, addTask(input) -> task,
+//   and the version's Fixes epic (FixesDesk): makeFixes(project, version), renumberFixes(project, version, number), dropFixes(project, version).
 // With a project's versions off the guards do nothing, the list is empty and everything else is refused.
 //
 // A refusal is an error with status 409. When there is something to answer it carries `ask` (fix-or-feature, outsiders, ship)
@@ -11,10 +12,10 @@
 import { check, epicIsOpen, tabOf } from "./task.js";
 import { stamp, checkDate } from "./rules.js";
 import { loadTasks } from "./taskLoader.js";
-import { VERSION_STATES, parseNumber, typeOf, compareNumbers, nextMinor, cutFrom, isRunning, holds, stateMove, asks, question, lateWarning, outsiders, shipChecklist, isRolling } from "./versionRules.js";
+import { VERSION_STATES, parseNumber, typeOf, cutFrom, isRunning, holds, stateMove, asks, question, lateWarning, outsiders, shipChecklist, isRolling } from "./versionRules.js";
+import { refuse, findVersion, unreleased, freeNumber, nextPlanned, freeMinor } from "./versionLookup.js";
 import { versionView, openTasksOf, featuresAdded, daysLeft } from "./versionView.js";
 
-const refuse = (message, more = {}) => Object.assign(new Error(message), { status: 409, ...more });
 const STATE_DATES = { Locked: "locked", Stabilizing: "stabilizing", Released: "released" };
 
 export class VersionDesk {
@@ -30,7 +31,7 @@ export class VersionDesk {
   list(project, loaded = null) {
     if (!this.#on(project)) return [];
     const all = this.#load(project, loaded);
-    return all.versions.map(v => versionView(v, all, this.store.log(project, v.id), this.#today(), this.#next(all.versions, v)?.number ?? this.#freeMinor(all.versions, v)));
+    return all.versions.map(v => versionView(v, all, this.store.log(project, v.id), this.#today(), nextPlanned(all.versions, v)?.number ?? freeMinor(all.versions, v)));
   }
 
   /** Refused while the project's versions are off. */
@@ -45,17 +46,18 @@ export class VersionDesk {
   }
 
   show(project, number) {
-    const id = this.#find(this.#versions(project), number).id;
+    const id = findVersion(this.#versions(project), number).id;
     return this.list(project).find(v => v.id === id);
   }
 
   add(project, { number, goal = "", target = null }) {
-    const versions = this.#versions(project), n = this.#free(versions, number);
+    const versions = this.#versions(project), n = freeNumber(versions, number);
     // A patch is only fixes, so it starts in Stabilizing unless another patch runs.
     const starts = typeOf(n) === "patch" && !versions.some(v => isRunning(v) && typeOf(v.number) === "patch");
     const fields = { number: n, goal: String(goal ?? "").trim(), target: checkDate(target, "target"), state: starts ? "Stabilizing" : "Planned", created: stamp(this.now()) };
     this.store.atomic(() => {
       const id = this.store.insert(project, fields);
+      this.act.makeFixes(project, { id, number: n });
       if (!starts) return;
       this.store.update(project, id, { stabilizing: this.#today() });
       this.#log(project, { id }, "state", "Stabilizing", "Stabilizing");
@@ -66,35 +68,42 @@ export class VersionDesk {
 
   /** Changes number, goal or target, whichever are given. */
   set(project, number, { number: to, goal, target }) {
-    const versions = this.#versions(project), v = this.#unreleased(versions, number), fields = {};
+    const versions = this.#versions(project), v = unreleased(versions, number), fields = {};
     if (to !== undefined && parseNumber(to) !== v.number) {
-      fields.number = this.#free(versions, to);
+      fields.number = freeNumber(versions, to);
       const patch = n => typeOf(n) === "patch";
       if (isRunning(v) && patch(fields.number) !== patch(v.number)) throw refuse(`${v.number} is ${v.state}; a patch and a minor or major follow different rules, so it cannot become ${fields.number}`);
     }
     if (goal !== undefined) fields.goal = String(goal ?? "").trim();
     if (target !== undefined) fields.target = checkDate(target, "target");
     if (Object.keys(fields).length) {
-      this.store.update(project, v.id, fields);
+      this.store.atomic(() => {
+        this.store.update(project, v.id, fields);
+        if (fields.number) this.act.renumberFixes(project, v, fields.number);
+      });
       this.record(`${project}/${v.number}`, Object.entries(fields).map(([k, x]) => x ? `${k}: ${x}` : `${k} removed`).join(", "));
     }
     return this.show(project, fields.number ?? v.number);
   }
 
-  /** Removes a Planned version; its epics stay, in no version. */
+  /** Removes a Planned version; its epics stay, in no version, but an empty Fixes epic goes with it. */
   remove(project, number) {
-    const v = this.#find(this.#versions(project), number);
+    const v = findVersion(this.#versions(project), number);
     if (v.state !== "Planned") throw refuse(`${v.number} is ${v.state}; only a Planned version can be removed`);
-    this.store.remove(project, v.id);
+    this.store.atomic(() => {
+      this.act.dropFixes(project, v);
+      this.store.remove(project, v.id);
+    });
     this.record(`${project}/${v.number}`, "version removed");
   }
 
   /** Puts an epic in a version, out of the one it was in; a parked or closed epic is opened again first.
    *  `fix` or a `reason` answers the question a running version or a patch asks. Returns {number, planned}: planned when the epic went back to Planned. */
   join(project, number, epicId, { fix = false, reason = "" } = {}) {
-    const all = this.#load(project), v = this.#unreleased(all.versions, number), epic = this.#epic(all, project, epicId);
+    const all = this.#load(project), v = unreleased(all.versions, number), epic = this.#epic(all, project, epicId);
     const from = all.versions.find(x => x.id === epic.version) ?? null, open = epicIsOpen(epic);
     if (from?.state === "Released") throw refuse(`${epicId} went out with ${from.number}, which no longer changes`);
+    if (epic.fixes) throw refuse(`${epicId} holds the fixes of ${from.number} and stays in it`);
     if (from === v && open) throw refuse(`${epicId} is already in ${v.number}`);
     const asked = from !== v && asks(v, { kind: "epic", epic });
     const adds = all.tasks.filter(t => t.epic === epicId && tabOf(t.state) === "open").length;
@@ -112,8 +121,9 @@ export class VersionDesk {
 
   /** Takes an epic out of its version, into none. Returns {planned}. */
   leave(project, number, epicId) {
-    const all = this.#load(project), v = this.#unreleased(all.versions, number), epic = this.#epic(all, project, epicId);
+    const all = this.#load(project), v = unreleased(all.versions, number), epic = this.#epic(all, project, epicId);
     if (epic.version !== v.id) throw refuse(`${epicId} is not in ${v.number}`);
+    if (epic.fixes) throw refuse(`${epicId} holds the fixes of ${v.number} and stays in it`);
     let planned = false;
     this.store.atomic(() => {
       this.#place(project, epic, v, null);
@@ -136,7 +146,7 @@ export class VersionDesk {
    *  release with unmet checks. Returns {number, state, openFeatures, merge}: merge names the branch a released patch leaves to merge. */
   setState(project, number, to, { join = [], wait = [], reason = "" } = {}) {
     check(VERSION_STATES, to, "state");
-    const all = this.#load(project), v = this.#find(all.versions, number), why = String(reason ?? "").trim();
+    const all = this.#load(project), v = findVersion(all.versions, number), why = String(reason ?? "").trim();
     const { back } = stateMove(v, to, all.versions.filter(x => x !== v), why);
     const out = to === "Locked" && !back ? this.#outsidersAnswered(all, v, join, wait) : [];
     const around = to === "Released" ? this.#shipped(all, v, why) : null;
@@ -160,14 +170,14 @@ export class VersionDesk {
 
   /** Puts a refused idea in the next version, made when there is none: an epic joins it, a task goes in its epic "Ideas from <number>". */
   later(project, number, { epic = null, task = null }) {
-    const all = this.#load(project), v = this.#unreleased(all.versions, number);
+    const all = this.#load(project), v = unreleased(all.versions, number);
     if (epic) this.#epic(all, project, epic);
     if (!epic && !task?.title?.trim()) throw new Error("later needs an epic or a task with a title");
-    const known = this.#next(all.versions, v), to = known?.number ?? this.#freeMinor(all.versions, v);
+    const known = nextPlanned(all.versions, v), to = known?.number ?? freeMinor(all.versions, v);
     return this.store.atomic(() => {
       if (!known) this.add(project, { number: to });
       if (epic) { this.join(project, to, epic); return { number: to, epic, task: null }; }
-      const name = `Ideas from ${v.number}`, now = this.#load(project), next = this.#find(now.versions, to);
+      const name = `Ideas from ${v.number}`, now = this.#load(project), next = findVersion(now.versions, to);
       let home = now.epics.find(e => e.version === next.id && e.name === name && epicIsOpen(e))?.id;
       if (!home) {
         home = this.act.addEpic(project, name);
@@ -197,7 +207,7 @@ export class VersionDesk {
   /** Passes when the question has an answer; else throws it with the warning a feature gets. */
   #answered(all, v, project, what, fix, reason) {
     if (fix || String(reason ?? "").trim()) return;
-    const next = this.#next(all.versions, v)?.number ?? this.#freeMinor(all.versions, v);
+    const next = nextPlanned(all.versions, v)?.number ?? freeMinor(all.versions, v);
     const warning = lateWarning({ number: v.number, ...what, daysLeft: daysLeft(v, this.#today()), tasksLeft: openTasksOf(v, all.epics, all.tasks).length, added: featuresAdded(this.store.log(project, v.id)), next, locked: isRunning(v) });
     const asked = question({ number: v.number, state: v.state, name: what.name });
     throw refuse(`${asked}\n${warning.title}. ${warning.text}`, { ask: "fix-or-feature", facts: { number: v.number, state: v.state, next, ref: what.ref, name: what.name, question: asked, ...warning } });
@@ -236,36 +246,6 @@ export class VersionDesk {
   }
 
   #log(project, v, kind, ref, text) { this.store.addLog(project, v.id, { at: stamp(this.now()), kind, ref, text }); }
-
-  /** The lowest Planned minor or major above `v`, or null: a patch takes no features. */
-  #next(versions, v) {
-    return versions.filter(x => x.state === "Planned" && typeOf(x.number) !== "patch" && compareNumbers(x.number, v.number) > 0)
-      .sort((a, b) => compareNumbers(a.number, b.number))[0] ?? null;
-  }
-
-  #freeMinor(versions, v) {
-    let n = nextMinor(v.number);
-    while (versions.some(x => x.number === n)) n = nextMinor(n);
-    return n;
-  }
-
-  #free(versions, number) {
-    const n = parseNumber(number);
-    if (versions.some(v => v.number === n)) throw refuse(`There is already a version ${n}`);
-    return n;
-  }
-
-  #find(versions, number) {
-    const n = parseNumber(number), v = versions.find(x => x.number === n);
-    if (!v) throw new Error(`No version ${n}`);
-    return v;
-  }
-
-  #unreleased(versions, number) {
-    const v = this.#find(versions, number);
-    if (v.state === "Released") throw refuse(`${v.number} is Released and no longer changes`);
-    return v;
-  }
 
   #epic(all, project, epicId) {
     const epic = all.epics.find(e => e.id === epicId);

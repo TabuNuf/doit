@@ -67,7 +67,7 @@ test("the Version field joins, moves and leaves, on its own", t => {
   s.board.setEpicProps("game", s.out, { version: "1.6.0" });
   assert.equal(s.v("1.6.0").epics[0].id, s.out);
   s.board.setEpicProps("game", s.out, { version: "" });
-  assert.equal(s.v("1.6.0").epics.length, 0);
+  assert.equal(s.planned("1.6.0").length, 0);
   s.board.setEpicStatus("game", s.a, "Active");
   assert.match(s.board.setEpicProps("game", s.a, { version: "" }).warning, /back to Planned/);
 });

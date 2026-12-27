@@ -23,8 +23,9 @@ export function featuresAdded(log) {
 /** Days to the target date, negative when it has passed, null without one. */
 export const daysLeft = (version, today) => version.target ? daysBetween(today, version.target) : null;
 
+/** `next` is the version a refused feature goes to; the Fixes epic comes last among the epics. */
 export function versionView(version, { versions, epics, tasks }, log, today, next) {
-  const mine = epics.filter(e => e.version === version.id);
+  const mine = epics.filter(e => e.version === version.id).sort((a, b) => Boolean(a.fixes) - Boolean(b.fixes));
   const open = openTasksOf(version, epics, tasks);
   const waiting = new Set(waitingTasks(tasks).map(t => t.id)), openIds = new Set(tasks.filter(isOpen).map(t => t.id));
   const released = version.state === "Released";
@@ -34,7 +35,7 @@ export function versionView(version, { versions, epics, tasks }, log, today, nex
     running: isRunning(version),
     cutFrom: cutFrom(version.number),
     daysLeft: released ? null : daysLeft(version, today),
-    epics: mine.map(e => ({ id: e.id, name: e.name, status: e.status, open: epicIsOpen(e), done: ticksOf(e, tasks), total: e.lines.length })),
+    epics: mine.map(e => ({ id: e.id, name: e.name, status: e.status, open: epicIsOpen(e), fixes: Boolean(e.fixes), done: ticksOf(e, tasks), total: e.lines.length })),
     done: mine.reduce((n, e) => n + ticksOf(e, tasks), 0),
     total: mine.reduce((n, e) => n + e.lines.length, 0),
     openHuman: open.filter(t => t.owner === "human").length,
