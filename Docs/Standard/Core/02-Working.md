@@ -36,12 +36,27 @@ The commit rules themselves are in `01-Tasks.md`, Commits.
 - **Marketing material lives in `<Docs>/Marketing/`**, in three parts, each started from `Core/Templates/Marketing/`:
   - `Profile.md`: the lines the Doit board reads (`Kind`, `Genres`, `Platforms`, `Stage` as `in development`, `demo` or `released`, `Release` as a date, `Needs` as wishlists, demo players, press or the like). Festivals and contacts are matched against them.
   - `Pitch.md`: what a campaign is written from: the hook, audience, comparables, selling points, short and long descriptions, the look, the links (store pages, trailer, press kit, community) and open questions.
-  - `Releases/<version>/`: each release's notes and shots, ordered by version.
+  - `Releases/<version>/`: each release's kit (The release kit, below) and shots, ordered by version.
   Why: release notes are marketing copy too; kept beside the profile, whoever markets the product finds everything about it in one folder instead of searching the design docs. A campaign mail needs the hook, the trailer, the store link and the ask, and Doit's festival match needs the profile's lines, so both must be in files a tool and a person can read.
 - **Every release brings `Profile.md` and `Pitch.md` up to date with the version it ships**, written by the session that writes the release notes, from the same epics and commits since the last release. It checks each part against what changed: a feature added or removed (selling points, descriptions), a new platform or store (platforms, links), a change of stage or release date, and a change to how the product looks (palette, art style, interface, logo, name), which makes the look section and every screenshot, capsule, trailer and key art made before it out of date. Art that is out of date is listed under the look, with what replaces it (the release's own shots, or art still to make). The pitch's first line, `Checked for: <version>`, is set to the version. The release report names a profile or pitch not checked for this version; like missing notes, that never stops a release.
   Why: Box Trainer's itch page still promised two features removed several epics earlier, because nothing tied the marketing copy to the release that removed them; a campaign started from that text would have pitched a game that no longer exists.
 - **A marketing field with no source stays empty and goes under the pitch's Open questions**, each filled field with an HTML comment naming the doc it came from. A release date, a price or a need is never guessed.
   Why: the designer corrects a draft field by field, and a guessed date or ask sent to a contact cannot be taken back.
+
+### The release kit
+
+- **Every minor and major version of a marketed product has a release kit** in `<Docs>/Marketing/Releases/<version>/`, started from `Core/Templates/Marketing/Release/`. With it `<Designer>` can set up the campaign and release without writing anything first:
+  - `Campaign.md`: the version's own pitch, the brief in the fields a Doit campaign has, the pictures and video needed, and the steps by day.
+  - `Copy.md`: every text, finished and ready to paste: the store update, store page changes, social posts, the mail to creators and press, the community post.
+  - `ReleaseNotes.md`: what is new, changed and fixed, and what is built but switched off.
+  A patch has `ReleaseNotes.md` only, and its store update text goes at the end of it. A product that is not marketed has no kit.
+  Why: `Pitch.md` sells the product and the notes list the changes, but neither is a campaign; the pitch for this version, the brief and the posts were still to be written on release day.
+- **The kit is drafted when the version is locked** (`doit version state <doit-id> <version> Locked`), by the session that locks it, from the version's goal and its epics' `In short:` lines. When `<Designer>` locks it on the board, the next session that works on the version drafts it. Unfinished work is marked *(planned)*. A version whose epics can still change gets no kit unless `<Designer>` asks.
+  Why: a locked version's features are settled, so the text will hold, and pictures, a trailer and mails to creators need the weeks before the release.
+- **The kit is made ready while the version is stabilizing.** Every line is checked against what the version ships, each *(planned)* mark is removed or its line cut, and `Campaign.md`'s first line becomes `Status: ready`. The release report names a missing file, an empty field, a picture not made and a status still at draft; none of them stops the release.
+  Why: a feature cut after the lock would otherwise be promised in a post. A quick release must not wait for marketing.
+- Dates in the kit come from the version's target date on the board and are marked as targets until `<Designer>` confirms them. Claude posts, sends and publishes nothing from the kit; it may set up the campaign on the board when `<Designer>` asks.
+  Why: a post or a mail cannot be taken back.
 
 How a release is built and shipped is the stack layer's (Unity: `Unity/02-Project.md`, Versions and releases).
 

@@ -1,2 +1,2 @@
 # The ClaudeStandards commit this copy was last pulled from. Written by Tools/sync_standard.py.
-244696783dba5df7ebad9ecb71af1af106ca9062
+14f11ba0c6ec1389762ec95d123201596a5d17a1
