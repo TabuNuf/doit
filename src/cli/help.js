@@ -6,13 +6,22 @@ export const HELP = `doit: the task board, from the command line. Every command 
   doit project add <name> <folder> [--docs Docs]  register a project (imports its epic files, if it has any, into board.db)
   doit project set <id> kind=game|application|podcast   what the project is (kind= clears it); Marketing offers games, applications and podcasts
   doit project set <id> marketed=yes|no                 no: keep the kind but leave Marketing (+ Campaign, For lists, Overview, fit)
-  doit epics <project>                            open epics with done/total
+  doit epics <project>                            open epics with done/total, and the version each is in
+  doit versions <project>                         the versions: number, state, days left, done/total
+  doit version show <project> <number> [--json]   goal, target, where it is cut from, epics, open tasks, ship checklist and log
+  doit version add <project> <number> [--goal text] [--target YYYY-MM-DD]   number is major.minor.patch
+  doit version set <project> <number> key=value ...   keys: number goal target (an empty value clears goal or target)
+  doit version join <project> <number> <EPIC-nnn> [--fix | --anyway "<reason>"]   puts the epic in the version
+  doit version leave <project> <number> <EPIC-nnn>
+  doit version state <project> <number> Planned|Locked|Stabilizing|Released [--join EPIC-nnn,...] [--wait EPIC-nnn,...] [--reason text]
+  doit version remove <project> <number>          a Planned version only; its epics stay, in no version
+           A lock, a step back, a release and --anyway are run only on Tabu's yes in chat. A question (fix or new feature, which epics join or wait, unmet ship checks) exits 1 with nothing written and names the flags that answer it.
   doit epic add <project> <name> [--status Planned|Active|Parked]   (Active is held by the epic limit, as epic status)
   doit epic close <project> <EPIC-nnn>            archive the epic's completed tasks, leave open ones hidden, set it Done and completed
   doit epic show <project> <EPIC-nnn> [--section <name>]     the epic's text (no Status, Closed, Archived or checklist), or one section's body
   doit epic write <project> <EPIC-nnn> [--section <name>]    replaces the text, or one section's body, with standard input (a Status line is refused)
   doit epic append <project> <EPIC-nnn> <section> <text>     adds one line at the end of a section (under Notes: at the top, newest first)
-  doit epic set <project>/<EPIC-nnn> key=value ...  keys: state (Planned|Active|Parked|Completed|Archived), deadline (YYYY-MM-DD or empty), after (EPIC-nnn or empty); a refusal exits 1
+  doit epic set <project>/<EPIC-nnn> key=value ...  keys: state (Planned|Active|Parked|Completed|Archived), deadline (YYYY-MM-DD or empty), after (EPIC-nnn or empty), version (a number, or empty for none; set alone, with --fix or --anyway "<reason>"); a refusal exits 1
   doit epic status <project> <EPIC-nnn> Planned|Active       sets an open epic's status (park or close it by moving it)
            Active is held by the epic limit. An epic counts while it is open, set Active or with a task done (whatever its status word), and has an open task other than a designer's test task.
            None counted: set. One: set, with a warning naming it, its open Claude tasks and its Decide: tasks (ask the designer's yes in chat). Two or more: refused, exit 1, nothing written; finish or park one. No flag overrides it.
@@ -30,6 +39,7 @@ export const HELP = `doit: the task board, from the command line. Every command 
   doit add <project> <EPIC-nnn> <title> [--owner ai|human] [--type task|bug|test] [--done-when text]
            [--deadline YYYY-MM-DD] [--state todo|progress|backlog] [--description text] [--contact <id>]
            [--agent a] [--model m] [--effort low|medium|high|xhigh|max]
+           [--fix | --anyway "<reason>"]   answers "fix or new feature?" in a Stabilizing version; --anyway only on Tabu's yes in chat
   doit set <project>/<T-id> key=value ...         keys: state owner type deadline rank title done-when description blocks contact agent model effort (an empty value clears; agent, model and effort are left out of plain show for owner human but stay in the file and in --json)
   doit comment <project>/<T-id> <text> [--as ai|human]   (default author: ai)
   doit keep <days>                                days a completed task stays before it is archived

@@ -26,6 +26,7 @@ export class VersionDesk {
 
   /** Every version of the project as an interface shows it, by number. `loaded` spares a caller that has the epics and tasks a second read. */
   list(project, loaded = null) {
+    if (!this.store) return [];
     const all = this.#load(project, loaded);
     return all.versions.map(v => versionView(v, all, this.store.log(project, v.id), this.#today(), this.#next(all.versions, v)?.number ?? this.#freeMinor(all.versions, v)));
   }

@@ -13,6 +13,7 @@ import { BoardCli } from "./boardCli.js";
 import { MediaCli } from "./mediaCli.js";
 import { ProjectCli } from "./projectCli.js";
 import { ExportCli } from "./exportCli.js";
+import { VersionCli, answerOf, askHint } from "./versionCli.js";
 import { parse } from "./parse.js";
 
 export class Cli {
@@ -21,6 +22,7 @@ export class Cli {
   constructor(board, out, err, claude = null, contacts = null, readText = null, mailroom = null, outreach = null, games = null, festivals = null, ratings = null, tools = {}) {
     this.epicCommands = new EpicCli(board, s => this.print(s), tools.readStdin);
     this.boardCommands = new BoardCli(tools.migration, s => this.print(s));
+    this.versionCommands = new VersionCli(board, s => this.print(s));
     this.book = contacts;
     this.ratingCommands = ratings && new RatingCli(ratings, s => this.print(s));
     this.board = board; this.claude = claude;
@@ -46,7 +48,7 @@ export class Cli {
   }
 
   #fail(e) {
-    this.err.write(`doit: ${e.message}\n`);
+    this.err.write(`doit: ${e.message}${askHint(e)}\n`);
     return 1;
   }
 
@@ -90,7 +92,8 @@ const COMMANDS = {
     const project = need(pos[0], "doit epics <project>");
     const { epics, parkedEpics } = this.board.view({ project });
     const today = new Date().toLocaleDateString("sv");
-    for (const e of [...epics, ...parkedEpics]) this.print(`${e.id}  ${e.status.padEnd(7)} ${e.done}/${e.total}  ${e.name}${e.deadline && e.deadline < today ? "  (deadline passed)" : ""}`);
+    const numbers = new Map(this.board.listVersions(project).flatMap(v => v.epics.map(x => [x.id, v.number])));
+    for (const e of [...epics, ...parkedEpics]) this.print(`${e.id}  ${e.status.padEnd(7)} ${e.done}/${e.total}  ${e.name}${e.deadline && e.deadline < today ? "  (deadline passed)" : ""}${numbers.has(e.id) ? `  in ${numbers.get(e.id)}` : ""}`);
   },
 
   epic(pos, flags) {
@@ -101,6 +104,9 @@ const COMMANDS = {
     if (["add", "show", "write", "append", "status", "set"].includes(pos[0])) return this.epicCommands[pos[0]](pos, flags);
     throw new Error("Usage: doit epic add <project> <name> | doit epic close <project> <EPIC-nnn> | doit epic show|write|append|status|set (doit help)");
   },
+
+  versions(pos) { this.versionCommands.versions(pos); },
+  version(pos, flags) { this.versionCommands.version(pos, flags); },
 
   board(pos, flags) { this.boardCommands.board(pos, flags); },
   media(pos, flags) { return new MediaCli(this.tools.media, s => this.print(s), this.tools.openFile).media(pos, flags); },
@@ -136,6 +142,7 @@ const COMMANDS = {
       project: need(pos[0], "project"), epic: need(pos[1], "epic"), title: pos.slice(2).join(" "),
       owner: flags.owner, type: flags.type, doneWhen: flags["done-when"], deadline: flags.deadline,
       state: flags.state, description: flags.description, contact: flags.contact, agent: flags.agent, model: flags.model, effort: flags.effort,
+      ...answerOf(flags),
     });
     this.print(`Added ${t.project}/${t.id}`);
   },

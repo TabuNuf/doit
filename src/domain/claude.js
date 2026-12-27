@@ -21,8 +21,9 @@ export const dueSoon = (tasks, today) => tasks
 /** What to do about a task: its done-when, else the first line of its description. */
 export const actionOf = t => (t.doneWhen || "").trim() || (t.description || "").split("\n").map(l => l.trim()).find(Boolean) || "";
 
-/** The morning report's lines: a heading, then swept, In progress, top three Up next, Blocked on you, due within 7 days. */
-export function morningReport({ swept, tasks, today }) {
+/** The morning report's lines: a heading, then swept, In progress, top three Up next, Blocked on you, due within 7 days,
+ *  and one line for each of `versions`, the running ones. */
+export function morningReport({ swept, tasks, today, versions = [] }) {
   const ref = t => `${t.project}/${t.id} ${t.title}`;
   const part = (label, items) => items.length ? `${label} ${items.length}: ${items.join("; ")}` : `${label}: none`;
   const next = upNext(tasks);
@@ -33,7 +34,15 @@ export function morningReport({ swept, tasks, today }) {
     next.length > 3 ? `Up next, top 3 of ${next.length}: ${next.slice(0, 3).map(ref).join("; ")}` : part("Up next", next.map(ref)),
     part("Blocked on you", blockedOnYou(tasks).map(t => `${ref(t)} (blocks ${t.blocks})`)),
     part("Due within 7 days", dueSoon(tasks, today).map(t => `${ref(t)} (due ${t.deadline})`)),
+    ...versions.map(versionLine),
   ];
+}
+
+/** One running version: number, state, days left and tasks left. */
+function versionLine({ project, number, state, daysLeft, openAi, openHuman }) {
+  const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const days = daysLeft == null ? "no target" : daysLeft < 0 ? `${count(-daysLeft, "day")} late` : `${count(daysLeft, "day")} left`;
+  return `Version ${project} ${number} ${state}: ${days}, ${count(openAi + openHuman, "task")} left`;
 }
 
 export class ClaudeView {
@@ -49,7 +58,8 @@ export class ClaudeView {
   morning() {
     const swept = this.board.sweepTasks();
     const { tasks } = this.board.view({ project: "all" });
-    const lines = morningReport({ swept, tasks, today: stamp(this.now()).slice(0, 10) });
+    const versions = this.board.projects().flatMap(p => this.board.listVersions(p.id).filter(v => v.running).map(v => ({ project: p.id, ...v })));
+    const lines = morningReport({ swept, tasks, today: stamp(this.now()).slice(0, 10), versions });
     if (this.outreach) lines.push(...outreachLines(this.outreach.week()));
     this.activity.record(...lines.map(what => ({ ref: "morning", what })));
     return lines;

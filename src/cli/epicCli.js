@@ -1,5 +1,7 @@
 // EpicCli: `doit epic add|show|write|append|status|set`, the epic text and status the board keeps in board.db. `readStdin()` gives the text for write.
 
+import { answerOf, backToPlanned } from "./versionCli.js";
+
 export class EpicCli {
   constructor(board, print, readStdin) {
     this.board = board;
@@ -36,8 +38,8 @@ export class EpicCli {
     if (warning) this.print(warning);
   }
 
-  /** `epic set <project>/<EPIC-nnn> key=value ...`: state, deadline and after through Board.setEpicProps; a refusal throws before anything is written. */
-  set(pos) {
+  /** `epic set <project>/<EPIC-nnn> key=value ...`: state, deadline, after and version (alone, with --fix or --anyway) through Board.setEpicProps; a refusal throws before anything is written. */
+  set(pos, flags) {
     const ref = need(pos[1], "doit epic set <project>/<EPIC-nnn> key=value");
     const [project, epic] = ref.includes("/") ? ref.split("/") : [ref, pos[2]];
     const props = {}, shown = [];
@@ -45,12 +47,14 @@ export class EpicCli {
       const i = kv.indexOf("=");
       if (i < 1) throw new Error(`Expected key=value, got: ${kv}`);
       const key = kv.slice(0, i);
-      if (!["state", "deadline", "after"].includes(key)) throw new Error(`Unknown key "${key}": the keys are state, deadline, after`);
+      if (!["state", "deadline", "after", "version"].includes(key)) throw new Error(`Unknown key "${key}": the keys are state, deadline, after, version`);
       props[key] = kv.slice(i + 1);
       shown.push(key);
     }
-    if (!shown.length) throw new Error("Nothing to set: state, deadline or after");
-    const { warning } = this.board.setEpicProps(need(project, "project"), need(epic, "epic"), props);
+    if (!shown.length) throw new Error("Nothing to set: state, deadline, after or version");
+    const answer = answerOf(flags);
+    if ((answer.fix || answer.reason) && !("version" in props)) throw new Error("--fix and --anyway go with version=");
+    const { warning } = this.board.setEpicProps(need(project, "project"), need(epic, "epic"), "version" in props ? { ...props, ...answer } : props);
     for (const key of shown) this.print(`${epic}: ${key}=${props[key]}`);
     if (warning) this.print(warning);
   }
