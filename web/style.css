@@ -56,6 +56,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .views button { border: 0; border-radius: 0; border-right: 1px solid var(--line); }
 .views button:last-child { border-right: 0; }
 .views button[aria-pressed="true"] { background: var(--select); color: var(--on-select); }
+.appset { position: relative; }
+.appset .pop[hidden] { display: none; }
+.appset .seg button { flex: 1; }
 .badge { font-size: 11px; background: var(--warn); color: var(--on-warn); border-radius: 999px; padding: 0 6px; margin-left: 4px; }
 
 /* Panes */

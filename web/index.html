@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Doit</title>
+<script>
+// Before the first paint, so a chosen light or dark (web/appSettings.js) does not flash the other one.
+try { const t = localStorage.getItem("doit.theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch { /* storage off */ }
+</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="stylesheet" href="/style.css">
@@ -16,6 +20,13 @@
     <span class="logo"><img src="/logo.svg" alt="" width="26" height="26">Doit</span>
     <div class="projects" id="projects"></div>
     <div class="views" id="views" role="group" aria-label="View"></div>
+    <div class="appset">
+      <button id="appset-open" aria-expanded="false" aria-controls="appset-panel" aria-label="App settings" title="App settings">⚙</button>
+      <div class="pop" id="appset-panel" role="dialog" aria-label="App settings" hidden>
+        <div class="sect">Appearance</div>
+        <div class="seg" role="group" aria-label="Appearance"><button data-theme-pick="system">System</button><button data-theme-pick="light">Light</button><button data-theme-pick="dark">Dark</button></div>
+      </div>
+    </div>
   </header>
   <div id="modal"></div>
   <div class="panes-wrap">

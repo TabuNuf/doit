@@ -14,6 +14,7 @@ import { fileClick, fileInput, fileSubmit } from "./fileView.js";
 import { uploading, uploadsDone, fileDrag, fileDrop, filePaste } from "./mediaDrop.js";
 import { claudeClick, refreshClaude } from "./claudeView.js";
 import { settingsClick, settingsChange, settingsSubmit, settingsInput } from "./projectSettings.js";
+import { appSettingsClick, appSettingsKey } from "./appSettings.js";
 import { marketingKey, marketingClick, marketingChange, marketingFocusOut, marketingSubmit, refreshMarketing, openMarketing } from "./marketingView.js";
 
 /** Loads what the current view shows beyond the board data. */
@@ -22,6 +23,7 @@ const refreshView = () => S.view === "board" ? refreshDocs().then(() => { const 
 /* ---------- Events ---------- */
 
 document.addEventListener("click", ev => {
+  if (appSettingsClick(ev.target)) return;
   const b = ev.target.closest("button, .row, tr[data-id]");
   if ("editdesc" in (b?.dataset || {}) || (ev.target.closest(".desc-view") && !ev.target.closest("a, img, video, .mdlink, .media-missing"))) return editDescription();
   if (S.projOpen && !ev.target.closest(".projmenu")) { S.projOpen = false; if (!b) return render(); }
@@ -98,7 +100,7 @@ document.addEventListener("submit", ev => {
 });
 
 document.addEventListener("keydown", ev => {
-  if (marketingKey(ev)) return;
+  if (appSettingsKey(ev) || marketingKey(ev)) return;
   const r = ev.target.closest && ev.target.closest(".row");
   if (r && (ev.key === "Enter" || ev.key === " ") && ev.target === r) { ev.preventDefault(); S.sel = r.dataset.id; docsLeave({ id: 1 }); render(); }
   if (r && ev.altKey && (ev.key === "ArrowUp" || ev.key === "ArrowDown") && r.draggable) { ev.preventDefault(); nudge(r.dataset.id, ev.key === "ArrowUp" ? -1 : 1); }
