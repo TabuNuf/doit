@@ -89,3 +89,49 @@ button.pcard { cursor: pointer }
 .file-pdf { display: block; width: 100%; height: 100%; min-height: 70vh; border: 0 }
 .mediahead { display: block; width: 100%; text-align: left; border: 0; background: transparent; cursor: pointer }
 .file-info { display: flex; flex-direction: column; gap: 6px; padding: 0 0 12px }
+
+/* Versions in the left pane: a fold button beside each row, its epics indented */
+.ver { display: flex; align-items: flex-start; margin-top: 4px }
+.vfold { border: 0; background: none; padding: 7px 4px; line-height: 1.2 }
+.vrow { flex: 1; min-width: 0; text-align: left; border: 1px solid transparent; background: none; padding: 6px 8px }
+.vrow:hover { border-color: var(--line) }
+.vrow[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent) }
+.vrow .t { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px }
+.vrow .n { font-family: var(--mono); font-size: 11px; color: var(--muted) }
+.vrow .n.late { color: var(--warn) }
+.vrow .bar { display: block }
+.estate.running { color: var(--accent) }
+.vbody { padding-left: 18px }
+.vnone { padding: 4px 8px; font-size: 12px }
+.epic .t > span:first-child { min-width: 0; overflow-wrap: anywhere }
+.epic .n, .vrow .n { white-space: nowrap }
+.vform { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 }
+.vform input { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 2px; padding: 4px 8px; background: var(--bg) }
+.vform label { font-size: 12px; color: var(--muted) }
+.vform div { display: flex; gap: 6px }
+
+/* Version page */
+.v-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px; margin: 4px 0 }
+.v-head h1 { margin: 0 }
+.v-acts { display: flex; gap: 6px; align-items: center }
+.v-next { background: var(--accent); border-color: var(--accent); color: var(--panel); font-weight: 600; padding: 6px 16px }
+.v-quiet { border-color: transparent; background: none; color: var(--muted); text-decoration: underline }
+.v-number, .v-goal, .v-target input { border: 1px solid transparent; border-radius: 2px; background: none }
+.v-number:hover, .v-goal:hover, .v-target input:hover { border-color: var(--line) }
+.v-number { font-size: 2em; font-weight: 700; line-height: 1.2; width: 7em; max-width: 100%; padding: 0 }
+.v-goal { display: block; width: 100%; font-size: 1.15em; resize: vertical; padding: 2px 0; field-sizing: content }
+.v-target { font-size: 12px; color: var(--muted) }
+.v-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 8px; margin: 12px 0 }
+.v-fig { display: flex; flex-direction: column; padding: 8px 10px; background: var(--fill); line-height: 1.3 }
+.v-fig b { font-size: 1.7em } .v-fig span { font-size: .8em; color: var(--muted) }
+.v-fig.you b { color: var(--on-you) } .v-fig.claude b { color: var(--on-claude) } .v-fig.late b { color: var(--warn) }
+.version-page .pp-row b { min-width: 0; flex: 1; overflow-wrap: anywhere }
+.version-page .pp-row .bar { width: 48px }
+.v-h2 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px }
+.v-h2 select { border: 1px solid var(--line); border-radius: 2px; padding: 4px 8px; background: var(--panel); max-width: 100%; font-size: 13px }
+.v-row { display: flex; align-items: center; gap: 6px }
+.v-row .pp-row { flex: 1; min-width: 0 }
+.v-out { font-size: 11px; padding: 1px 7px; white-space: nowrap }
+.v-log { display: flex; gap: 12px; padding: 6px 4px; border-bottom: 1px dashed var(--line) }
+.v-log .mono { flex: none; min-width: 4em }
+button.sub-h { width: calc(100% - 8px) }

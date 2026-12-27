@@ -5,12 +5,16 @@ import { epicBtn, epicSections } from "./epicList.js";
 import { treeHtml } from "./docsView.js";
 import { mediaSection } from "./mediaList.js";
 import { gearButton, settingsShown } from "./projectSettings.js";
+import { versionsOf, versionList, newVersion } from "./versionList.js";
 
 function epics(p) {
   const adding = S.newEpic === p.id
     ? `<form class="inline-add" data-epicform="${esc(p.id)}"><input id="ne-name" placeholder="Epic name" aria-label="Epic name"><button type="submit">Add</button></form>`
     : `<button class="addbtn" data-newepic="${esc(p.id)}">+ New epic</button>`;
-  return `<div class="open-zone" data-drop-epic="open" data-project="${esc(p.id)}">${S.data.epics.filter(e => e.project === p.id).map(epicBtn).join("")}</div>${adding}${epicSections(p.id)}`;
+  const open = S.data.epics.filter(e => e.project === p.id);
+  const area = versionsOf(p.id).length ? versionList(p.id, open, adding)
+    : `<div class="open-zone" data-drop-epic="open" data-project="${esc(p.id)}">${open.map(epicBtn).join("")}</div>${adding}${newVersion(p.id)}`;
+  return area + epicSections(p.id);
 }
 
 const docs = p => `<div class="tree" aria-label="Documents of ${esc(p.name)}">${S.docs.trees[p.id] ? treeHtml(p.id, S.docs.trees[p.id]) || `<div class="empty">No documents.</div>` : `<div class="empty">Loading…</div>`}</div>`;

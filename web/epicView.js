@@ -8,7 +8,7 @@ import { uploading, uploadsDone } from "./mediaDrop.js";
 /** Filters the list to the epic and shows its document in the Detail pane. */
 export const openEpic = key => act(async () => {
   const [project, id] = key.split("/");
-  S.epic = key; S.sel = null; S.epicEdit = null;
+  S.epic = key; S.sel = null; S.version = null; S.epicEdit = null;
   S.epicView = await api("GET", `/api/epics/${encodeURIComponent(project)}/${encodeURIComponent(id)}`);
 });
 

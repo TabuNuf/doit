@@ -7,6 +7,8 @@ import { epicDragging } from "./epicMove.js";
 import { loadProjectPage, pageProject } from "./projectPage.js";
 import { openEpic, closeEpic, addContacts, epicClick, epicInput, epicChange } from "./epicView.js";
 import { toggleFold } from "./epicList.js";
+import { versionListClick } from "./versionList.js";
+import { versionClick, versionChange, versionInput, versionSubmit } from "./versionPage.js";
 import { docsClick, docsInput, docsLeave, leavesLayout, refreshDocs } from "./docsView.js";
 import { mediaClick, mediaError } from "./mediaView.js";
 import { mediaListClick } from "./mediaList.js";
@@ -33,7 +35,7 @@ document.addEventListener("click", ev => {
   docsLeave(d);
   if (leavesLayout(d) || d.view || d.projectPage) S.settings.open = false;
   if (d.view) { S.view = d.view; render(); return d.view === "marketing" ? openMarketing() : refreshView(); }
-  if (mediaListClick(d) || fileClick(d) || epicClick(d) || docsClick(d) || mediaClick(d) || claudeClick(d) || marketingClick(d) || settingsClick(d)) return;
+  if (mediaListClick(d) || fileClick(d) || epicClick(d) || docsClick(d) || mediaClick(d) || claudeClick(d) || marketingClick(d) || settingsClick(d) || versionListClick(d) || versionClick(d)) return;
   // An epic that uses a media file, opened from the file's page.
   if (d.useEpic) {
     const project = d.useEpic.split("/")[0];
@@ -50,8 +52,8 @@ document.addEventListener("click", ev => {
   if ("canceltask" in d) { S.newTask = false; return render(); }
   if (d.cyc) { const t = task(d.cyc); S.sel = d.cyc; return patch(t, { state: { backlog: "todo", todo: "progress", progress: "done" }[t.state] ?? "todo" }); }
   if (d.reopen) { S.sel = d.reopen; return patch(task(d.reopen), { state: "todo" }); }
-  if (d.p) { S.projOpen = false; S.project = d.p; S.projectPage = null; S.epic = null; S.epicView = null; S.newTask = false; try { localStorage.setItem("doit.project", d.p); } catch { /* */ } return load().then(refreshView); }
-  if (d.projectPage) { S.projectPage = d.projectPage; S.sel = null; S.epic = null; S.epicView = null; S.docs.active = false; render(); return loadProjectPage(d.projectPage); }
+  if (d.p) { S.projOpen = false; S.project = d.p; S.version = null; S.projectPage = null; S.epic = null; S.epicView = null; S.newTask = false; try { localStorage.setItem("doit.project", d.p); } catch { /* */ } return load().then(refreshView); }
+  if (d.projectPage) { S.projectPage = d.projectPage; S.version = null; S.sel = null; S.epic = null; S.epicView = null; S.docs.active = false; render(); return loadProjectPage(d.projectPage); }
   if (d.ppParked) { S.ppParkedOpen[d.ppParked] = !S.ppParkedOpen[d.ppParked]; return render(); }
   if (d.openEpic) {
     // A second click on the epic already shown clears it; with a task open, it brings the epic back.
@@ -82,7 +84,7 @@ document.addEventListener("click", ev => {
 document.addEventListener("submit", ev => {
   ev.preventDefault();
   const f = ev.target;
-  if (marketingSubmit(f) || settingsSubmit(f) || fileSubmit(f)) return;
+  if (marketingSubmit(f) || settingsSubmit(f) || fileSubmit(f) || versionSubmit(f)) return;
   if (f.id === "np") {
     const body = { name: $("#np-name").value, path: $("#np-path").value, docs: $("#np-docs").value || "Docs" };
     api("POST", "/api/projects", body)
@@ -104,11 +106,11 @@ document.addEventListener("keydown", ev => {
   const r = ev.target.closest && ev.target.closest(".row");
   if (r && (ev.key === "Enter" || ev.key === " ") && ev.target === r) { ev.preventDefault(); S.sel = r.dataset.id; docsLeave({ id: 1 }); render(); }
   if (r && ev.altKey && (ev.key === "ArrowUp" || ev.key === "ArrowDown") && r.draggable) { ev.preventDefault(); nudge(r.dataset.id, ev.key === "ArrowUp" ? -1 : 1); }
-  if (ev.key === "Escape") { S.fOpen = false; S.projOpen = false; S.newProj = false; S.newTask = false; S.newEpic = null; S.mk.touchOpen = false; S.mk.newCampaign = false; S.media.renaming = false; render(); }
+  if (ev.key === "Escape") { S.fOpen = false; S.projOpen = false; S.newProj = false; S.newTask = false; S.newEpic = null; S.newVersion = null; S.mk.touchOpen = false; S.mk.newCampaign = false; S.media.renaming = false; render(); }
 });
 
 document.addEventListener("input", ev => {
-  if (docsInput(ev) || epicInput(ev) || fileInput(ev) || settingsInput(ev)) return;
+  if (docsInput(ev) || epicInput(ev) || fileInput(ev) || settingsInput(ev) || versionInput(ev)) return;
   if (ev.target.id !== "q") return;
   S.q = ev.target.value;
   const pos = ev.target.selectionStart;
@@ -117,7 +119,7 @@ document.addEventListener("input", ev => {
 });
 
 document.addEventListener("change", ev => {
-  if (marketingChange(ev) || settingsChange(ev) || epicChange(ev)) return;
+  if (marketingChange(ev) || settingsChange(ev) || epicChange(ev) || versionChange(ev)) return;
   const id = ev.target.id;
   if (id === "keep") return act(() => api("PUT", "/api/settings", { keepCompletedDays: Number(ev.target.value) }));
   if (id === "f-task" || id === "f-bug" || id === "f-test") { S.f[id.slice(2)] = ev.target.checked; return render(); }

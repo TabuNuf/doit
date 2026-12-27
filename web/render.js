@@ -4,6 +4,7 @@ import { S, TABS, STATES, FUNNEL, $, esc, keyOf, daysLeft, fmtDate, tabOf, hasFi
 import { bindDrag } from "./ordering.js";
 import { bindEpicDrag } from "./epicMove.js";
 import { epicViewPane } from "./epicView.js";
+import { shownVersion, versionPane } from "./versionPage.js";
 import { leftPane } from "./leftPane.js";
 import { docsPanes } from "./docsView.js";
 import { claudePanes } from "./claudeView.js";
@@ -186,6 +187,8 @@ export function descSection(t) {
 
 function detailPane() {
   const t = S.sel && task(S.sel);
+  const version = !t && shownVersion();
+  if (version) return versionPane(version, fontCtl());
   if (!t && S.epicView) return epicViewPane(fontCtl());
   const pp = !t && pageProject();
   if (pp) return `<section class="pane"><div class="pane-h">Detail${fontCtl()}</div><div class="pane-b detail" data-scroll="project:${esc(pp.id)}">${projectPage(pp)}</div></section>`;

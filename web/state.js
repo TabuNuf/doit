@@ -15,9 +15,11 @@ export const S = {
   gm: { list: null, tags: { genres: [], keywords: [] }, f: { genre: "", keyword: "", scale: "", stage: "", store: "", rating: "", reviews: "", covered: "", comp: "", similar: "", noFacts: "" }, sort: null, sel: null, detail: null, compOpen: false },
   settings: { open: false, profiles: [], msg: "" },
   colMenu: "", sel: null, descEdit: null, font: 15, newProj: false, newTask: false, newEpic: null, projectPage: null, pp: {}, ppParkedOpen: {}, epicView: null, epicEdit: null, epicFold: {}, epicOpen: {}, data: null, npErr: "",
+  version: null, newVersion: null, vFold: {},
 };
 try { S.mk.sort = JSON.parse(localStorage.getItem("doit.contacts.sort") || "null"); } catch { /* storage off or unreadable */ }
 try { S.gm.sort = JSON.parse(localStorage.getItem("doit.games.sort") || "null"); } catch { /* storage off or unreadable */ }
+try { Object.assign(S.vFold, JSON.parse(localStorage.getItem("doit.versionFold") || "{}")); } catch { /* storage off or unreadable */ }
 try { S.font = Number(localStorage.getItem("doit.font")) || 15; S.project = localStorage.getItem("doit.project") || "all"; S.docs.linkedClosed = localStorage.getItem("doit.docs.linked") === "closed"; Object.assign(S.show, JSON.parse(localStorage.getItem("doit.show") || "{}")); } catch { /* storage off */ }
 
 let renderer = () => {};
@@ -78,7 +80,7 @@ const NON_TEXT = ["checkbox", "radio", "range", "button", "submit", "reset", "fi
 export function reloadHeld(state, active, dragging = false) {
   const tag = active && active.tagName;
   const typing = tag === "TEXTAREA" || (tag === "INPUT" && !NON_TEXT.includes(active.type));
-  return Boolean(typing || dragging || state.newProj || state.newTask || state.newEpic !== null || state.fOpen || state.projOpen || state.colMenu
+  return Boolean(typing || dragging || state.newProj || state.newTask || state.newEpic !== null || state.newVersion || state.fOpen || state.projOpen || state.colMenu
     || (state.view === "board" && state.docs.active && (state.docs.editing || (state.docs.file && state.media?.renaming))) || (state.view === "marketing" && (state.mk.touchOpen || state.mk.fitOpen || state.mk.newCampaign)));
 }
 
@@ -96,7 +98,7 @@ export async function act(fn) {
 
 /** Back to the Board with the task selected, in its own project when one project is shown. */
 export function openOnBoard(key) {
-  S.view = "board"; S.docs.active = false; S.epic = null; S.epicView = null; S.sel = key; S.tab = "open";
+  S.view = "board"; S.docs.active = false; S.version = null; S.epic = null; S.epicView = null; S.sel = key; S.tab = "open";
   if (S.project !== "all" && S.project !== key.split("/")[0]) S.project = key.split("/")[0];
   // An archived task is only loaded with its own tab.
   return load().then(() => {
