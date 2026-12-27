@@ -1,10 +1,13 @@
 // FixesDesk: every version's epic for its quick fixes, `Fixes for <number>` (Design.md, Versions, The Fixes epic).
 //
 // Over the Board's source port (projects, load, epicText, writeEpicText, removeEpic) and the versions port. The flag `fixes` marks the epic, never its name.
-// `act` holds what the Board lends it: addEpic(project, name) -> epicId, reopen(project, epicId).
+// `act` holds what the Board lends it: addEpic(project, name) -> epicId, reopen(project, epicId),
+//   addTask(input) -> task, getTask(ref) -> task, write(task, what) and archive(task, reason).
 
-import { epicIsOpen } from "./task.js";
-import { refuse } from "./versionLookup.js";
+import { epicIsOpen, tabOf } from "./task.js";
+import { isRunning, isRolling, cutFrom } from "./versionRules.js";
+import { refuse, unreleased } from "./versionLookup.js";
+import { loadTasks } from "./taskLoader.js";
 
 const nameOf = number => `Fixes for ${number}`;
 const goalOf = number => `In short: The quick fixes that go out in ${number}.`;
@@ -57,10 +60,65 @@ export class FixesDesk {
 
   /** Throws when `epic` is an unreleased version's Fixes epic, which is not parked or closed by hand. Nothing is held while versions are off. */
   guardStays(project, epic) {
-    if (!epic.fixes || this.source.projects().find(p => p.id === project)?.versions === false) return;
+    if (!epic.fixes || !this.#on(project)) return;
     const v = this.store.all(project).find(x => x.id === epic.version);
     if (v && v.state !== "Released") throw refuse(`${epic.id} holds the fixes of ${v.number}; it stays open until ${v.number} is released`);
   }
+
+  /** Files a quick fix, or moves the open task `from`, into the version it picks or else the rolling bug epic. Returns {task, epic, number, branch}. */
+  file(project, { title, version, from, type, description, fix = false, reason = "" }) {
+    const named = String(title ?? "").trim();
+    if (Boolean(named) === Boolean(from)) throw new Error("Give a title or --from <T-id>, one of the two");
+    if (from && (type !== undefined || description !== undefined)) throw new Error("--from moves the task as it is; it takes no --type or --description");
+    const old = from ? this.#movable(project, from) : null;
+    const write = () => {
+      const v = this.#pick(project, version);
+      const epic = v ? this.ensure(project, v) : this.#rolling(project);
+      if (old?.epic === epic) throw refuse(`${old.id} is already in ${epic}`);
+      const task = old ? this.#move(project, old, epic, { fix, reason })
+        : this.act.addTask({ project, epic, title: named, type: type ?? "bug", description: description ?? "", fix, reason });
+      return { task, epic, number: v?.number ?? null, branch: v ? cutFrom(v.number) : "main" };
+    };
+    // One transaction, so a refused question leaves nothing behind.
+    return this.store ? this.store.atomic(write) : write();
+  }
+
+  /** The version a fix goes to: the one named, the one that runs, or the lowest unreleased; null for the rolling bug epic. */
+  #pick(project, number) {
+    if (number) return unreleased(this.store.all(project), number);
+    if (!this.#on(project)) return null;
+    const open = this.store.all(project).filter(v => v.state !== "Released"), running = open.filter(isRunning);
+    if (running.length > 1) throw refuse(`${running.map(v => `${v.number} is ${v.state}`).join(" and ")}: say which with --version`);
+    return running[0] ?? open[0] ?? null;
+  }
+
+  #rolling(project) {
+    const epic = this.source.load(project, { archived: false }).epics.find(e => isRolling(e) && epicIsOpen(e));
+    if (!epic) throw refuse(`${project} has no unreleased version to take the fix and no open rolling bug epic`);
+    return epic.id;
+  }
+
+  #movable(project, from) {
+    const task = this.act.getTask(from.includes("/") ? from : `${project}/${from}`);
+    if (task.project !== project) throw new Error(`${from} is not a task of ${project}`);
+    if (tabOf(task.state) !== "open") throw refuse(`${task.id} is ${task.state}; only an open task moves`);
+    return task;
+  }
+
+  /** Adds the task again in `epic`, points what named it at the new id and archives the old one. */
+  #move(project, old, epic, answer) {
+    const { title, doneWhen, type, owner, description, deadline, state, agent, model, effort, contact, source } = old;
+    const task = this.act.addTask({ project, epic, title, doneWhen, type, owner, description, deadline, state, agent, model, effort, contact, source, ...answer });
+    Object.assign(task, { comments: old.comments, blocks: old.blocks });
+    this.act.write(task, null);
+    for (const t of loadTasks(this.source, project, false).tasks) {
+      if (t.blocks === old.id && tabOf(t.state) === "open") this.act.write({ ...t, blocks: task.id }, `blocks ${task.id}`);
+    }
+    this.act.archive(old, `moved to ${task.id}`);
+    return task;
+  }
+
+  #on(project) { return Boolean(this.store) && this.source.projects().find(p => p.id === project)?.versions !== false; }
 
   #of(project, version) {
     return this.source.load(project, { archived: false }).epics.find(e => e.fixes && e.version === version.id) ?? null;

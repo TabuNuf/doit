@@ -14,6 +14,7 @@ import { MediaCli } from "./mediaCli.js";
 import { ProjectCli } from "./projectCli.js";
 import { ExportCli } from "./exportCli.js";
 import { VersionCli, answerOf, askHint } from "./versionCli.js";
+import { FixCli } from "./fixCli.js";
 import { parse } from "./parse.js";
 
 export class Cli {
@@ -106,6 +107,7 @@ const COMMANDS = {
 
   versions(pos) { this.versionCommands.versions(pos); },
   version(pos, flags) { this.versionCommands.version(pos, flags); },
+  fix(pos, flags) { new FixCli(this.board, s => this.print(s)).fix(pos, flags); },
 
   board(pos, flags) { this.boardCommands.board(pos, flags); },
   media(pos, flags) { return new MediaCli(this.tools.media, s => this.print(s), this.tools.openFile).media(pos, flags); },

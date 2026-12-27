@@ -27,7 +27,13 @@ export class Board {
     this.tasks = new TaskDesk(source, now, record, (...late) => this.versions.guardTask(...late));
     this.epics = new EpicDesk(source, now, record, (task, what) => this.tasks.write(task, what), (project, epic) => this.versions.guardActive(project, epic), (project, epic) => versions && this.fixes.guardStays(project, epic));
     const reopen = (project, epicId) => this.moveEpic(project, epicId, "open"), addEpic = (project, name) => this.epics.add(project, name, "Planned");
-    this.fixes = new FixesDesk(source, versions, record, { addEpic, reopen });
+    this.fixes = new FixesDesk(source, versions, record, {
+      addEpic, reopen,
+      addTask: input => this.tasks.add(input),
+      getTask: ref => this.get(ref),
+      write: (task, what) => this.tasks.write(task, what),
+      archive: (task, reason) => this.tasks.archive(task, reason),
+    });
     this.versions = new VersionDesk(source, versions, now, record, {
       reopen, addEpic,
       setPlanned: (project, epicId) => this.epics.setHeader(project, epicId, "Status", "Planned"),
@@ -127,6 +133,13 @@ export class Board {
   }
 
   get(ref) { return this.tasks.get(this.#ref(ref)); }
+
+  /** Files a quick fix, or moves a task, into a version's Fixes epic or the rolling bug epic (FixesDesk.file). */
+  addFix(project, what) {
+    this.#requireProject(project);
+    if (what.version) this.versions.requireOn(project);
+    return this.fixes.file(project, what);
+  }
 
   /** Task writes (TaskDesk): each returns the task as written. */
   addTask(input) { this.#requireProject(input.project); return this.tasks.add(input); }

@@ -17,6 +17,9 @@ export const HELP = `doit: the task board, from the command line. Every command 
   doit version state <project> <number> Planned|Locked|Stabilizing|Released [--join EPIC-nnn,...] [--wait EPIC-nnn,...] [--reason text]
   doit version remove <project> <number>          a Planned version only; its epics stay, in no version
            A lock, a step back, a release and --anyway are run only on Tabu's yes in chat. A question (fix or new feature, which epics join or wait, unmet ship checks) exits 1 with nothing written and names the flags that answer it.
+  doit fix <project> "<title>" [--version <number>] [--type task] [--description text]   files a quick fix (a bug unless --type) in a version's Fixes epic
+  doit fix <project> --from <T-id> [--version <number>]   moves an open task there; the old one is archived
+           Without --version: the version that runs, else the lowest unreleased; with none, or versions off, the rolling bug epic. --fix and --anyway answer "fix or new feature?" as in doit add.
   doit epic add <project> <name> [--status Planned|Active|Parked]   (Active is held by the epic limit, as epic status)
   doit epic close <project> <EPIC-nnn>            archive the epic's completed tasks, leave open ones hidden, set it Done and completed
   doit epic show <project> <EPIC-nnn> [--section <name>]     the epic's text (no Status, Closed, Archived or checklist), or one section's body
