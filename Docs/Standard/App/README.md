@@ -25,7 +25,7 @@ Why: three Core rules read literally would fight most app frameworks. Decided by
 
 ## Versions
 
-- The version source is the ecosystem's package file (`package.json`, `pyproject.toml`, `Cargo.toml`), in its own format, usually three parts. No `VERSION.txt` beside it. Minor releases lead to the next major as `Core/02-Working.md`, Versions and releases, says; the third number is for a release that only fixes.
+- The version source is the ecosystem's package file (`package.json`, `pyproject.toml`, `Cargo.toml`), written in its own format. No `VERSION.txt` beside it. What the three numbers mean, the labels and the patch branches are in `Core/02-Working.md`, Versions and releases.
   Why: the ecosystem's build and publish tools read the version from the package file, so a second file would be the drift the Core rule is there to stop.
 
 ## Styling
