@@ -33,12 +33,14 @@ function versionRow(project, v, epics) {
   const pct = v.total ? Math.round(v.done / v.total * 100) : 0;
   const mine = epics.filter(e => e.version === v.number);
   const empty = v.state === "Released" ? "No open epics" : "No epics yet";
-  return `<div class="ver"><button class="vfold" data-v-fold="${esc(key)}" aria-expanded="${open}" aria-label="Epics of ${esc(v.number)}">${open ? "▾" : "▸"}</button>
+  // A released version takes nothing, so it is no drop target.
+  const drop = v.state === "Released" ? "" : ` data-drop-epic="version:${esc(v.number)}" data-project="${esc(project)}"`;
+  return `<div class="vdrop"${drop}><div class="ver"><button class="vfold" data-v-fold="${esc(key)}" aria-expanded="${open}" aria-label="Epics of ${esc(v.number)}">${open ? "▾" : "▸"}</button>
     <button class="vrow" data-open-version="${esc(key)}" aria-pressed="${S.version === key}" title="Show this version">
       <span class="t"><b>${esc(v.number)}</b><span class="n">${v.done}/${v.total}</span></span>
       <span class="t"><span class="estate${v.running ? " running" : ""}">${esc(v.state)}</span>${days}</span>
       ${v.running ? progressBar(pct, { select: false }) : ""}</button></div>
-    <div class="sec-body vbody"${open ? "" : " hidden"}>${mine.map(epicBtn).join("") || `<div class="vnone muted">${empty}</div>`}</div>`;
+    <div class="sec-body vbody"${open ? "" : " hidden"}>${mine.map(epicBtn).join("") || `<div class="vnone muted">${empty}</div>`}</div></div>`;
 }
 
 /** The + New version button, or its form; what is typed stays in `S.newVersion` across redraws. */
@@ -67,7 +69,7 @@ export function versionList(project, epics, adding) {
   const loose = epics.filter(e => !numbers.has(e.version));
   return all.filter(v => v.state !== "Released").map(v => versionRow(project, v, epics)).join("")
     + newVersion(project)
-    + `<div class="sub-h">No version<span class="c">${loose.length}</span></div><div class="open-zone" data-drop-epic="open" data-project="${esc(project)}">${loose.map(epicBtn).join("")}</div>${adding}`
+    + `<div class="open-zone" data-drop-epic="none" data-project="${esc(project)}"><div class="sub-h">No version<span class="c">${loose.length}</span></div>${loose.map(epicBtn).join("")}</div>${adding}`
     + released(project, all.filter(v => v.state === "Released"), epics);
 }
 

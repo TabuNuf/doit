@@ -26,7 +26,7 @@ test("versions come running first, a minor before a patch, then by number, then 
   assert.ok(h.indexOf("+ New version") < h.indexOf("No version") && h.indexOf("+ New epic") < h.indexOf("data-v-released"));
   for (const e of epics) assert.equal(h.split(`data-epic-key="g/${e.id}"`).length, 2, e.id);
   assert.match(h, /data-v-released="g" aria-expanded="false">▸ Released<span class="c">1<\/span><span class="c">· 1 open epic/);
-  assert.match(h, /data-drop-epic="open"[^]*EPIC-003/);
+  assert.match(h, /data-drop-epic="none"[^]*EPIC-003/);
   assert.match(h, /No epics yet/);
   assert.match(h, /3 days late/);
   assert.match(h, /12 days left/);

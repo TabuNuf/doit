@@ -90,7 +90,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .sub-h.fold { cursor: pointer; }
 .sec-body[hidden] { display: none; }
 .open-zone { min-height: 14px; border-radius: 2px; }
-.sub-h.over, .open-zone.over { background: var(--accent-soft); outline: 1px dashed var(--accent); }
+.sub-h.over, .open-zone.over, .vdrop.over { background: var(--accent-soft); outline: 1px dashed var(--accent); }
 .epic.dragging { opacity: .5; }
 .epic { display: block; width: 100%; text-align: left; border: 1px solid transparent; border-radius: 2px; padding: 7px 8px; background: none; }
 .epic:hover { border-color: var(--line); }
