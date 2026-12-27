@@ -193,6 +193,8 @@ th { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: v
 .claude-card .card-note { font-size: 11px; }
 .claude-card .card-why, .claude-card .card-todo { font-size: 12px; margin-top: 3px; white-space: normal; }
 .pane-h .c { color: var(--muted); }
+/* The part toggles take a row of their own, so Show all keeps the title row. */
+.show-row { flex-basis: 100%; display: flex; gap: 8px; }
 .claude-sub { width: auto; margin-top: 14px; }
 .added { color: var(--ok); font-size: 12px; }
 .mk-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
