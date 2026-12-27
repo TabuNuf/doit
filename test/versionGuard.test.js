@@ -31,7 +31,6 @@ test("campaigns and rolling epics are exempt, and a patch alone holds nothing ba
   s.board.addEpic("game", "Playtest bugs (rolling)", "Active");
   const p = setup(t), e = p.epic("Tutorial");
   p.board.addVersion("game", { number: "1.4.1" });
-  p.board.setVersionState("game", "1.4.1", "Stabilizing");
   p.board.setEpicStatus("game", e, "Active");
   assert.equal(p.status(e), "Active");
 });

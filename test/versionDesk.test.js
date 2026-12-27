@@ -85,7 +85,8 @@ test("one minor or major runs at a time, and a patch runs beside it", t => {
   s.board.addVersion("game", { number: "2.0.0" }); s.board.addVersion("game", { number: "1.4.1" });
   s.refused(() => s.board.setVersionState("game", "2.0.0", "Locked"));
   s.refused(() => s.board.setVersionState("game", "1.4.1", "Locked"));
-  s.board.setVersionState("game", "1.4.1", "Stabilizing");
+  assert.deepEqual([s.v("1.4.1").stabilizing, s.v("1.4.1").log.map(l => l.text)], ["2026-12-27", ["Stabilizing"]]);
+  assert.equal(s.board.addVersion("game", { number: "1.4.2" }).state, "Planned");
   assert.deepEqual([s.v("1.4.1").state, s.v("1.4.1").cutFrom, s.v("1.4.1").checklist.length, s.v("1.5.0").checklist.length], ["Stabilizing", "release/1.4", 3, 6]);
   s.refused(() => s.board.setVersion("game", "1.4.1", { number: "1.7.0" }));
   assert.equal(s.board.setVersionState("game", "1.4.1", "Released").merge, "release/1.4");

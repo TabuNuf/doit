@@ -51,8 +51,15 @@ export class VersionDesk {
 
   add(project, { number, goal = "", target = null }) {
     const versions = this.#versions(project), n = this.#free(versions, number);
-    const fields = { number: n, goal: String(goal ?? "").trim(), target: checkDate(target, "target"), state: "Planned", created: stamp(this.now()) };
-    this.store.insert(project, fields);
+    // A patch is only fixes, so it starts in Stabilizing unless another patch runs.
+    const starts = typeOf(n) === "patch" && !versions.some(v => isRunning(v) && typeOf(v.number) === "patch");
+    const fields = { number: n, goal: String(goal ?? "").trim(), target: checkDate(target, "target"), state: starts ? "Stabilizing" : "Planned", created: stamp(this.now()) };
+    this.store.atomic(() => {
+      const id = this.store.insert(project, fields);
+      if (!starts) return;
+      this.store.update(project, id, { stabilizing: this.#today() });
+      this.#log(project, { id }, "state", "Stabilizing", "Stabilizing");
+    });
     this.record(`${project}/${n}`, "version added");
     return this.show(project, n);
   }

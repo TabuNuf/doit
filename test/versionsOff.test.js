@@ -55,7 +55,6 @@ test("off: a task that a patch would ask about is added without the question", t
   s.board.addVersion("game", { number: "1.5.1" });
   s.board.addVersion("game", { number: "1.5.2" });
   s.board.joinVersion("game", "1.5.2", s.outside, { fix: true });
-  s.board.setVersionState("game", "1.5.1", "Stabilizing");
   s.board.setVersionState("game", "1.5.1", "Released", { reason: "done enough" });
   const add = () => s.board.addTask({ project: "game", epic: s.outside, title: "More" });
   assert.throws(add, e => e.ask === "fix-or-feature");

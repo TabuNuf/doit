@@ -79,9 +79,9 @@ test("each question names its flags and writes nothing until answered", t => {
 test("a released patch says to merge its branch, and morning has a line per running version", t => {
   const s = cli(t);
   const view = new ClaudeView(s.board, { record: () => {} }, () => new Date("2026-12-27T09:00:00"));
-  s.ok("version", "add", "game", "1.4.1", "--target", "2026-12-26");
+  s.ok("version", "add", "game", "1.5.0");
   assert.ok(!view.morning().some(l => l.startsWith("Version ")));
-  s.ok("version", "state", "game", "1.4.1", "Stabilizing");
+  s.ok("version", "add", "game", "1.4.1", "--target", "2026-12-26");
   assert.ok(view.morning().includes("Version game 1.4.1 Stabilizing: 1 day late, 0 tasks left"));
   assert.match(s.ok("version", "state", "game", "1.4.1", "Released"), /Merge release\/1.4 into main, so its fixes are in the next version too./);
 });
