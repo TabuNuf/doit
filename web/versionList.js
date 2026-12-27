@@ -1,7 +1,7 @@
 // A project's versions in the left pane: each with its open epics nested, then + New version, No version and Released.
 // Folds are kept per browser.
 
-import { S, esc, redraw, progressBar } from "./state.js";
+import { S, esc, redraw, progressBar, freeze, leftOut } from "./state.js";
 import { epicBtn } from "./epicList.js";
 
 export const versionsOf = project => S.data?.versions?.[project] || [];
@@ -71,12 +71,27 @@ export function versionList(project, epics, adding) {
     + released(project, all.filter(v => v.state === "Released"), epics);
 }
 
-/** A click on the list's own controls. */
+/** The line above the Open tab's lists while a version runs: what is shown, and the way to the rest. */
+export function versionLine() {
+  const f = freeze();
+  if (!f) return "";
+  const only = `Only ${f.numbers.join(" and ")}`, all = S.versionAll[S.project], n = leftOut(f);
+  const rest = n === 1 ? "1 other task is left out." : `${n || "No"} other ${n ? "tasks are" : "task is"} left out.`;
+  return `<div class="v-line"><span>${all ? "All tasks are shown." : `<b>${esc(only)}.</b> ${rest}`}</span><button data-v-all>${all ? esc(only) : "Show all"}</button></div>`;
+}
+
+function toggleAll() {
+  S.versionAll[S.project] = !S.versionAll[S.project];
+  try { localStorage.setItem("doit.versionAll", JSON.stringify(S.versionAll)); } catch { /* storage off */ }
+}
+
+/** A click on the list's own controls, and on the Open tab's version line. */
 export function versionListClick(d) {
   if (d.openVersion) {
     Object.assign(S, { version: d.openVersion, sel: null, epic: null, epicView: null, projectPage: null });
     S.docs.active = false; S.settings.open = false;
-  } else if (d.vFold) toggleVersionFold(d.vFold);
+  } else if ("vAll" in d) toggleAll();
+  else if (d.vFold) toggleVersionFold(d.vFold);
   else if (d.vReleased) toggleVersionFold(`${d.vReleased}/released`, false);
   else if (d.newVersion) {
     S.newVersion = { project: d.newVersion, number: "", goal: "", target: "" };

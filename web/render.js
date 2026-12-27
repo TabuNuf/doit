@@ -6,6 +6,7 @@ import { bindEpicDrag } from "./epicMove.js";
 import { epicViewPane } from "./epicView.js";
 import { shownVersion, versionPane } from "./versionPage.js";
 import { leftPane } from "./leftPane.js";
+import { versionLine } from "./versionList.js";
 import { docsPanes } from "./docsView.js";
 import { claudePanes } from "./claudeView.js";
 import { marketingPanes, marketingTabs } from "./marketingView.js";
@@ -112,7 +113,7 @@ function listBody(base) {
   const none = msg => `<div class="empty">${msg}</div>`;
   if (S.tab === "open") {
     const { active, backlog } = sectionLists(base);
-    return `${hiddenNote(base)}<div class="sec-h" data-drop="active">Active<span class="c">${active.length}</span><span class="muted">Ranked. Drag rows by the handle; drop here to put a task at the top.</span></div>
+    return `${hiddenNote(base)}${versionLine()}<div class="sec-h" data-drop="active">Active<span class="c">${active.length}</span><span class="muted">Ranked. Drag rows by the handle; drop here to put a task at the top.</span></div>
       ${active.map((t, i) => rowHtml(t, i, "active")).join("") || none("Nothing active.")}
       <div class="sec-h" data-drop="backlog">Backlog<span class="c">${backlog.length}</span><span class="muted">Not planned. Claude does not pick these up.</span></div>
       ${backlog.map((t, i) => rowHtml(t, i, "backlog")).join("") || none("Backlog is empty.")}`;

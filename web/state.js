@@ -15,10 +15,11 @@ export const S = {
   gm: { list: null, tags: { genres: [], keywords: [] }, f: { genre: "", keyword: "", scale: "", stage: "", store: "", rating: "", reviews: "", covered: "", comp: "", similar: "", noFacts: "" }, sort: null, sel: null, detail: null, compOpen: false },
   settings: { open: false, profiles: [], msg: "" },
   colMenu: "", sel: null, descEdit: null, font: 15, newProj: false, newTask: false, newEpic: null, projectPage: null, pp: {}, ppParkedOpen: {}, epicView: null, epicEdit: null, epicFold: {}, epicOpen: {}, data: null, npErr: "",
-  version: null, newVersion: null, vFold: {}, dialog: null,
+  version: null, newVersion: null, vFold: {}, versionAll: {}, dialog: null,
 };
 try { S.mk.sort = JSON.parse(localStorage.getItem("doit.contacts.sort") || "null"); } catch { /* storage off or unreadable */ }
 try { S.gm.sort = JSON.parse(localStorage.getItem("doit.games.sort") || "null"); } catch { /* storage off or unreadable */ }
+try { Object.assign(S.versionAll, JSON.parse(localStorage.getItem("doit.versionAll") || "{}")); } catch { /* storage off or unreadable */ }
 try { Object.assign(S.vFold, JSON.parse(localStorage.getItem("doit.versionFold") || "{}")); } catch { /* storage off or unreadable */ }
 try { S.font = Number(localStorage.getItem("doit.font")) || 15; S.project = localStorage.getItem("doit.project") || "all"; S.docs.linkedClosed = localStorage.getItem("doit.docs.linked") === "closed"; Object.assign(S.show, JSON.parse(localStorage.getItem("doit.show") || "{}")); } catch { /* storage off */ }
 
@@ -133,11 +134,27 @@ export const dueWithinWeek = t => Boolean(t.deadline) && daysLeft(t.deadline) <=
 export const dueSoonTasks = () => S.data ? shownTasks().filter(t => t.owner === "human" && tabOf(t.state) === "open" && dueWithinWeek(t)).sort((a, b) => a.deadline.localeCompare(b.deadline)) : [];
 export const dueSoonCount = () => dueSoonTasks().length;
 
+/** While a minor or major runs in the one selected project, with no epic picked: the running versions' numbers and epics; else null. */
+export function freeze() {
+  if (S.project === "all" || S.epic) return null;
+  const running = (S.data?.versions?.[S.project] || []).filter(v => v.running);
+  if (!running.some(v => v.type !== "patch")) return null;
+  running.sort((a, b) => (a.type === "patch") - (b.type === "patch"));
+  return { numbers: running.map(v => v.number), epics: new Set(running.flatMap(v => v.epics.map(e => e.id))) };
+}
+
+/** The version filter narrows open tasks only, so Completed and Archive keep their counts. */
+const inVersion = (t, f) => !isOpen(t) || (t.project === S.project && f.epics.has(t.epic));
+
+/** How many open tasks the filter leaves out. */
+export const leftOut = f => shownTasks().filter(t => !inVersion(t, f)).length;
+
 export function visible() {
+  const f = S.versionAll[S.project] ? null : freeze();
   const q = S.q.trim().toLowerCase();
   const dueOk = t => S.f.due === "any" || (S.f.due === "has" && t.deadline) || (S.f.due === "none" && !t.deadline) || (S.f.due === "week" && dueWithinWeek(t));
   return (S.epic ? S.data.tasks.filter(t => `${t.project}/${t.epic}` === S.epic) : shownTasks()).filter(t =>
-    (S.owner === "all" || t.owner === S.owner) && S.f[t.type] && dueOk(t) &&
+    (!f || inVersion(t, f)) && (S.owner === "all" || t.owner === S.owner) && S.f[t.type] && dueOk(t) &&
     (!q || t.id.toLowerCase().includes(q) || t.title.toLowerCase().includes(q) || (t.description || "").toLowerCase().includes(q)));
 }
 
