@@ -37,7 +37,7 @@ function figures(v) {
 function holding(project, v) {
   const tasks = v.holding.map(id => shownTasks().find(t => t.project === project && t.id === id)).filter(Boolean);
   const rows = tasks.map(t => `<button class="pp-row" data-id="${esc(keyOf(t))}"><span class="mono muted">${esc(t.id)}</span><b>${esc(t.title)}</b>${whoChip(t.owner)}</button>`).join("");
-  return `<div class="ep-sec"><h2>What is holding it</h2>${rows || `<div class="muted">Nothing holds it.</div>`}</div>`;
+  return `<div class="ep-sec"><h2>What is holding it</h2>${rows || `<div class="muted">No open task blocks another, and none waits for you.</div>`}</div>`;
 }
 
 function addEpic(project, v) {
