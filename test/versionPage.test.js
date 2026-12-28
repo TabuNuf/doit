@@ -33,6 +33,14 @@ test("versions come running first, a minor before a patch, then by number, then 
   assert.match(h, /12 days left/);
 });
 
+test("a version's row has its state as a tag and its goal whole in a tooltip, and no goal line without one", () => {
+  reset([v("1.6.0", "Planned", { goal: 'Better "AI"' }), v("1.7.0", "Planned", { goal: "" })]);
+  const h = versionList("g", [], "");
+  assert.match(h, /<b>1\.6\.0<\/b><span class="estate vtag">Planned<\/span>/);
+  assert.match(h, /class="vgoal" title="Better &quot;AI&quot;">Better /);
+  assert.equal(h.split('class="vgoal"').length, 2);
+});
+
 test("a fold hides the epics and a second one shows them", () => {
   reset();
   toggleVersionFold("g/1.5.0");

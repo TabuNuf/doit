@@ -29,7 +29,7 @@ export function toggleVersionFold(key, dflt = true) {
 function versionRow(project, v, epics) {
   const key = `${project}/${v.number}`, open = unfolded(key);
   const late = v.daysLeft !== null && v.daysLeft < 0;
-  const days = v.daysLeft === null ? "" : `<span class="n${late ? " late" : ""}">${daysText(v.daysLeft)}</span>`;
+  const days = v.daysLeft === null ? "" : `<span${late ? ` class="late"` : ""}>${daysText(v.daysLeft)}</span> · `;
   const pct = v.total ? Math.round(v.done / v.total * 100) : 0;
   const mine = epics.filter(e => e.version === v.number).sort((a, b) => Boolean(a.fixes) - Boolean(b.fixes));
   const empty = v.state === "Released" ? `<div class="vnone muted">No open epics</div>` : "";
@@ -37,8 +37,8 @@ function versionRow(project, v, epics) {
   const drop = v.state === "Released" ? "" : ` data-drop-epic="version:${esc(v.number)}" data-project="${esc(project)}"`;
   return `<div class="vdrop"${drop}><div class="ver"><button class="vfold" data-v-fold="${esc(key)}" aria-expanded="${open}" aria-label="Epics of ${esc(v.number)}">${open ? "▾" : "▸"}</button>
     <button class="vrow" data-open-version="${esc(key)}" aria-pressed="${S.version === key}" title="Show this version">
-      <span class="t"><b>${esc(v.number)}</b><span class="n">${v.done}/${v.total}</span></span>
-      <span class="t"><span class="estate${v.running ? " running" : ""}">${esc(v.state)}</span>${days}</span>
+      <span class="t"><span><b>${esc(v.number)}</b><span class="estate vtag${v.running ? " running" : ""}">${esc(v.state)}</span></span><span class="n">${days}${v.done}/${v.total}</span></span>
+      ${v.goal ? `<span class="vgoal" title="${esc(v.goal)}">${esc(v.goal)}</span>` : ""}
       ${v.running ? progressBar(pct, { select: false }) : ""}</button></div>
     <div class="sec-body vbody"${open ? "" : " hidden"}>${mine.map(epicBtn).join("") || empty}${v.state === "Planned" ? newEpic(project, v.number) : ""}</div></div>`;
 }
